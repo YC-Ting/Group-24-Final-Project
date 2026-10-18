@@ -1,0 +1,108 @@
+import json
+import re
+from pathlib import Path
+
+BASE_DIR = Path(__file__).parent.parent
+COURSE_FILE = BASE_DIR / "data" / "courses.json"
+SAVE_FILE = BASE_DIR / "data" / "my_schedule.json"
+
+DAY_MAP = {"M": "一", "T": "二", "W": "三", "R": "四", "F": "五", "S": "六", "U": "日"}
+DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日"]
+PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c"]
+
+
+def parse_schedule(raw):
+    """逐行解析，支援多間教室、多個時段"""
+    rooms, slots = [], []
+    for line in raw.strip().split("\n"):
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        room = parts[0].strip()
+        time_str = parts[1] if len(parts) > 1 else ""
+        if room and room not in rooms:
+            rooms.append(room)
+        for day, period in re.findall(r"([MTWRFSU])([0-9a-zA-Z])", time_str):
+            slot = (DAY_MAP[day], period.lower())
+            if slot not in slots:
+                slots.append(slot)
+    return "、".join(rooms), slots
+
+
+def get_teachers(raw):
+    lines = [l for l in raw.strip().split("\n") if l.strip()]
+    return "、".join(l.split("\t")[0] for l in lines)
+
+
+def load_courses():
+    """讀取並清理課程資料，回傳 {科號: 課程dict}"""
+    with open(COURSE_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+
+    courses = {}
+    for c in data:
+        if c["停開註記"].strip():
+            continue
+        room, slots = parse_schedule(c["教室與上課時間"])
+        courses[c["科號"]] = {
+            "科號": c["科號"],
+            "課名": c["課程中文名稱"],
+            "英文名": c["課程英文名稱"],
+            "學分": c["學分數"],
+            "老師": get_teachers(c["授課教師"]),
+            "教室": room,
+            "時段": slots,
+        }
+    return courses
+
+
+def search_courses(courses, keyword):
+    keyword = keyword.strip().lower()
+    if not keyword:
+        return []
+    return [
+        c for c in courses.values()
+        if keyword in c["課名"].lower() or keyword in c["英文名"].lower()
+    ]
+
+
+def load_saved(courses):
+    """讀取已存的課表，並過濾掉已不存在的科號"""
+    if SAVE_FILE.exists():
+        with open(SAVE_FILE, encoding="utf-8") as f:
+            return [c for c in json.load(f) if c in courses]
+    return []
+
+
+def save_schedule(my_courses):
+    with open(SAVE_FILE, "w", encoding="utf-8") as f:
+        json.dump(my_courses, f, ensure_ascii=False)
+
+
+def find_conflicts(code, my_courses, courses):
+    """回傳和新課衝堂的課名清單"""
+    new_slots = set(courses[code]["時段"])
+    return [
+        courses[other]["課名"]
+        for other in my_courses
+        if new_slots & set(courses[other]["時段"])
+    ]
+
+
+def build_grid_data(my_courses, courses):
+    """回傳 (days, periods, cell)，cell[(星期, 節次)] = [課名...]"""
+    cell = {}
+    for code in my_courses:
+        c = courses[code]
+        for day, period in c["時段"]:
+            cell.setdefault((day, period), []).append(c["課名"])
+
+    used_days = {d for d, _ in cell}
+    days = [d for d in DAY_ORDER if d in ("一", "二", "三", "四", "五") or d in used_days]
+    periods = [p for p in PERIOD_ORDER if p in "123456789" or any((d, p) in cell for d in days)]
+    periods += sorted({p for _, p in cell} - set(PERIOD_ORDER))
+    return days, periods, cell
+
+
+def total_credits(my_courses, courses):
+    return sum(float(courses[c]["學分"] or 0) for c in my_courses)
