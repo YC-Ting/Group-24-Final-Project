@@ -13,7 +13,8 @@ PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c"]
 
 def parse_schedule(raw):
     """逐行解析，支援多間教室、多個時段"""
-    rooms, slots = [], []
+    rooms = []
+    slots: dict[str, list] = dict()
     for line in raw.strip().split("\n"):
         if not line.strip():
             continue
@@ -23,9 +24,12 @@ def parse_schedule(raw):
         if room and room not in rooms:
             rooms.append(room)
         for day, period in re.findall(r"([MTWRFSU])([0-9a-zA-Z])", time_str):
-            slot = (DAY_MAP[day], period.lower())
-            if slot not in slots:
-                slots.append(slot)
+            print(day, period)
+            if not DAY_MAP[day] in slots.keys():
+                slots[DAY_MAP[day]] = [period]
+            else:
+                slots[DAY_MAP[day]].append(period)
+            print(slots)
     return "、".join(rooms), slots
 
 
@@ -50,6 +54,8 @@ def load_courses():
             "英文名": c["課程英文名稱"],
             "學分": c["學分數"],
             "老師": get_teachers(c["授課教師"]),
+            "授課語言" : c["授課語言"],
+            "不可加簽說明" : c["不可加簽說明"],
             "教室": room,
             "時段": slots,
         }

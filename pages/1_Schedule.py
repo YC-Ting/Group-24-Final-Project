@@ -2,14 +2,17 @@ import pandas as pd
 import streamlit as st
 
 from services import schedule as sch
+from services.update_course import update
+
 
 st.title("📅 課表")
-
 
 @st.cache_data
 def get_courses():
     return sch.load_courses()
 
+if(update()):
+    st.cache_data.clear()
 
 try:
     courses = get_courses()
@@ -45,7 +48,7 @@ with tab_search:
         with st.container(border=True):
             st.markdown(f"**{c['課名']}**　{c['英文名']}")
             time_text = (
-                " ".join(f"週{d}第{p}節" for d, p in c["時段"])
+                " ".join(f"週{d}第{', '.join(p)}節" for d, p in c["時段"].items())
                 if c["時段"] else "無固定上課時間"
             )
             st.caption(
