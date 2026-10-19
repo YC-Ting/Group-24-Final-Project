@@ -1,4 +1,4 @@
 __pycache__/
 *.pyc
 .venv/
-data/my_schedule.json
+.DS_Store
