@@ -24,12 +24,10 @@ def parse_schedule(raw):
         if room and room not in rooms:
             rooms.append(room)
         for day, period in re.findall(r"([MTWRFSU])([0-9a-zA-Z])", time_str):
-            print(day, period)
             if not DAY_MAP[day] in slots.keys():
                 slots[DAY_MAP[day]] = [period]
             else:
                 slots[DAY_MAP[day]].append(period)
-            print(slots)
     return "、".join(rooms), slots
 
 
