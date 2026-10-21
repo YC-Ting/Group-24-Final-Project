@@ -24,7 +24,7 @@ def parse_schedule(raw):
         if room and room not in rooms:
             rooms.append(room)
         for day, period in re.findall(r"([MTWRFSU])([0-9a-zA-Z])", time_str):
-            if not DAY_MAP[day] in slots.keys():
+            if not DAY_MAP[day] in slots:
                 slots[DAY_MAP[day]] = [period]
             else:
                 slots[DAY_MAP[day]].append(period)
@@ -85,11 +85,11 @@ def save_schedule(my_courses):
 
 def find_conflicts(code, my_courses, courses):
     """回傳和新課衝堂的課名清單"""
-    new_slots = set(courses[code]["時段"])
+    new_slots = courses[code]["時段"]
     return [
         courses[other]["課名"]
         for other in my_courses
-        if new_slots & set(courses[other]["時段"])
+        if any(set(new_slots[i]) & set(courses[other]["時段"][i]) for i in set(new_slots.keys()) & set(courses[other]["時段"].keys())) # just becuase list doesn't have & operan
     ]
 
 
@@ -98,8 +98,9 @@ def build_grid_data(my_courses, courses):
     cell = {}
     for code in my_courses:
         c = courses[code]
-        for day, period in c["時段"]:
-            cell.setdefault((day, period), []).append(c["課名"])
+        for day, periods in c["時段"].items():
+            for period in periods:
+                cell.setdefault((day, period), []).append(c["課名"])
 
     used_days = {d for d, _ in cell}
     days = [d for d in DAY_ORDER if d in ("一", "二", "三", "四", "五") or d in used_days]

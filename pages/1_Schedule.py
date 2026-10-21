@@ -22,7 +22,8 @@ except FileNotFoundError:
 
 if "my_courses" not in st.session_state:
     st.session_state.my_courses = sch.load_saved(courses)
-
+if "input" not in st.session_state:
+    st.session_state["input"] = None
 
 def add_course(code):
     st.session_state.my_courses.append(code)
@@ -34,39 +35,74 @@ def remove_course(code):
     sch.save_schedule(st.session_state.my_courses)
 
 
+@st.cache_data
+def search(keyword):
+    return sch.search_courses(courses, keyword)
+
+
+def next_page():
+    current_page = st.session_state["pages"]
+    max_page = st.session_state["total_course"]
+    if (current_page + 1) * 30 < max_page:
+        st.session_state["pages"] += 1
+
+
+def last_page():
+    current_page = st.session_state["pages"]
+    if current_page > 0:
+        st.session_state["pages"] -= 1
+
 tab_search, tab_table = st.tabs(["🔍 搜尋課程", "📅 我的課表"])
 
 with tab_search:
     keyword = st.text_input("輸入課名（中文或英文）")
-    results = sch.search_courses(courses, keyword)
+    results = search(keyword)
 
-    if keyword:
-        st.write(f"找到 {len(results)} 筆" + ("（只顯示前 30 筆）" if len(results) > 30 else ""))
+    total_course = len(results)
+    st.write(f"找到 {total_course} 筆")
+    if keyword and keyword != st.session_state["input"]:
+        st.session_state["input"] = keyword
+        st.session_state["total_course"] = total_course
+        st.session_state["pages"] = 0
+    
+    if results:
+        current_page = st.session_state["pages"]
+        max_page = st.session_state["total_course"]
+        exhausted = False
+        if (current_page + 1) * 30 < max_page:
+            last_data = (current_page + 1) * 30
+        else:
+            last_data = max_page
+            exhausted = True
 
-    for c in results[:30]:
-        code = c["科號"]
-        with st.container(border=True):
-            st.markdown(f"**{c['課名']}**　{c['英文名']}")
-            time_text = (
-                " ".join(f"週{d}第{', '.join(p)}節" for d, p in c["時段"].items())
-                if c["時段"] else "無固定上課時間"
-            )
-            st.caption(
-                f"{code}｜{c['老師']}｜{c['學分']} 學分｜{c['教室'] or '無教室'}｜{time_text}"
-            )
+        st.write(f"顯示 {current_page * 30 + 1} 到 {last_data} 筆資料")
 
-            if code in st.session_state.my_courses:
-                st.button("已加入", key=f"added_{code}", disabled=True)
-            else:
-                conflicts = sch.find_conflicts(code, st.session_state.my_courses, courses)
-                if conflicts:
-                    st.warning("與以下課程衝堂：" + "、".join(conflicts))
-                st.button(
-                    "仍要加入" if conflicts else "加入課表",
-                    key=f"add_{code}",
-                    on_click=add_course,
-                    args=(code,),
+        for c in results[current_page * 30 : last_data]:
+            code = c["科號"]
+            with st.container(border=True):
+                st.markdown(f"**{c['課名']}**　{c['英文名']}")
+                time_text = (
+                    "、".join(f"週{d}第{', '.join(p)}節" for d, p in c["時段"].items())
+                    if c["時段"] else "無固定上課時間"
                 )
+                st.caption(
+                    f"{code}｜{c['老師']}｜{c['學分']} 學分｜{c['教室'] or '無教室'}｜{time_text}"
+                )
+
+                if code in st.session_state.my_courses:
+                    st.button("已加入", key=f"added_{code}", disabled=True)
+                else:
+                    conflicts = sch.find_conflicts(code, st.session_state.my_courses, courses)
+                    if conflicts:
+                        st.warning("與以下課程衝堂：" + "、".join(conflicts))
+                    st.button(
+                        "仍要加入" if conflicts else "加入課表",
+                        key=f"add_{code}",
+                        on_click=add_course,
+                        args=(code,),
+                    )
+        st.button("下一頁", on_click = next_page, disabled = exhausted)
+        st.button("上一頁", on_click = last_page, disabled = current_page <= 0)
 
 with tab_table:
     mine = st.session_state.my_courses
