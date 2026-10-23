@@ -1,12 +1,12 @@
 {
   "custom-611b65": {
-    "科號": "custom-611b65",
-    "課名": "微積分TA",
-    "英文名": "",
-    "老師": "微積分助教",
-    "學分": 0.0,
-    "教室": "炯朗一樓",
-    "時段": {
+    "course_id": "custom-611b65",
+    "course_name": "微積分TA",
+    "course_english_name": "",
+    "course_teacher_name": "微積分助教",
+    "course_credits": 0.0,
+    "course_classroom": "炯朗一樓",
+    "course_time": {
       "四": [
         "a",
         "b",
@@ -15,13 +15,13 @@
     }
   },
   "custom-2cf767": {
-    "科號": "custom-2cf767",
-    "課名": "體育（解決沒顯示）",
-    "英文名": "",
-    "老師": "施惠方",
-    "學分": 0.0,
-    "教室": "無",
-    "時段": {
+    "course_id": "custom-2cf767",
+    "course_name": "體育（解決沒顯示）",
+    "course_english_name": "",
+    "course_teacher_name": "施惠方",
+    "course_credits": 0.0,
+    "course_classroom": "無",
+    "course_time": {
       "五": [
         "7",
         "8"

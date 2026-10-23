@@ -1,5 +1,6 @@
 import json
 import re
+
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent.parent
@@ -47,15 +48,15 @@ def load_courses():
             continue
         room, slots = parse_schedule(c["教室與上課時間"])
         courses[c["科號"]] = {
-            "科號": c["科號"],
-            "課名": c["課程中文名稱"],
-            "英文名": c["課程英文名稱"],
-            "學分": c["學分數"],
-            "老師": get_teachers(c["授課教師"]),
-            "授課語言" : c["授課語言"],
-            "不可加簽說明" : c["不可加簽說明"],
-            "教室": room,
-            "時段": slots,
+            "course_id": c["科號"],
+            "course_name": c["課程中文名稱"],
+            "course_english_name": c["課程英文名稱"],
+            "course_credits": c["學分數"],
+            "course_teacher_name": get_teachers(c["授課教師"]),
+            # "language_inclass" : c["授課語言"], #uncomment when needed
+            # "enrollment_explanation" : c["不可加簽說明"], #uncomment when needed
+            "course_classroom": room,
+            "course_time": slots
         }
     return courses
 
@@ -66,7 +67,7 @@ def search_courses(courses, keyword):
         return []
     return [
         c for c in courses.values()
-        if keyword in c["課名"].lower() or keyword in c["英文名"].lower()
+        if keyword in c["course_name"].lower() or keyword in c["course_english_name"].lower()
     ]
 
 
@@ -85,11 +86,11 @@ def save_schedule(my_courses):
 
 def find_conflicts(code, my_courses, courses):
     """回傳和新課衝堂的課名清單"""
-    new_slots = courses[code]["時段"]
+    new_slots = courses[code]["course_time"]
     return [
-        courses[other]["課名"]
+        courses[other]["course_name"]
         for other in my_courses
-        if any(set(new_slots[i]) & set(courses[other]["時段"][i]) for i in set(new_slots.keys()) & set(courses[other]["時段"].keys())) # just becuase list doesn't have & operan
+        if any(set(new_slots[i]) & set(courses[other]["course_time"][i]) for i in set(new_slots.keys()) & set(courses[other]["course_time"].keys())) # just becuase list doesn't have & operan
     ]
 
 
@@ -98,16 +99,16 @@ def build_grid_data(my_courses, courses):
     cell = {}
     for code in my_courses:
         c = courses[code]
-        for day, periods in c["時段"].items():
+        for day, periods in c["course_time"].items():
             for period in periods:
-                cell.setdefault((day, period), []).append(c["課名"])
+                cell.setdefault((day, period), []).append(c["course_name"])
 
     used_days = {d for d, _ in cell}
-    days = [d for d in DAY_ORDER if d in ("一", "二", "三", "四", "五") or d in used_days]
-    periods = [p for p in PERIOD_ORDER if p in "1234n56789abcd" or any((d, p) in cell for d in days)]
+    days = list({"一", "二", "三", "四", "五"} | used_days)
+    periods = [p for p in PERIOD_ORDER if p in "1234n5678" or any((d, p) in cell for d in days)]
     periods += sorted({p for _, p in cell} - set(PERIOD_ORDER))
-    return days, periods, cell
+    return days, periods#, cell
 
 
 def total_credits(my_courses, courses):
-    return sum(int(courses[c]["學分"]) or 0 for c in my_courses)
+    return sum(int(courses[c]["course_credits"]) or 0 for c in my_courses)
