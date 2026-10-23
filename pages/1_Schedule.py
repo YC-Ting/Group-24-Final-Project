@@ -1,10 +1,10 @@
 import html
 import json
 import uuid
+import streamlit as st
+
 from collections import defaultdict
 from pathlib import Path
-
-import streamlit as st
 
 from services import schedule as sch
 from services.update_course import update
@@ -28,7 +28,7 @@ PERIOD_TIMES = {
 
 
 # 自訂課程存放位置
-CUSTOM_FILE = Path(__file__).parent / "custom_courses.json"
+CUSTOM_FILE = Path(__file__).parent.parent / "data" / "custom_courses.json"
 CUSTOM_PREFIX = "custom-"
 DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日", "M", "T", "W", "R", "F", "S", "U"]
 

@@ -8,7 +8,7 @@ SAVE_FILE = BASE_DIR / "data" / "my_schedule.json"
 
 DAY_MAP = {"M": "一", "T": "二", "W": "三", "R": "四", "F": "五", "S": "六", "U": "日"}
 DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日"]
-PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "a", "b", "c"]
+PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c", "d"]
 
 
 def parse_schedule(raw):
@@ -104,7 +104,7 @@ def build_grid_data(my_courses, courses):
 
     used_days = {d for d, _ in cell}
     days = [d for d in DAY_ORDER if d in ("一", "二", "三", "四", "五") or d in used_days]
-    periods = [p for p in PERIOD_ORDER if p in "1234n5678" or any((d, p) in cell for d in days)]
+    periods = [p for p in PERIOD_ORDER if p in "1234n56789abcd" or any((d, p) in cell for d in days)]
     periods += sorted({p for _, p in cell} - set(PERIOD_ORDER))
     return days, periods, cell
 
