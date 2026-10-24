@@ -90,7 +90,7 @@ def find_conflicts(code, my_courses, courses):
     return [
         courses[other]["course_name"]
         for other in my_courses
-        if any(set(new_slots[i]) & set(courses[other]["course_time"][i]) for i in set(new_slots.keys()) & set(courses[other]["course_time"].keys())) # just becuase list doesn't have & operan
+        if any(set(new_slots[i]) & set(courses[other]["course_time"][i]) for i in set(new_slots.keys()) & set(courses[other]["course_time"].keys())) # just becuase list doesn't have & operand
     ]
 
 
@@ -103,10 +103,13 @@ def build_grid_data(my_courses, courses):
             for period in periods:
                 cell.setdefault((day, period), []).append(c["course_name"])
 
+    contain_period = {p for _, p in cell}
+    x = max(contain_period, key = lambda p: PERIOD_ORDER.index(p) if p in PERIOD_ORDER else -1, default = -1)
     used_days = {d for d, _ in cell}
-    days = list({"一", "二", "三", "四", "五"} | used_days)
-    periods = [p for p in PERIOD_ORDER if p in "1234n5678" or any((d, p) in cell for d in days)]
-    periods += sorted({p for _, p in cell} - set(PERIOD_ORDER))
+    y = max(used_days, key = lambda d: DAY_ORDER.index(d) if d in DAY_ORDER else -1, default = -1)
+    days = DAY_ORDER[: DAY_ORDER.index(y) + 1]
+    periods = [p for p in PERIOD_ORDER if p in PERIOD_ORDER[: PERIOD_ORDER.index(x) + 1] or any((d, p) in cell for d in days)]
+    periods += sorted(contain_period - set(PERIOD_ORDER))
     return days, periods#, cell
 
 

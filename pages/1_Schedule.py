@@ -123,6 +123,7 @@ def last_page():
 
 
 if(update_course.update()):
+    st.write("第一次使用，更新資料可能比較久...")
     st.cache_data.clear()
 
 try:
@@ -157,22 +158,20 @@ with tab_search:
     keyword = st.text_input("輸入課名（中文或英文）")
     results = search(keyword)
 
-    total_course = len(results)
-    st.write(f"找到 {total_course} 筆")
+    found_course_len = len(results)
+    st.write(f"找到 {found_course_len} 筆")
     if keyword and keyword != st.session_state["input"]:
         st.session_state["input"] = keyword
-        st.session_state["total_course"] = total_course
+        st.session_state["found_course_len"] = found_course_len
         st.session_state["pages"] = 0
     
     if results:
         current_page = st.session_state["pages"]
-        max_page = st.session_state["total_course"]
-        exhausted = False
+        max_page = st.session_state["found_course_len"]
         if (current_page + 1) * 30 < max_page:
             last_data = (current_page + 1) * 30
         else:
             last_data = max_page
-            exhausted = True
 
         st.write(f"顯示 {current_page * 30 + 1} 到 {last_data} 筆資料")
 
@@ -200,7 +199,7 @@ with tab_search:
                         on_click=add_course,
                         args=(code,),
                     )
-        st.button("下一頁", on_click = next_page, disabled = exhausted)
+        st.button("下一頁", on_click = next_page, disabled = last_data == max_page)
         st.button("上一頁", on_click = last_page, disabled = current_page <= 0)
 
 with tab_table:
@@ -240,7 +239,7 @@ with tab_custom:
     cust_period = dict()
     for d in cust_days:
         temp = st.multiselect(
-            f"週{d} 的節次",
+            f"週{d}的節次",
             list(PERIOD_TIMES),
             format_func=lambda p: f"第{p}節 ({PERIOD_TIMES[p]})",
         )
