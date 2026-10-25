@@ -123,7 +123,6 @@ def last_page():
 
 
 if(update_course.update()):
-    st.write("第一次使用，更新資料可能比較久...")
     st.cache_data.clear()
 
 try:

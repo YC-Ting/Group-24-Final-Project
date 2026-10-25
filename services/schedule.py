@@ -95,22 +95,19 @@ def find_conflicts(code, my_courses, courses):
 
 
 def build_grid_data(my_courses, courses):
-    """回傳 (days, periods, cell)，cell[(星期, 節次)] = [課名...]"""
-    cell = {}
+    """回傳 (days, periods)"""
+    used_days, contain_period = set(), set()
     for code in my_courses:
         c = courses[code]
         for day, periods in c["course_time"].items():
-            for period in periods:
-                cell.setdefault((day, period), []).append(c["course_name"])
+            used_days.add(day)
+            contain_period |= set(periods)
 
-    contain_period = {p for _, p in cell}
-    x = max(contain_period, key = lambda p: PERIOD_ORDER.index(p) if p in PERIOD_ORDER else -1, default = -1)
-    used_days = {d for d, _ in cell}
     y = max(used_days, key = lambda d: DAY_ORDER.index(d) if d in DAY_ORDER else -1, default = -1)
+    x = max(contain_period, key = lambda p: PERIOD_ORDER.index(p) if p in PERIOD_ORDER else -1, default = -1)
     days = DAY_ORDER[: DAY_ORDER.index(y) + 1]
-    periods = [p for p in PERIOD_ORDER if p in PERIOD_ORDER[: PERIOD_ORDER.index(x) + 1] or any((d, p) in cell for d in days)]
-    periods += sorted(contain_period - set(PERIOD_ORDER))
-    return days, periods#, cell
+    periods = PERIOD_ORDER[: PERIOD_ORDER.index(x) + 1]
+    return days, periods
 
 
 def total_credits(my_courses, courses):
