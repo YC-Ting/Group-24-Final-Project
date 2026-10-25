@@ -1,5 +1,6 @@
 import json
 import re
+
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent.parent
@@ -8,12 +9,13 @@ SAVE_FILE = BASE_DIR / "data" / "my_schedule.json"
 
 DAY_MAP = {"M": "一", "T": "二", "W": "三", "R": "四", "F": "五", "S": "六", "U": "日"}
 DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日"]
-PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c"]
+PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c", "d"]
 
 
 def parse_schedule(raw):
     """逐行解析，支援多間教室、多個時段"""
-    rooms, slots = [], []
+    rooms = []
+    slots: dict[str, list] = dict()
     for line in raw.strip().split("\n"):
         if not line.strip():
             continue
@@ -23,9 +25,10 @@ def parse_schedule(raw):
         if room and room not in rooms:
             rooms.append(room)
         for day, period in re.findall(r"([MTWRFSU])([0-9a-zA-Z])", time_str):
-            slot = (DAY_MAP[day], period.lower())
-            if slot not in slots:
-                slots.append(slot)
+            if not DAY_MAP[day] in slots:
+                slots[DAY_MAP[day]] = [period]
+            else:
+                slots[DAY_MAP[day]].append(period)
     return "、".join(rooms), slots
 
 
@@ -45,13 +48,15 @@ def load_courses():
             continue
         room, slots = parse_schedule(c["教室與上課時間"])
         courses[c["科號"]] = {
-            "科號": c["科號"],
-            "課名": c["課程中文名稱"],
-            "英文名": c["課程英文名稱"],
-            "學分": c["學分數"],
-            "老師": get_teachers(c["授課教師"]),
-            "教室": room,
-            "時段": slots,
+            "course_id": c["科號"],
+            "course_name": c["課程中文名稱"],
+            "course_english_name": c["課程英文名稱"],
+            "course_credits": c["學分數"],
+            "course_teacher_name": get_teachers(c["授課教師"]),
+            # "language_inclass" : c["授課語言"], #uncomment when needed
+            # "enrollment_explanation" : c["不可加簽說明"], #uncomment when needed
+            "course_classroom": room,
+            "course_time": slots
         }
     return courses
 
@@ -62,7 +67,7 @@ def search_courses(courses, keyword):
         return []
     return [
         c for c in courses.values()
-        if keyword in c["課名"].lower() or keyword in c["英文名"].lower()
+        if keyword in c["course_name"].lower() or keyword in c["course_english_name"].lower()
     ]
 
 
@@ -81,11 +86,11 @@ def save_schedule(my_courses):
 
 def find_conflicts(code, my_courses, courses):
     """回傳和新課衝堂的課名清單"""
-    new_slots = set(courses[code]["時段"])
+    new_slots = courses[code]["course_time"]
     return [
-        courses[other]["課名"]
+        courses[other]["course_name"]
         for other in my_courses
-        if new_slots & set(courses[other]["時段"])
+        if any(set(new_slots[i]) & set(courses[other]["course_time"][i]) for i in set(new_slots.keys()) & set(courses[other]["course_time"].keys())) # just becuase list doesn't have & operand
     ]
 
 
@@ -94,15 +99,19 @@ def build_grid_data(my_courses, courses):
     cell = {}
     for code in my_courses:
         c = courses[code]
-        for day, period in c["時段"]:
-            cell.setdefault((day, period), []).append(c["課名"])
+        for day, periods in c["course_time"].items():
+            for period in periods:
+                cell.setdefault((day, period), []).append(c["course_name"])
 
+    contain_period = {p for _, p in cell}
+    x = max(contain_period, key = lambda p: PERIOD_ORDER.index(p) if p in PERIOD_ORDER else -1, default = -1)
     used_days = {d for d, _ in cell}
-    days = [d for d in DAY_ORDER if d in ("一", "二", "三", "四", "五") or d in used_days]
-    periods = [p for p in PERIOD_ORDER if p in "123456789" or any((d, p) in cell for d in days)]
-    periods += sorted({p for _, p in cell} - set(PERIOD_ORDER))
-    return days, periods, cell
+    y = max(used_days, key = lambda d: DAY_ORDER.index(d) if d in DAY_ORDER else -1, default = -1)
+    days = DAY_ORDER[: DAY_ORDER.index(y) + 1]
+    periods = [p for p in PERIOD_ORDER if p in PERIOD_ORDER[: PERIOD_ORDER.index(x) + 1] or any((d, p) in cell for d in days)]
+    periods += sorted(contain_period - set(PERIOD_ORDER))
+    return days, periods#, cell
 
 
 def total_credits(my_courses, courses):
-    return sum(float(courses[c]["學分"] or 0) for c in my_courses)
+    return sum(int(courses[c]["course_credits"]) or 0 for c in my_courses)
