@@ -9,6 +9,10 @@ def load_stations():
 
 st.title("🚲 校園 YouBike")
 
+if st.button("🔄 重新整理"):
+    load_stations.clear()
+    st.rerun()
+
 stations = load_stations()
 
 if not stations:
