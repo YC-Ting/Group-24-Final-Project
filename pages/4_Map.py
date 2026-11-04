@@ -53,20 +53,21 @@ def make_code():
     return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
 
-def get_profile(uid):
+def get_profile(email):
     try:
-        res = db.table("profiles").select("*").eq("id", uid).execute()
+        res = db.table("profiles").select("*").eq("email", email).execute()
         return res.data[0] if res.data else None
     except Exception as e:
         st.error(f"讀取帳號失敗：{e}")
         st.stop()
 
 
-def create_profile(name):
+def create_profile(name, email):
+    last = None
     for _ in range(5):
         try:
             res = db.table("profiles").insert(
-                {"name": name, "friend_code": make_code()}
+                {"name": name, "email": email, "friend_code": make_code()}
             ).execute()
             return res.data[0]
         except Exception as e:
@@ -75,17 +76,23 @@ def create_profile(name):
     st.stop()
 
 
-uid = st.query_params.get("uid")
-me = get_profile(uid) if uid else None
+# 1) 還沒登入 → 顯示登入按鈕
+if not st.user.is_logged_in:
+    st.subheader("歡迎！請先登入")
+    st.button("用 Google 登入", type="primary", on_click=st.login)
+    st.stop()
 
+# 2) 已登入 → 用 email 找到自己的資料
+email = st.user.email
+me = get_profile(email)
+
+# 3) 第一次登入 → 取暱稱建立資料
 if me is None:
-    st.subheader("歡迎！先取一個暱稱")
-    nick = st.text_input("暱稱", max_chars=12)
+    st.subheader("第一次來？取一個暱稱吧")
+    nick = st.text_input("暱稱", value=st.user.get("name", "") or "", max_chars=12)
     if st.button("建立帳號", type="primary") and nick.strip():
-        p = create_profile(nick.strip())
-        st.query_params["uid"] = p["id"]
+        create_profile(nick.strip(), email)
         st.rerun()
-    st.info("建立後請把網址加入書籤（網址裡的 uid 就是你的登入憑證，請勿公開分享）。")
     st.stop()
 
 my_id = me["id"]
@@ -111,6 +118,12 @@ with st.sidebar:
                 {"user_id": fid, "friend_id": my_id},
             ]).execute()
             st.success(f"已加入 {res.data[0]['name']}")
+
+#登出
+with st.sidebar:
+    st.header(f"👤 {me['name']}")
+    st.button("登出", on_click=st.logout)
+    ...
 
 # ---------- 我的位置與狀態 ----------
 with st.expander("📍 我的位置與狀態", expanded=True):
