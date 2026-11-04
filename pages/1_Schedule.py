@@ -1,11 +1,9 @@
-import json
 import uuid
 import streamlit as st
 
-from pathlib import Path
-
 from services import update_course, build_html
 from services import schedule as sch
+from services import user_store
 
 PERIOD_TIMES = {
     "1": "08:00-08:50",
@@ -24,32 +22,22 @@ PERIOD_TIMES = {
     "d": "21:30-22:20",
 }
 
-
-# 自訂課程存放位置
-CUSTOM_FILE = Path(__file__).parent.parent / "data" / "custom_courses.json"
 CUSTOM_PREFIX = "custom-"
 DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日", "M", "T", "W", "R", "F", "S", "U"]
 
 
-def load_custom():
-    try:
-        return json.loads(CUSTOM_FILE.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+def persist():
+    """把目前登入者的課表與自訂課程存進 Supabase"""
+    ss = st.session_state
+    user_store.save(ss["owner"], ss["my_courses"], ss["custom"])
 
 
-def save_custom(custom):
-    CUSTOM_FILE.write_text(
-        json.dumps(custom, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-
-
-def add_custom_course(name         : str, 
-                      cust_room    : str, 
-                      cust_teacher : str, 
-                      cust_credit  : float, 
-                      cust_days    : list, 
-                      cust_period  : dict):
+def add_custom_course(name: str,
+                      cust_room: str,
+                      cust_teacher: str,
+                      cust_credit: float,
+                      cust_days: list,
+                      cust_period: dict):
     ss = st.session_state
     if not name:
         ss["custom_msg"] = ("error", "請輸入課名")
@@ -65,20 +53,18 @@ def add_custom_course(name         : str,
     course = {
         "course_id": code,
         "course_name": name,
-        # "course_english_name": "", #uncomment when needed
+        "course_english_name": "",
         "course_teacher_name": cust_teacher.strip(),
         "course_credits": cust_credit,
         "course_classroom": cust_room.strip(),
         "course_time": slots,
     }
-    custom = load_custom()
-    custom[code] = course
-    save_custom(custom)
+    ss["custom"][code] = course
     total_courses[code] = course
 
     conflicts = sch.find_conflicts(code, ss["my_courses"], total_courses)
     ss["my_courses"].append(code)
-    sch.save_schedule(ss["my_courses"])
+    persist()
 
     if conflicts:
         ss["custom_msg"] = ("warning", f"已加入「{name}」，但與以下課程衝堂：" + "、".join(conflicts))
@@ -88,16 +74,15 @@ def add_custom_course(name         : str,
 
 def add_course(code):
     st.session_state["my_courses"].append(code)
-    sch.save_schedule(st.session_state["my_courses"])
+    persist()
 
 
 def remove_course(code):
-    st.session_state["my_courses"].remove(code)
-    sch.save_schedule(st.session_state["my_courses"])
+    ss = st.session_state
+    ss["my_courses"].remove(code)
     if code.startswith(CUSTOM_PREFIX):
-        custom = load_custom()
-        custom.pop(code, None)
-        save_custom(custom)
+        ss["custom"].pop(code, None)
+    persist()
 
 
 def day_sort_key(d):
@@ -107,6 +92,33 @@ def day_sort_key(d):
 @st.cache_data
 def get_courses():
     return sch.load_courses()
+
+
+def _defaults():
+    return {
+        "course_name": "",
+        "course_english_name": "",
+        "course_credits": 0,
+        "course_teacher_name": "",
+        "course_classroom": "",
+        "course_time": {},
+    }
+
+
+def normalize_courses(courses):
+    """補齊缺少的欄位，回傳 (整理後的課程, 欄位不完整的課程代碼清單)"""
+    fixed, broken = {}, []
+    for code, c in courses.items():
+        if not isinstance(c, dict):
+            broken.append(code)
+            continue
+        full = {**_defaults(), **c, "course_id": c.get("course_id", code)}
+        if not isinstance(full["course_time"], dict):
+            full["course_time"] = {}
+        if any(k not in c for k in _defaults()):
+            broken.append(code)
+        fixed[code] = full
+    return fixed, broken
 
 
 def next_page():
@@ -122,25 +134,47 @@ def last_page():
         st.session_state["pages"] -= 1
 
 
-if(update_course.update()):
+if (update_course.update()):
     st.write("第一次使用，更新資料可能比較久...")
     st.cache_data.clear()
 
 try:
-    base_courses = get_courses()
+    raw_courses = get_courses()
 except FileNotFoundError:
     st.error(f"找不到課程資料：{sch.COURSE_FILE}")
     st.stop()
 
-total_courses = {**base_courses, **load_custom()}
+# 補齊欄位不完整的課程資料，避免 KeyError；有問題時在側邊欄顯示除錯資訊
+base_courses, broken_codes = normalize_courses(raw_courses)
+if broken_codes:
+    with st.sidebar.expander(f"⚠️ {len(broken_codes)} 筆課程資料欄位不完整"):
+        st.caption("已自動補上預設值。通常是 services/schedule.py 版本不對，或 courses.json 格式改變了。")
+        st.write("schedule.py 路徑：", sch.__file__)
+        st.write("第一筆有問題的原始資料：", raw_courses[broken_codes[0]])
+
+# ---------- 登入 ----------
+if not st.user.is_logged_in:
+    st.title("課表")
+    st.warning("請先登入")
+    st.button("用 Google 登入", on_click=st.login)
+    st.stop()
+
+email = st.user.email.lower()
+
+# 第一次進來，或換了帳號，就重新讀取這個人的資料
+if st.session_state.get("owner") != email:
+    saved, custom = user_store.load(email)
+    valid = {**base_courses, **custom}
+    st.session_state["custom"] = custom
+    st.session_state["my_courses"] = [c for c in saved if c in valid]
+    st.session_state["owner"] = email
+
+total_courses = {**base_courses, **st.session_state["custom"]}
 
 DAY_OPTIONS = sorted(
-    {d for c in base_courses.values() for d in c["course_time"].keys()}, key = day_sort_key
+    {d for c in base_courses.values() for d in c["course_time"].keys()}, key=day_sort_key
 ) or DAY_ORDER[:7]
 
-
-if "my_courses" not in st.session_state:
-    st.session_state["my_courses"] = sch.load_saved(total_courses)
 if "input" not in st.session_state:
     st.session_state["input"] = None
 
@@ -151,6 +185,8 @@ def search(keyword):
 
 
 st.title("課表")
+st.sidebar.write(f"👤 {email}")
+st.sidebar.button("登出", on_click=st.logout)
 
 tab_search, tab_custom, tab_table = st.tabs(["搜尋課程", "自訂課程", "我的課表"])
 
@@ -164,7 +200,7 @@ with tab_search:
         st.session_state["input"] = keyword
         st.session_state["found_course_len"] = found_course_len
         st.session_state["pages"] = 0
-    
+
     if results:
         current_page = st.session_state["pages"]
         max_page = st.session_state["found_course_len"]
@@ -175,7 +211,7 @@ with tab_search:
 
         st.write(f"顯示 {current_page * 30 + 1} 到 {last_data} 筆資料")
 
-        for c in results[current_page * 30 : last_data]:
+        for c in results[current_page * 30: last_data]:
             code = c["course_id"]
             with st.container(border=True):
                 st.markdown(f"**{c['course_name']}**　{c['course_english_name']}")
@@ -199,8 +235,8 @@ with tab_search:
                         on_click=add_course,
                         args=(code,),
                     )
-        st.button("下一頁", on_click = next_page, disabled = last_data == max_page)
-        st.button("上一頁", on_click = last_page, disabled = current_page <= 0)
+        st.button("下一頁", on_click=next_page, disabled=last_data == max_page)
+        st.button("上一頁", on_click=last_page, disabled=current_page <= 0)
 
 with tab_table:
     my_courses = st.session_state["my_courses"]
@@ -210,7 +246,7 @@ with tab_table:
         st.write(f"已選 {len(my_courses)} 門課，共 {sch.total_credits(my_courses, total_courses):g} 學分")
 
         days, periods = sch.build_grid_data(my_courses, total_courses)
-        days.sort(key = day_sort_key)
+        days.sort(key=day_sort_key)
         st.markdown(build_html.build_table_html(days, periods, my_courses, total_courses), unsafe_allow_html=True)
 
         st.subheader("已選課程")
