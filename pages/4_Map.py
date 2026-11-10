@@ -1,10 +1,12 @@
 import random
 import string
-from datetime import datetime, timezone, timedelta
+import requests
 
 import pydeck as pdk
-import requests
 import streamlit as st
+
+from datetime import datetime, timezone, timedelta
+
 from streamlit_autorefresh import st_autorefresh
 from streamlit_geolocation import streamlit_geolocation
 from supabase import create_client
