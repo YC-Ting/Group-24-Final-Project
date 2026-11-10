@@ -5,7 +5,6 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).parent.parent
 COURSE_FILE = BASE_DIR / "data" / "courses.json"
-SAVE_FILE = BASE_DIR / "data" / "my_schedule.json"
 
 DAY_MAP = {"M": "一", "T": "二", "W": "三", "R": "四", "F": "五", "S": "六", "U": "日"}
 DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日"]
@@ -71,17 +70,7 @@ def search_courses(courses, keyword):
     ]
 
 
-def load_saved(courses):
-    """讀取已存的課表，並過濾掉已不存在的科號"""
-    if SAVE_FILE.exists():
-        with open(SAVE_FILE, encoding="utf-8") as f:
-            return [c for c in json.load(f) if c in courses]
-    return []
-
-
-def save_schedule(my_courses):
-    with open(SAVE_FILE, "w", encoding="utf-8") as f:
-        json.dump(my_courses, f, ensure_ascii=False)
+# 已選課程的讀寫改由 services/user_store.py 負責（存在 Supabase，依登入帳號區分）
 
 
 def find_conflicts(code, my_courses, courses):
@@ -111,4 +100,5 @@ def build_grid_data(my_courses, courses):
 
 
 def total_credits(my_courses, courses):
-    return sum(int(courses[c]["course_credits"]) or 0 for c in my_courses)
+    """加總學分（自訂課程可能是 0.5 這類小數，所以用 float）"""
+    return sum(float(courses[c]["course_credits"] or 0) for c in my_courses)

@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 data/my_schedule.json
 .streamlit/secrets.toml
+data/custom_courses.json
 .DS_Store
 test.py
 key.toml
