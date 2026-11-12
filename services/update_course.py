@@ -8,7 +8,7 @@ import urllib3
 
 BASE_DIR = Path(__file__).parent.parent
 COURSE_FILE = BASE_DIR / "data" / "courses.json"
-REQUEST_DATA = BASE_DIR / "data" / "reqest_data.json"
+REQUEST_DATA = BASE_DIR / "data" / "request_data.json"
 COURSE_DATA_PATH = "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json"
 
 CHECK_INTERVAL = 86400   # 正常情況：一天檢查一次
