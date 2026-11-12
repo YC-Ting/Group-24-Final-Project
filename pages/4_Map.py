@@ -207,7 +207,7 @@ def load_buildings(lat, lon, radius):
         tags = w.get("tags", {})
         try:
             h = float(str(tags.get("height", "")).replace("m", "").strip())
-        except ValueError:  
+        except ValueError:
             try:
                 h = float(tags.get("building:levels", 3)) * 3
             except ValueError:
