@@ -30,13 +30,13 @@ def nanda_data():
     return load_nanda()
 
 
-st.title("🚌 校園通勤")
+st.title("校園通勤")
 
 tab_bike, tab_bus, tab_nanda = st.tabs(["🚲 YouBike", "🚌 校園公車", "🏫 南大區間車"])
 
 # ---------- YouBike ----------
 with tab_bike:
-    if st.button("🔄 重新整理"):
+    if st.button("重新整理"):
         load_stations.clear()
         st.rerun()
 
