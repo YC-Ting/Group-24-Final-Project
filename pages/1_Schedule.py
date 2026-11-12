@@ -26,7 +26,6 @@ DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日", "M", "T", "W", "R"
 
 
 def persist():
-    """把目前登入者的課表與自訂課程存進 Supabase"""
     ss = st.session_state
     user_store.save(ss["owner"], ss["my_courses"], ss["custom"])
 
@@ -105,7 +104,6 @@ def _defaults():
 
 
 def normalize_courses(courses):
-    """補齊缺少的欄位，回傳 (整理後的課程, 欄位不完整的課程代碼清單)"""
     fixed, broken = {}, []
     for code, c in courses.items():
         if not isinstance(c, dict):
@@ -134,7 +132,7 @@ def last_page():
 
 
 if (update_course.update()):
-    st.write("第一次使用，更新資料可能比較久...")
+    st.write("第一次使用，更新資料可能比較久")
     st.cache_data.clear()
 
 try:
@@ -143,7 +141,7 @@ except FileNotFoundError:
     st.error(f"找不到課程資料：{sch.COURSE_FILE}")
     st.stop()
 
-# 補齊欄位不完整的課程資料，避免 KeyError；有問題時在側邊欄顯示除錯資訊
+
 base_courses, broken_codes = normalize_courses(raw_courses)
 if broken_codes:
     with st.sidebar.expander(f"⚠️ {len(broken_codes)} 筆課程資料欄位不完整"):
@@ -160,7 +158,7 @@ if not st.user.is_logged_in:
 
 email = st.user.email.lower()
 
-# 第一次進來，或換了帳號，就重新讀取這個人的資料
+# 第一次進or換帳號就重新讀取資料
 if st.session_state.get("owner") != email:
     saved, custom = user_store.load(email)
     valid = {**base_courses, **custom}
