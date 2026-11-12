@@ -10,7 +10,7 @@ from streamlit_geolocation import streamlit_geolocation
 from supabase import create_client
 
 st.set_page_config(page_title="好友地圖", page_icon="🗺️", layout="wide")
-st.title("🗺️ 好友地圖")
+st.title("好友地圖")
 
 # ---------- 設定 ----------
 try:
