@@ -68,52 +68,60 @@ def nearest_stop(lat, lng, data):
     return best
 
 
-# ---------- 校園公車（環狀線）----------
+# ---------- 校園公車 ----------
 
-def campus_arrivals(stop_name, now, data, limit=3):
-    """某一站接下來的校園公車。回傳 [{"route", "time", "wait"}]。"""
+def _campus_table(now, data):
+    """今天適用的發車表，以及限定路線（沒有限定就是 None）。"""
     exc = _exception_for(now, data)
     if exc is not None:
-        table = exc.get("departures", {})
-        allowed = exc.get("routes_only")
-    else:
-        kind = day_kind(now)
-        if kind == "sunday":
-            return []
-        table = data["departures"].get(kind, {})
-        allowed = None
+        return exc.get("departures", {}), exc.get("routes_only")
+    kind = day_kind(now)
+    if kind == "sunday":
+        return {}, None
+    return data["departures"].get(kind, {}), None
+
+
+def has_departures(stop_name, now, data):
+    """這一站今天有沒有發車班次。"""
+    table, _ = _campus_table(now, data)
+    return stop_name in table
+
+
+def campus_arrivals(stop_name, now, data, limit=3):
+    """某一站接下來的校園公車發車時刻。
+
+    只回傳「這一站實際發車」的班次。中途經過的到站時間需要準確的
+    站間行車時間才算得出來，目前 sequence 的 offset 仍是估計值，
+    推算結果不可靠，所以不顯示。
+
+    回傳 [{"route", "time", "wait"}]。
+    """
+    table, allowed = _campus_table(now, data)
+
+    hours = table.get(stop_name)
+    if not hours:
+        return []
+
+    # 哪些路線會經過這一站
+    routes = [
+        name for name, route in data["routes"].items()
+        if any(s["stop"] == stop_name for s in route["sequence"])
+        and not (allowed and name not in allowed)
+    ]
 
     results = []
-    for route_name, route in data["routes"].items():
-        if allowed and route_name not in allowed:
-            continue
-
-        seq = route["sequence"]
-        for origin, hours in table.items():
-            origin_offs = [s["offset"] for s in seq if s["stop"] == origin]
-            target_offs = [s["offset"] for s in seq if s["stop"] == stop_name]
-            if not origin_offs or not target_offs:
+    for hour_str, minutes in hours.items():
+        for minute in minutes:
+            depart = now.replace(hour=int(hour_str), minute=minute,
+                                 second=0, microsecond=0)
+            if depart <= now:
                 continue
-            o0 = min(origin_offs)
-
-            for hour_str, minutes in hours.items():
-                for minute in minutes:
-                    depart = now.replace(hour=int(hour_str), minute=minute,
-                                         second=0, microsecond=0)
-                    # 環狀線會經過同一站兩次（去程、繞回來）。
-                    # 那是同一班車，所以只留最早且還沒開走的那一次。
-                    candidates = [
-                        depart + timedelta(minutes=t - o0)
-                        for t in target_offs if t >= o0
-                    ]
-                    future = [a for a in candidates if a > now]
-                    if future:
-                        arrive = min(future)
-                        results.append({
-                            "route": route_name,
-                            "time": arrive,
-                            "wait": int((arrive - now).total_seconds() // 60),
-                        })
+            for route_name in routes:
+                results.append({
+                    "route": route_name,
+                    "time": depart,
+                    "wait": int((depart - now).total_seconds() // 60),
+                })
 
     results.sort(key=lambda r: r["time"])
     return results[:limit]
