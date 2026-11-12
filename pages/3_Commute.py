@@ -55,7 +55,7 @@ with tab_bus:
     if data is None:
         st.error("讀不到 data/campus_bus.json")
     else:
-        now = datetime.now()
+        now = now_tw()
         st.caption(f"時刻表適用期間：{data['valid_from']} ~ {data['valid_to']}")
 
         msg = campus_status(now, data)
@@ -91,7 +91,7 @@ with tab_nanda:
     if nd is None:
         st.error("讀不到 data/nanda_shuttle.json")
     else:
-        now = datetime.now()
+        now = now_tw()
         st.caption(f"時刻表適用期間：{nd['valid_from']} ~ {nd['valid_to']}")
 
         msg = nanda_status(now, nd)
