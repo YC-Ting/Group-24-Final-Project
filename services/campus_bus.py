@@ -96,29 +96,22 @@ def campus_arrivals(stop_name, now, data, limit=3):
 
     回傳 [{"route", "time", "wait"}]。
     """
-    table, allowed = _campus_table(now, data)
+    table, _ = _campus_table(now, data)
 
     hours = table.get(stop_name)
     if not hours:
         return []
-
-    # 哪些路線會經過這一站
-    routes = [
-        name for name, route in data["routes"].items()
-        if any(s["stop"] == stop_name for s in route["sequence"])
-        and not (allowed and name not in allowed)
-    ]
 
     results = []
     for hour_str, minutes in hours.items():
         for minute in minutes:
             depart = now.replace(hour=int(hour_str), minute=minute,
                                  second=0, microsecond=0)
-            if depart <= now:
-                continue
-            for route_name in routes:
+            if depart > now:
                 results.append({
-                    "route": route_name,
+                    # PDF 的發車時刻表沒有標示每班是紅線還是綠線，
+                    # 所以不猜，統一顯示「校園公車」。
+                    "route": "校園公車",
                     "time": depart,
                     "wait": int((depart - now).total_seconds() // 60),
                 })

@@ -6,13 +6,10 @@ from streamlit_geolocation import streamlit_geolocation
 from services.ubike import get_nthu_stations
 from services.campus_bus import (
     load_campus_bus, load_nanda, nearest_stop,
-    campus_arrivals, campus_status, nanda_departures, nanda_status,
-)
-from services.campus_bus import (
-    load_campus_bus, load_nanda, nearest_stop,
     campus_arrivals, campus_status, has_departures,
     nanda_departures, nanda_status,
 )
+
 
 @st.cache_data(ttl=60)
 def load_stations():
@@ -75,13 +72,6 @@ with tab_bus:
 
         buses = campus_arrivals(selected, now, data, limit=3)
         if not buses:
-            st.warning("今天已經沒有班次了。")
-        else:
-            cols = st.columns(len(buses))
-            for col, b in zip(cols, buses):
-                col.metric(b["route"], b["time"].strftime("%H:%M"), f"{b['wait']} 分鐘後")
-        buses = campus_arrivals(selected, now, data, limit=3)
-        if not buses:
             if has_departures(selected, now, data):
                 st.warning("今天已經沒有班次了。")
             else:
@@ -90,6 +80,7 @@ with tab_bus:
             cols = st.columns(len(buses))
             for col, b in zip(cols, buses):
                 col.metric(b["route"], b["time"].strftime("%H:%M"), f"{b['wait']} 分鐘後")
+
 # ---------- 南大區間車 ----------
 with tab_nanda:
     nd = nanda_data()
