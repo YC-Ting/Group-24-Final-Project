@@ -9,7 +9,11 @@ from services.campus_bus import (
     campus_arrivals, campus_status, has_departures,
     nanda_departures, nanda_status,
 )
-
+from services.campus_bus import (
+    load_campus_bus, load_nanda, nearest_stop, now_tw,
+    campus_arrivals, campus_status, has_departures,
+    nanda_departures, nanda_status,
+)
 
 @st.cache_data(ttl=60)
 def load_stations():

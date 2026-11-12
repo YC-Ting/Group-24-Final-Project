@@ -2,7 +2,26 @@ import json
 import math
 from datetime import datetime, timedelta
 from pathlib import Path
+import json
+import math
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
+BASE_DIR = Path(__file__).parent.parent
+CAMPUS_FILE = BASE_DIR / "data" / "campus_bus.json"
+NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"
+
+TAIPEI = ZoneInfo("Asia/Taipei")
+
+
+def now_tw():
+    """目前的台北時間。
+
+    雲端伺服器通常跑在 UTC，直接用 datetime.now() 會差 8 小時，
+    所以明確指定時區。
+    """
+    return datetime.now(TAIPEI)
 BASE_DIR = Path(__file__).parent.parent
 CAMPUS_FILE = BASE_DIR / "data" / "campus_bus.json"
 NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"
