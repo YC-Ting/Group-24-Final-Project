@@ -35,19 +35,20 @@ def get_db():
 
 db = get_db()
 
-# 每 10 秒自動刷新，取得好友最新狀態
-st_autorefresh(interval=10000, key="auto_refresh")
+# 每 60 秒自動刷新，取得好友最新狀態， ..我覺得10秒有點快，可能1~5分鐘一次就好吧(2min now)
+st_autorefresh(interval=60000, key="auto_refresh")
 
-ACTIVITIES = {
-    "📚 讀書": "讀書",
-    "💼 工作": "工作",
-    "🍜 吃飯": "吃飯",
-    "☕ 喝咖啡": "喝咖啡",
-    "🏃 運動": "運動",
-    "🚌 通勤": "通勤",
-    "🎮 玩樂": "玩樂",
-    "😴 休息": "休息",
-}
+ACTIVITIES = [
+    "📚 讀書",
+    "💼 工作",
+    "🍜 吃飯",
+    "☕ 喝咖啡",
+    "🏃 運動",
+    "🚌 通勤",
+    "🎮 玩樂",
+    "😴 休息",
+    "✏️ 自訂",
+]
 
 
 # ---------- 帳號 ----------
@@ -146,10 +147,10 @@ with st.expander("📍 我的位置與狀態", expanded=True):
     radius = c3.slider("建築範圍(公尺)", 200, 1000, 500, 100)
 
     a1, a2 = st.columns([2, 2])
-    act_key = a1.selectbox("目前在做什麼", list(ACTIVITIES.keys()) + ["✏️ 自訂"])
+    act_key = a1.selectbox("目前在做什麼", ACTIVITIES)
     custom = a2.text_input("自訂內容", disabled=(act_key != "✏️ 自訂"), max_chars=20)
-    activity = custom.strip() if act_key == "✏️ 自訂" else ACTIVITIES[act_key]
-    emoji = "✏️" if act_key == "✏️ 自訂" else act_key.split(" ")[0]
+    activity = "✏️ " + custom.strip() if act_key == "✏️ 自訂" else act_key
+    # emoji = "✏️" if act_key == "✏️ 自訂" else act_key.split()[0]
 
     b1, b2, _ = st.columns([1, 1, 4])
     if b1.button("📤 更新狀態", type="primary"):
@@ -160,7 +161,7 @@ with st.expander("📍 我的位置與狀態", expanded=True):
                 "user_id": my_id,
                 "lat": lat,
                 "lon": lon,
-                "activity": f"{emoji} {activity}",
+                "activity": activity,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }).execute()
             st.success("已更新，好友會在 10 秒內看到")
@@ -184,17 +185,19 @@ def load_buildings(lat, lon, radius):
     way["building"](around:{radius},{lat},{lon});
     out geom;
     """
-    data, last_err = None, None
+    data, last_err = None, []
     for url in OVERPASS_SERVERS:
         try:
             r = requests.post(url, data={"data": query}, headers=HEADERS, timeout=40)
             r.raise_for_status()
             data = r.json()
             break
+        except requests.HTTPError:
+            last_err.append("failed post request")
         except Exception as e:
-            last_err = e
+            last_err.append(f"other error {e}")
     if data is None:
-        raise RuntimeError(f"所有 Overpass 伺服器都失敗：{last_err}")
+        raise RuntimeError(last_err)
 
     rows = []
     for w in data.get("elements", []):
@@ -204,7 +207,7 @@ def load_buildings(lat, lon, radius):
         tags = w.get("tags", {})
         try:
             h = float(str(tags.get("height", "")).replace("m", "").strip())
-        except ValueError:
+        except ValueError:  
             try:
                 h = float(tags.get("building:levels", 3)) * 3
             except ValueError:
@@ -213,12 +216,14 @@ def load_buildings(lat, lon, radius):
         rows.append({"polygon": [[p["lon"], p["lat"]] for p in geom], "h": h})
     return rows
 
-
+base_buildings = []
 try:
     base_buildings = load_buildings(round(lat, 4), round(lon, 4), radius)
+except RuntimeError as e:
+    st.warning("所有 Overpass 伺服器請求失敗：\n" + 
+               '\n'.join(f"Link {i} fail due to {j}" for i, j in zip(OVERPASS_SERVERS, e.args[0])))
 except Exception as e:
-    base_buildings = []
-    st.warning(f"建築資料載入失敗：{e}")
+    st.warning(f"建築資料載入失敗（其他原因）：{e}")
 
 # ---------- 好友狀態 ----------
 def fetch_people():
@@ -376,7 +381,7 @@ st.pydeck_chart(
         map_style=map_style,
         tooltip={"text": "在這裡：{occupants}\n高度：{h} 公尺"},
     ),
-    use_container_width=True,
+    width='stretch',
     height=620,
 )
 
