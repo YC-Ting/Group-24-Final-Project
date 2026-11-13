@@ -1,20 +1,23 @@
-from datetime import datetime
-
 import streamlit as st
 from streamlit_geolocation import streamlit_geolocation
 
 from services.ubike import get_nthu_stations
 from services.campus_bus import (
-    load_campus_bus, load_nanda, nearest_stop,
-    campus_arrivals, campus_status, has_departures,
-    nanda_departures, nanda_status,
-)
-from services.campus_bus import (
     load_campus_bus, load_nanda, nearest_stop, now_tw,
     campus_arrivals, campus_status, has_departures,
     nanda_departures, nanda_status,
 )
+from services.city_bus import load_config as load_city_bus_config, get_arrivals
+LINE_ICONS = {"紅線": "🔴", "綠線": "🟢", "紅線/綠線": "🔴🟢"}
 
+@st.cache_data
+def city_bus_config():
+    return load_city_bus_config()
+
+
+@st.cache_data(ttl=30)
+def city_bus_arrivals(_config):
+    return get_arrivals(_config)
 @st.cache_data(ttl=60)
 def load_stations():
     return get_nthu_stations()
@@ -30,13 +33,15 @@ def nanda_data():
     return load_nanda()
 
 
-st.title("校園通勤")
+st.title("🚌 校園通勤")
 
-tab_bike, tab_bus, tab_nanda = st.tabs(["🚲 YouBike", "🚌 校園公車", "🏫 南大區間車"])
+tab_bike, tab_bus, tab_nanda, tab_city = st.tabs(
+    ["🚲 YouBike", "🚌 校園公車", "🏫 南大區間車", "🚉 對外公車"]
+)
 
 # ---------- YouBike ----------
 with tab_bike:
-    if st.button("重新整理"):
+    if st.button("🔄 重新整理", key="refresh_bike"):
         load_stations.clear()
         st.rerun()
 
@@ -46,9 +51,13 @@ with tab_bike:
     else:
         cols = st.columns(len(stations))
         for col, s in zip(cols, stations):
-            col.metric(s["name"], f"{s['can_rent']} 可借", f"{s['can_return']} 可還")
+            detail = f"{s['can_return']} 可還"
+            if s.get("electric"):
+                detail += f"　⚡{s['electric']}"
+            col.metric(s["name"], f"{s['can_rent']} 可借", detail)
         st.caption(f"資料更新時間：{stations[0]['updated_at']}")
 
+# ---------- 校園公車 ----------
 # ---------- 校園公車 ----------
 with tab_bus:
     data = campus_data()
@@ -62,17 +71,28 @@ with tab_bus:
         if msg:
             st.info(msg)
 
-        loc = streamlit_geolocation()
-        found = None
+        stop_names = list(data["stops"].keys())
+
+        c1, c2 = st.columns([1, 1])
+        with c1:
+            st.caption("定位到最近的站")
+            loc = streamlit_geolocation()
+        with c2:
+            st.caption("或手動重設")
+            if st.button("🔄 重新整理", key="refresh_bus"):
+                st.session_state.pop("bus_stop", None)
+                st.rerun()
+
+        # 定位成功就把結果寫進 session_state 當預設值，
+        # 但使用者之後仍可自由從選單換站。
         if loc and loc.get("latitude") and loc.get("longitude"):
             found = nearest_stop(loc["latitude"], loc["longitude"], data)
+            if found:
+                st.success(f"離你最近：**{found[0]}**（約 {found[1]:.0f} 公尺）")
+                st.session_state.setdefault("bus_stop", found[0])
 
-        if found:
-            st.success(f"離你最近：**{found[0]}**（約 {found[1]:.0f} 公尺）")
-            selected = found[0]
-        else:
-            st.caption("按上方按鈕定位，或自己選一站")
-            selected = st.selectbox("站牌", list(data["stops"].keys()))
+        default_index = stop_names.index(st.session_state.get("bus_stop", stop_names[0]))
+        selected = st.selectbox("站牌", stop_names, index=default_index, key="bus_stop")
 
         buses = campus_arrivals(selected, now, data, limit=3)
         if not buses:
@@ -83,14 +103,19 @@ with tab_bus:
         else:
             cols = st.columns(len(buses))
             for col, b in zip(cols, buses):
-                col.metric(b["route"], b["time"].strftime("%H:%M"), f"{b['wait']} 分鐘後")
+                label = f"{LINE_ICONS.get(b['line'], '🚌')} {b['route']}"
+                col.metric(label, b["time"].strftime("%H:%M"), f"{b['wait']} 分鐘後")
 
+            st.caption("🔴 紅線（逆時針）　🟢 綠線（順時針）　🔴🟢 兩線同時發車")
 # ---------- 南大區間車 ----------
 with tab_nanda:
     nd = nanda_data()
     if nd is None:
         st.error("讀不到 data/nanda_shuttle.json")
     else:
+        if st.button("🔄 重新整理", key="refresh_nanda"):
+            st.rerun()
+
         now = now_tw()
         st.caption(f"時刻表適用期間：{nd['valid_from']} ~ {nd['valid_to']}")
 
@@ -115,3 +140,31 @@ with tab_nanda:
                 st.caption(info["routes"][b["route"]])
 
         st.caption(f"ℹ️ {nd['note']}")
+
+# ---------- 對外交通 ----------
+with tab_city:
+    cfg = city_bus_config()
+    if cfg is None:
+        st.error("讀不到 data/city_bus.json")
+    else:
+        if st.button("🔄 重新整理", key="refresh_city"):
+            city_bus_arrivals.clear()
+            st.rerun()
+
+        st.caption(f"從「{cfg['stop_name']}」站（光復路上）出發")
+
+        arrivals = city_bus_arrivals(cfg)
+        if not arrivals:
+            st.warning("暫時無法取得公車動態，請稍後再試。")
+        else:
+            icons = {"往新竹火車站": "🚉", "往高鐵新竹站": "🚄"}
+            for dest, buses in arrivals.items():
+                st.subheader(f"{icons.get(dest, '🚌')} {dest}")
+                if not buses:
+                    st.caption("目前沒有班次資訊")
+                    continue
+                for b in buses:
+                    tag = "　🔚 末班車" if b["is_last"] and b["minutes"] is not None else ""
+                    st.write(f"**{b['route']}**　{b['text']}{tag}")
+
+            st.caption("資料來源：交通部 TDX 運輸資料流通服務平臺")
