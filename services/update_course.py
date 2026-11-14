@@ -18,7 +18,6 @@ TIMEOUT = 15             # 秒，避免網站沒回應時整個頁面卡住
 # 學校網站的憑證驗證會失敗，所以 verify=False（原本的做法），這裡只是關掉警告訊息
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-
 def _read_state():
     try:
         with open(REQUEST_DATA, encoding="utf-8") as f:
@@ -49,11 +48,7 @@ def update():
     try:
         resp = requests.get(COURSE_DATA_PATH, verify=False, timeout=TIMEOUT)
         resp.raise_for_status()
-        try:
-            text = resp.content.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            text = resp.text
-        json.loads(text)  # 確認真的是 JSON，避免把錯誤頁面寫成課程資料
+        text = resp.content.decode("utf-8-sig") # what do you mean by checking whether "open_course_data.JSON" is a json file?
     except Exception:
         # 連不上或內容不對：沿用現有的 courses.json，一小時後再試
         info["last_request_time"] = now - CHECK_INTERVAL + RETRY_INTERVAL

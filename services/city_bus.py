@@ -1,14 +1,10 @@
 import json
-from pathlib import Path
-
 import requests
 
-from services.ubike import _credentials   # 共用 TDX 金鑰讀取
+from pathlib import Path
 
-TOKEN_URL = (
-    "https://tdx.transportdata.tw/auth/realms/TDXConnect"
-    "/protocol/openid-connect/token"
-)
+from services.TDX_request import get_token
+
 BASE_URL = "https://tdx.transportdata.tw/api/basic"
 
 BASE_DIR = Path(__file__).parent.parent
@@ -29,23 +25,8 @@ def load_config():
         with open(CONFIG_FILE, encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
-        print(f"讀取 city_bus.json 失敗：{e}")
+        #print(f"讀取 city_bus.json 失敗：{e}")
         return None
-
-
-def _get_token():
-    client_id, client_secret = _credentials()
-    r = requests.post(
-        TOKEN_URL,
-        data={
-            "grant_type": "client_credentials",
-            "client_id": client_id,
-            "client_secret": client_secret,
-        },
-        timeout=15,
-    )
-    r.raise_for_status()
-    return r.json()["access_token"]
 
 
 def _format_wait(item):
@@ -77,9 +58,9 @@ def get_arrivals(config):
     失敗時回傳空 dict。
     """
     try:
-        token = _get_token()
+        token = get_token()
     except Exception as e:
-        print("TDX 認證失敗：", e)
+        # print("TDX 認證失敗：", e)
         return {}
 
     headers = {"authorization": f"Bearer {token}"}
@@ -112,9 +93,10 @@ def get_arrivals(config):
         r.raise_for_status()
         data = r.json()
     except Exception as e:
-        print("查詢公車動態失敗：", e)
+        # print("查詢公車動態失敗：", e)
         return {}
 
+    # print(data)
     for item in data:
         route = item["RouteName"]["Zh_tw"]
         dest = wanted.get(route, {}).get(item.get("Direction"))

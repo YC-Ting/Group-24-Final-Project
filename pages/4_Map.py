@@ -4,11 +4,12 @@ import os
 import random
 import string
 import time
-from datetime import datetime, timezone, timedelta
+import requests
 
 import pydeck as pdk
-import requests
 import streamlit as st
+
+from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
 from streamlit_autorefresh import st_autorefresh
 from streamlit_geolocation import streamlit_geolocation
@@ -39,19 +40,20 @@ def get_db():
 
 db = get_db()
 
-# 每 10 秒自動刷新，取得好友最新狀態
-st_autorefresh(interval=10000, key="auto_refresh")
+# 每 60 秒自動刷新，取得好友最新狀態， ..我覺得10秒有點快，可能1~5分鐘一次就好吧(1min now)
+st_autorefresh(interval=60000, key="auto_refresh")
 
-ACTIVITIES = {
-    "📚 讀書": "讀書",
-    "💼 工作": "工作",
-    "🍜 吃飯": "吃飯",
-    "☕ 喝咖啡": "喝咖啡",
-    "🏃 運動": "運動",
-    "🚌 通勤": "通勤",
-    "🎮 玩樂": "玩樂",
-    "😴 休息": "休息",
-}
+ACTIVITIES = [
+    "📚 讀書",
+    "💼 工作",
+    "🍜 吃飯",
+    "☕ 喝咖啡",
+    "🏃 運動",
+    "🚌 通勤",
+    "🎮 玩樂",
+    "😴 休息",
+    "✏️ 自訂",
+]
 
 
 # ---------- 標籤圖片（用 PIL 畫，字體清晰） ----------
@@ -264,17 +266,15 @@ with st.expander("📍 我的位置與狀態", expanded=True):
     radius = c3.slider("建築範圍(公尺)", 200, 1000, 500, 100)
 
     a1, a2 = st.columns([2, 2])
-    act_key = a1.selectbox("目前在做什麼", list(ACTIVITIES.keys()) + ["✏️ 自訂"])
+    act_key = a1.selectbox("目前在做什麼", ACTIVITIES)
     custom = a2.text_input("自訂內容", disabled=(act_key != "✏️ 自訂"), max_chars=20)
-    activity = custom.strip() if act_key == "✏️ 自訂" else ACTIVITIES[act_key]
-    emoji = "✏️" if act_key == "✏️ 自訂" else act_key.split(" ")[0]
-    activity_text = f"{emoji} {activity}" if activity else ""
+    activity = ("✏️ " + custom.strip() if custom.strip() else "") if act_key == "✏️ 自訂" else act_key
 
     # 自動模式：到時間就自動寫入資料庫
     if auto_share and gps and activity:
         last = st.session_state.get("last_publish", 0)
         if time.time() - last >= REFRESH_SEC - 5:
-            publish_presence(lat, lon, activity_text)
+            publish_presence(lat, lon, activity)
         st.caption("自動分享中，每分鐘更新一次位置")
     elif auto_share and not activity:
         st.warning("請先輸入活動內容，才會開始分享")
@@ -284,7 +284,7 @@ with st.expander("📍 我的位置與狀態", expanded=True):
         if not activity:
             st.warning("請輸入活動內容")
         else:
-            publish_presence(lat, lon, activity_text)
+            publish_presence(lat, lon, activity)
             st.success("已更新，好友會在 10 秒內看到")
     b2.button("🚫 停止分享", on_click=stop_sharing)
 
@@ -294,6 +294,7 @@ OVERPASS_SERVERS = [
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
+
 HEADERS = {"User-Agent": "MyStreamlitMapApp/1.0 (personal project)", "Accept": "*/*"}
 
 
@@ -304,17 +305,19 @@ def load_buildings(lat, lon, radius):
     way["building"](around:{radius},{lat},{lon});
     out geom;
     """
-    data, last_err = None, None
+    data, last_err = None, []
     for url in OVERPASS_SERVERS:
         try:
             r = requests.post(url, data={"data": query}, headers=HEADERS, timeout=40)
             r.raise_for_status()
             data = r.json()
             break
+        except requests.HTTPError:
+            last_err.append(f"failed post request: {r.status_code}")
         except Exception as e:
-            last_err = e
-    if data is None:
-        raise RuntimeError(f"所有 Overpass 伺服器都失敗：{last_err}")
+            last_err.append(f"other error {e}")
+    else:
+        raise RuntimeError(last_err)
 
     rows = []
     for w in data.get("elements", []):
@@ -333,9 +336,12 @@ def load_buildings(lat, lon, radius):
         rows.append({"polygon": [[p["lon"], p["lat"]] for p in geom], "h": h})
     return rows
 
-
+base_buildings = []
 try:
     base_buildings = load_buildings(round(lat, 4), round(lon, 4), radius)
+except RuntimeError as e:
+    st.warning("所有 Overpass 伺服器請求失敗：\n" + 
+               '\n'.join(f"Link {i} fail due to {j}" for i, j in zip(OVERPASS_SERVERS, e.args[0])))
 except Exception as e:
     base_buildings = []
     st.warning(f"建築資料載入失敗：{e}")
@@ -504,7 +510,7 @@ st.pydeck_chart(
         map_style=map_style,
         tooltip={"text": "在這裡：{occupants}\n高度：{h} 公尺"},
     ),
-    use_container_width=True,
+    width='stretch',
     height=620,
 )
 
