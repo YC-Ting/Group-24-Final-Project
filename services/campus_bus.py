@@ -2,10 +2,6 @@ import json
 import math
 from datetime import datetime, timedelta
 from pathlib import Path
-import json
-import math
-from datetime import datetime, timedelta
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 BASE_DIR = Path(__file__).parent.parent
@@ -22,16 +18,14 @@ def now_tw():
     所以明確指定時區。
     """
     return datetime.now(TAIPEI)
-BASE_DIR = Path(__file__).parent.parent
-CAMPUS_FILE = BASE_DIR / "data" / "campus_bus.json"
-NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"
 
 
 def _load(path):
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
+    except Exception as e:
+        print(f"讀取 {path.name} 失敗：{e}")
         return None
 
 
@@ -100,6 +94,23 @@ def _campus_table(now, data):
     return data["departures"].get(kind, {}), None
 
 
+def _parse_campus_minute(raw):
+    """'45R' -> (45, '紅線')；'45G' -> (45, '綠線')；
+    '45B' -> (45, '紅線/綠線')；'45' -> (45, None)
+
+    PDF 用文字顏色標示路線：紅色=紅線、綠色=綠線、
+    黑色=紅綠線同時於台積館下山。轉成文字後顏色會遺失，
+    所以在資料檔用 R/G/B 後綴記錄。
+    """
+    if isinstance(raw, int):
+        return raw, None
+    text = str(raw).strip()
+    suffix = {"R": "紅線", "G": "綠線", "B": "紅線/綠線"}
+    if text and text[-1] in suffix:
+        return int(text[:-1]), suffix[text[-1]]
+    return int(text), None
+
+
 def has_departures(stop_name, now, data):
     """這一站今天有沒有發車班次。"""
     table, _ = _campus_table(now, data)
@@ -113,7 +124,7 @@ def campus_arrivals(stop_name, now, data, limit=3):
     站間行車時間才算得出來，目前 sequence 的 offset 仍是估計值，
     推算結果不可靠，所以不顯示。
 
-    回傳 [{"route", "time", "wait"}]。
+    回傳 [{"route", "line", "time", "wait"}]。
     """
     table, _ = _campus_table(now, data)
 
@@ -123,14 +134,14 @@ def campus_arrivals(stop_name, now, data, limit=3):
 
     results = []
     for hour_str, minutes in hours.items():
-        for minute in minutes:
+        for raw in minutes:
+            minute, line = _parse_campus_minute(raw)
             depart = now.replace(hour=int(hour_str), minute=minute,
                                  second=0, microsecond=0)
             if depart > now:
                 results.append({
-                    # PDF 的發車時刻表沒有標示每班是紅線還是綠線，
-                    # 所以不猜，統一顯示「校園公車」。
-                    "route": "校園公車",
+                    "route": line or "校園公車",
+                    "line": line,
                     "time": depart,
                     "wait": int((depart - now).total_seconds() // 60),
                 })
