@@ -175,6 +175,7 @@ OVERPASS_SERVERS = [
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
+
 HEADERS = {"User-Agent": "MyStreamlitMapApp/1.0 (personal project)", "Accept": "*/*"}
 
 
@@ -196,7 +197,7 @@ def load_buildings(lat, lon, radius):
             last_err.append("failed post request")
         except Exception as e:
             last_err.append(f"other error {e}")
-    if data is None:
+    else:
         raise RuntimeError(last_err)
 
     rows = []
