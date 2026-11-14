@@ -1,6 +1,6 @@
 import json
 import math
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -10,9 +10,10 @@ NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 
-__all__ = ['load_campus_bus', 'load_nanda', 'nearest_stop',
+__all__ = ['load_campus_bus', 'load_nanda', 'nearest_stop', 'now_tw', 'is_expired',
            'campus_arrivals', 'campus_status', 'has_departures',
-           'nanda_departures', 'nanda_status']
+           'nanda_departures', 'nanda_status',]
+
 # 超過這個距離就當作不在校園內。
 # 校園直徑約 1.5 公里，800 公尺足以涵蓋校內任一點到最近站牌。
 NEAR_LIMIT_M = 800
@@ -32,7 +33,7 @@ def _load(path):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
-        print(f"讀取 {path.name} 失敗：{e}")
+        # print(f"讀取 {path.name} 失敗：{e}")
         return None
 
 

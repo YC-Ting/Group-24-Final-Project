@@ -3,5 +3,7 @@ pydeck
 requests
 streamlit-autorefresh
 streamlit-geolocation
+streamlit_js_eval
 supabase
 pandas
+Pillow
