@@ -131,10 +131,23 @@ def get_arrivals(config):
             "is_last": item.get("IsLastBus", False),
         })
 
-    # 有時間的排前面（按分鐘），沒時間的排後面
+    # 同一條路線可能有多個子路線（SubRoute），各自回報一筆。
+    # 對使用者而言只關心「這條線幾分鐘後來」，所以每條路線只留最快的。
     for dest in results:
-        results[dest].sort(
-            key=lambda x: (x["minutes"] is None, x["minutes"] or 0)
-        )
+        best = {}
+        for b in results[dest]:
+            prev = best.get(b["route"])
+            if prev is None:
+                best[b["route"]] = b
+                continue
+            if prev["minutes"] is None and b["minutes"] is not None:
+                best[b["route"]] = b
+            elif (prev["minutes"] is not None and b["minutes"] is not None
+                  and b["minutes"] < prev["minutes"]):
+                best[b["route"]] = b
+
+        merged = list(best.values())
+        merged.sort(key=lambda x: (x["minutes"] is None, x["minutes"] or 0))
+        results[dest] = merged
 
     return results

@@ -1,6 +1,6 @@
 import json
 import math
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -9,6 +9,10 @@ CAMPUS_FILE = BASE_DIR / "data" / "campus_bus.json"
 NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"
 
 TAIPEI = ZoneInfo("Asia/Taipei")
+
+# 超過這個距離就當作不在校園內。
+# 校園直徑約 1.5 公里，800 公尺足以涵蓋校內任一點到最近站牌。
+NEAR_LIMIT_M = 800
 
 
 def now_tw():
@@ -54,6 +58,28 @@ def _exception_for(now, data):
     return data.get("exceptions", {}).get(now.strftime("%Y-%m-%d"))
 
 
+def is_expired(now, data):
+    """時刻表是否已過適用期間。
+
+    過期之後資料就不可信了，但程式不會自己知道——
+    所以要主動檢查並提醒，避免給出錯誤的班次。
+    """
+    try:
+        return now.date() > date.fromisoformat(data["valid_to"])
+    except Exception:
+        return False
+
+
+def format_wait(minutes):
+    """把分鐘數轉成好讀的字串。152 -> '2 小時 32 分後'"""
+    if minutes < 1:
+        return "即將發車"
+    if minutes < 60:
+        return f"{minutes} 分鐘後"
+    h, m = divmod(minutes, 60)
+    return f"{h} 小時 {m} 分後" if m else f"{h} 小時後"
+
+
 def _distance_m(lat1, lng1, lat2, lng2):
     """兩點間大概距離（公尺）。
 
@@ -69,8 +95,12 @@ def _distance_m(lat1, lng1, lat2, lng2):
     return math.hypot(dlat, dlng)
 
 
-def nearest_stop(lat, lng, data):
-    """離使用者最近的站，回傳 (站名, 距離公尺)；沒有可用座標回 None。"""
+def nearest_stop(lat, lng, data, max_m=NEAR_LIMIT_M):
+    """離使用者最近的站，回傳 (站名, 距離公尺)。
+
+    超過 max_m 就回傳 None——「最近的站在 3 公里外」
+    對使用者沒有意義，那表示人根本不在校園。
+    """
     best = None
     for name, pos in data["stops"].items():
         if pos["lat"] == 0 and pos["lng"] == 0:
@@ -78,6 +108,8 @@ def nearest_stop(lat, lng, data):
         d = _distance_m(lat, lng, pos["lat"], pos["lng"])
         if best is None or d < best[1]:
             best = (name, d)
+    if best is None or best[1] > max_m:
+        return None
     return best
 
 
@@ -101,6 +133,8 @@ def _parse_campus_minute(raw):
     PDF 用文字顏色標示路線：紅色=紅線、綠色=綠線、
     黑色=紅綠線同時於台積館下山。轉成文字後顏色會遺失，
     所以在資料檔用 R/G/B 後綴記錄。
+
+    週六班次的 PDF 沒有標示路線，所以是 None，顯示時用通用圖示。
     """
     if isinstance(raw, int):
         return raw, None
@@ -124,7 +158,7 @@ def campus_arrivals(stop_name, now, data, limit=3):
     站間行車時間才算得出來，目前 sequence 的 offset 仍是估計值，
     推算結果不可靠，所以不顯示。
 
-    回傳 [{"route", "line", "time", "wait"}]。
+    回傳 [{"route", "line", "time", "wait", "wait_text"}]。
     """
     table, _ = _campus_table(now, data)
 
@@ -139,11 +173,13 @@ def campus_arrivals(stop_name, now, data, limit=3):
             depart = now.replace(hour=int(hour_str), minute=minute,
                                  second=0, microsecond=0)
             if depart > now:
+                wait = int((depart - now).total_seconds() // 60)
                 results.append({
-                    "route": line or "校園公車",
-                    "line": line,
+                    "route":  "校園公車",
+                    "line": None,
                     "time": depart,
-                    "wait": int((depart - now).total_seconds() // 60),
+                    "wait": wait,
+                    "wait_text": format_wait(wait),
                 })
 
     results.sort(key=lambda r: r["time"])
@@ -159,7 +195,7 @@ def campus_status(now, data):
     if kind == "sunday":
         return "今天是週日，校園公車停駛。"
     if kind == "saturday":
-        return "今天是週六，全天僅四班。"
+        return "今天是週六，全天僅四班（PDF 未標示路線）。"
     return ""
 
 
@@ -172,7 +208,10 @@ def _parse_minute(raw):
 
 
 def nanda_departures(direction, now, data, limit=3):
-    """某個方向接下來的區間車。回傳 [{"route", "time", "wait", "paid"}]。"""
+    """某個方向接下來的區間車。
+
+    回傳 [{"route", "time", "wait", "wait_text", "paid"}]。
+    """
     exc = _exception_for(now, data)
     if exc is not None:
         table = exc.get(direction)
@@ -195,10 +234,12 @@ def nanda_departures(direction, now, data, limit=3):
                 depart = now.replace(hour=int(hour_str), minute=minute,
                                      second=0, microsecond=0)
                 if depart > now:
+                    wait = int((depart - now).total_seconds() // 60)
                     results.append({
                         "route": route_name,
                         "time": depart,
-                        "wait": int((depart - now).total_seconds() // 60),
+                        "wait": wait,
+                        "wait_text": format_wait(wait),
                         "paid": flags["paid"],
                     })
 
