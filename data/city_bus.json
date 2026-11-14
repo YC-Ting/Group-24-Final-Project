@@ -1,0 +1,20 @@
+{
+  "_source": "TDX 運輸資料流通服務平臺（新竹市公車）",
+  "_note": "清大在光復路上的站牌「清華大學」有兩個站位，往返方向各一；Direction 0/1 的實際去向依各路線而定。",
+  "city": "Hsinchu",
+  "stop_name": "清華大學",
+
+  "destinations": {
+    "往新竹火車站": [
+      { "route": "182", "direction": 1 },
+      { "route": "2", "direction": 1 },
+      { "route": "31", "direction": 0 },
+      { "route": "藍線1區", "direction": 0 },
+      { "route": "先導公車", "direction": 1 }
+    ],
+    "往高鐵新竹站": [
+      { "route": "182", "direction": 0 },
+      { "route": "先導公車", "direction": 0 }
+    ]
+  }
+}
