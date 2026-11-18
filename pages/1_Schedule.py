@@ -1,9 +1,12 @@
 import uuid
+import time
 import streamlit as st
 
 from services import update_course, build_html
 from services import schedule as sch
 from services import user_store
+from services.ui import bottom_navigation, login_prompt, page_header
+from services.presence_runtime import logout_and_hide
 
 PERIOD_TIMES = {
     "1": "08:00-08:50",
@@ -29,6 +32,7 @@ DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日", "M", "T", "W", "R"
 def persist():
     ss = st.session_state
     user_store.save(ss["owner"], ss["my_courses"], ss["custom"])
+    ss["schedule_revision"] = time.time()
 
 
 def add_custom_course(name: str,
@@ -144,17 +148,11 @@ except FileNotFoundError:
 
 
 base_courses, broken_codes = normalize_courses(raw_courses)
-if broken_codes:
-    with st.sidebar.expander(f"⚠️ {len(broken_codes)} 筆課程資料欄位不完整"):
-        st.caption("已自動補上預設值。通常是 services/schedule.py 版本不對，或 courses.json 格式改變了。")
-        st.write("schedule.py 路徑：", sch.__file__)
-        st.write("第一筆有問題的原始資料：", raw_courses[broken_codes[0]])
 
 # ---------- 登入 ----------
 if not st.user.is_logged_in:
-    st.title("課表")
-    st.warning("請先登入")
-    st.button("用 Google 登入", on_click=st.login)
+    page_header("SCHEDULE", "我的課表", "登入後查看你的課程與每週安排")
+    login_prompt("把課程排得剛剛好", "登入後即可儲存課表、搜尋課程並加入自訂活動。")
     st.stop()
 
 email = st.user.email.lower()
@@ -182,18 +180,26 @@ def search(keyword):
     return sch.search_courses(base_courses, keyword)
 
 
-st.title("課表")
-st.sidebar.write(f"👤 {email}")
-st.sidebar.button("登出", on_click=st.logout)
+page_header("SCHEDULE", "我的課表", "從每週安排開始，快速搜尋與管理課程")
+bottom_navigation("schedule")
 
-tab_search, tab_custom, tab_table = st.tabs(["搜尋課程", "自訂課程", "我的課表"])
+summary_1, summary_2 = st.columns(2)
+summary_1.metric("已選課程", f"{len(st.session_state['my_courses'])} 門")
+summary_2.metric("本學期學分", f"{sch.total_credits(st.session_state['my_courses'], total_courses):g} 學分")
+
+with st.expander(f"帳號：{email}"):
+    if broken_codes:
+        st.warning(f"{len(broken_codes)} 筆課程資料欄位不完整，已補上預設值。")
+    st.button("登出", on_click=logout_and_hide)
+
+tab_table, tab_search, tab_custom = st.tabs(["每週課表", "搜尋課程", "自訂課程"])
 
 with tab_search:
     keyword = st.text_input("輸入課名（中文或英文）")
     results = search(keyword)
 
     found_course_len = len(results)
-    st.write(f"找到 {found_course_len} 筆")
+    st.caption(f"找到 {found_course_len} 筆課程")
     if keyword and keyword != st.session_state["input"]:
         st.session_state["input"] = keyword
         st.session_state["found_course_len"] = found_course_len
@@ -250,10 +256,12 @@ with tab_table:
         st.subheader("已選課程")
         for code in my_courses:
             c = total_courses[code]
-            col1, col2 = st.columns([5, 1])
             tag = "（自訂）" if code.startswith(CUSTOM_PREFIX) else ""
-            col1.write(f"{c['course_name']}{tag}｜{c['course_teacher_name'] or '無老師'}｜{c['course_classroom'] or '無教室'}")
-            col2.button("移除", key=f"rm_{code}", on_click=remove_course, args=(code,))
+            with st.container(border=True):
+                col1, col2 = st.columns([3, 1], vertical_alignment="center")
+                col1.markdown(f"**{c['course_name']}{tag}**")
+                col1.caption(f"{c['course_teacher_name'] or '無老師'} · {c['course_classroom'] or '無教室'}")
+                col2.button("移除", key=f"rm_{code}", on_click=remove_course, args=(code,))
 
 with tab_custom:
     st.caption("自行新增不在課程資料裡的課程（例如社團、打工、補習），會直接加入我的課表。")

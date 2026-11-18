@@ -1,22 +1,20 @@
 import base64
+import html
 import io
 import os
 import random
 import string
-import time
 from datetime import datetime, timezone, timedelta
 
 import pydeck as pdk
-import requests
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont
 from streamlit_autorefresh import st_autorefresh
-from streamlit_geolocation import streamlit_geolocation
-from streamlit_js_eval import get_geolocation
 from supabase import create_client
-
-st.set_page_config(page_title="好友地圖", page_icon="🗺️", layout="wide")
-st.title("好友地圖")
+from services.buildings import get_buildings
+from services.map_ui import inject_map_css
+from services.ui import login_prompt, page_header
+from services.presence_runtime import INVISIBLE, ONLINE, UPDATE_SECONDS, logout_and_hide, toggle_share_mode
 
 # ---------- 設定 ----------
 try:
@@ -39,21 +37,6 @@ def get_db():
 
 db = get_db()
 
-# 每 10 秒自動刷新，取得好友最新狀態
-st_autorefresh(interval=10000, key="auto_refresh")
-
-ACTIVITIES = {
-    "📚 讀書": "讀書",
-    "💼 工作": "工作",
-    "🍜 吃飯": "吃飯",
-    "☕ 喝咖啡": "喝咖啡",
-    "🏃 運動": "運動",
-    "🚌 通勤": "通勤",
-    "🎮 玩樂": "玩樂",
-    "😴 休息": "休息",
-}
-
-
 # ---------- 標籤圖片（用 PIL 畫，字體清晰） ----------
 BOLD_FONTS = [
     "C:/Windows/Fonts/msjhbd.ttc",
@@ -61,20 +44,6 @@ BOLD_FONTS = [
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
     "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
 ]
-REGULAR_FONTS = [
-    "C:/Windows/Fonts/msjh.ttc",
-    "/System/Library/Fonts/PingFang.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-]
-EMOJI_FONTS = [
-    "C:/Windows/Fonts/seguiemj.ttf",
-    "/System/Library/Fonts/Apple Color Emoji.ttc",
-    "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
-]
-USE_EMOJI = True  # 如果表情符號顯示成方框，改成 False
-
-
 def find_font(paths, size):
     for p in paths:
         if os.path.exists(p):
@@ -86,48 +55,36 @@ def find_font(paths, size):
 
 
 @st.cache_data(show_spinner=False)
-def make_label(name, emoji, act, is_me):
-    S = 2  # 以 2 倍解析度繪製，畫面才不會糊
-    f_name = find_font(BOLD_FONTS, 17 * S)
-    f_act = find_font(REGULAR_FONTS, 14 * S)
-    f_emo = find_font(EMOJI_FONTS, 14 * S) if (USE_EMOJI and emoji) else None
-    border = (30, 120, 255, 255) if is_me else (255, 77, 109, 255)
-
-    tmp = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    w_name = tmp.textlength(name, font=f_name)
-    w_act = tmp.textlength(act, font=f_act)
-    w_emo = (tmp.textlength(emoji, font=f_emo) + 8) if f_emo else 0
-    line1_h, line2_h = 17 * S + 6, 14 * S + 6
-
-    padx, pady, margin, tail = 16 * S, 8 * S, 4, 9 * S
-    card_w = int(max(w_name, w_act + w_emo) + padx * 2)
-    card_h = int(pady * 2 + line1_h + line2_h)
-    W, H = card_w + margin * 2, card_h + tail + margin * 2
-
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle(
-        (margin, margin, margin + card_w, margin + card_h),
-        radius=12 * S, fill=(255, 255, 255, 235), outline=border, width=3,
+def make_label(name, is_me):
+    """Draw a compact marker; activity details live in the selected-friend card."""
+    scale = 2
+    font = find_font(BOLD_FONTS, 13 * scale)
+    initial_font = find_font(BOLD_FONTS, 15 * scale)
+    name = name[:8]
+    accent = (53, 111, 210, 255) if is_me else (23, 107, 88, 255)
+    draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    text_width = draw.textlength(name, font=font)
+    width = int(text_width + 59 * scale)
+    height = 46 * scale
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle(
+        (2 * scale, 2 * scale, width - 2 * scale, height - 5 * scale),
+        radius=19 * scale,
+        fill=(255, 255, 255, 250),
+        outline=(220, 232, 223, 255),
+        width=2,
     )
-    cx, by = W // 2, margin + card_h
-    d.polygon([(cx - 8 * S, by - 1), (cx + 8 * S, by - 1), (cx, by + tail)], fill=border)
-
-    d.text(((W - w_name) / 2, margin + pady), name, font=f_name, fill=(25, 25, 35, 255))
-
-    x2 = (W - (w_act + w_emo)) / 2
-    y2 = margin + pady + line1_h
-    if f_emo:
-        try:
-            d.text((x2, y2), emoji, font=f_emo, embedded_color=True)
-        except Exception:
-            pass
-    d.text((x2 + w_emo, y2), act, font=f_act, fill=(90, 95, 110, 255))
+    draw.ellipse((6 * scale, 6 * scale, 38 * scale, 38 * scale), fill=accent)
+    initial = "我" if is_me else (name[:1] or "友")
+    initial_width = draw.textlength(initial, font=initial_font)
+    draw.text(((44 * scale - initial_width) / 2, 11 * scale), initial, font=initial_font, fill="white")
+    draw.text((44 * scale, 12 * scale), name, font=font, fill=(24, 53, 47, 255))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
-    return uri, W, H
+    return uri, width, height
 
 
 # ---------- 帳號 ----------
@@ -160,185 +117,132 @@ def create_profile(name, email):
 
 # 1) 還沒登入 → 顯示登入按鈕
 if not st.user.is_logged_in:
-    st.subheader("歡迎！請先登入")
-    st.button("用 Google 登入", type="primary", on_click=st.login)
+    page_header("FRIEND MAP", "校園生活，從地圖開始", "看見朋友在哪裡，也找到今天要去的地方")
+    login_prompt("一起探索清大", "登入後即可查看好友位置與校園 3D 地圖。")
     st.stop()
 
 # 2) 已登入 → 用 email 找到自己的資料
-email = st.user.email
+email = st.user.email.lower()
 me = get_profile(email)
 
 # 3) 第一次登入 → 取暱稱建立資料
 if me is None:
-    st.subheader("第一次來？取一個暱稱吧")
-    nick = st.text_input("暱稱", value=st.user.get("name", "") or "", max_chars=12)
-    if st.button("建立帳號", type="primary") and nick.strip():
-        create_profile(nick.strip(), email)
-        st.rerun()
+    page_header("FRIEND MAP", "建立你的校園名片", "朋友會在地圖上看到這個暱稱")
+    with st.container(key="login_card"):
+        nick = st.text_input("暱稱", value=st.user.get("name", "") or "", max_chars=12)
+        if st.button("開始使用", type="primary", width="stretch") and nick.strip():
+            create_profile(nick.strip(), email)
+            st.rerun()
     st.stop()
 
 my_id = me["id"]
-
-# ---------- 側邊欄：好友 ----------
-with st.sidebar:
-    st.header(f"👤 {me['name']}")
-    st.write("你的好友代碼：")
-    st.code(me["friend_code"])
-
-    st.subheader("➕ 加好友")
-    code_in = st.text_input("輸入對方的好友代碼").strip().upper()
-    if st.button("加入好友") and code_in:
-        res = db.table("profiles").select("id,name").eq("friend_code", code_in).execute()
-        if not res.data:
-            st.error("找不到這個代碼")
-        elif res.data[0]["id"] == my_id:
-            st.warning("不能加自己")
-        else:
-            fid = res.data[0]["id"]
-            db.table("friendships").upsert([
-                {"user_id": my_id, "friend_id": fid},
-                {"user_id": fid, "friend_id": my_id},
-            ]).execute()
-            st.success(f"已加入 {res.data[0]['name']}")
-
-    st.divider()
-    st.button("登出", on_click=st.logout)
+inject_map_css()
+if st.session_state.get("share_mode") == INVISIBLE:
+    st_autorefresh(interval=UPDATE_SECONDS * 1000, key="friend_refresh")
+st.session_state.setdefault("map_menu_open", False)
+st.session_state.setdefault("map_menu_view", "main")
 
 # ---------- 我的位置與狀態 ----------
-REFRESH_SEC = 60  # 自動更新間隔（秒）
+def _save_share_mode():
+    st.session_state["share_mode"] = st.session_state["_share_mode_control"]
 
 
-def publish_presence(lat, lon, activity_text):
-    db.table("presence").upsert({
-        "user_id": my_id,
-        "lat": lat,
-        "lon": lon,
-        "activity": activity_text,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }).execute()
-    st.session_state["last_publish"] = time.time()
+def _save_activity_choice():
+    st.session_state["activity_choice"] = st.session_state["_activity_choice_control"]
 
 
-def stop_sharing():
-    st.session_state["auto_share"] = False
-    st.session_state.pop("last_publish", None)
-    db.table("presence").delete().eq("user_id", my_id).execute()
+def _save_custom_activity():
+    st.session_state["custom_activity"] = st.session_state["_custom_activity_control"]
 
 
-with st.expander("📍 我的位置與狀態", expanded=True):
-    auto_share = st.toggle("📡 自動分享位置（每分鐘更新）", key="auto_share")
+def _save_match_radius():
+    st.session_state["match_radius_m"] = st.session_state["_match_radius_control"]
 
-    if auto_share:
-        # 每分鐘換一次 key，瀏覽器就會重新取得一次 GPS
-        bucket = int(time.time() // REFRESH_SEC)
-        loc = get_geolocation(component_key=f"geo_{bucket}")
-        if loc and "error" in loc:
-            if loc["error"].get("code") == 1:
-                st.error("定位權限被拒絕，請在瀏覽器設定中允許此網站使用位置")
-            else:
-                st.warning(f"定位失敗：{loc['error'].get('message', '')}")
-        elif loc and "coords" in loc:
-            st.session_state["last_gps"] = (
-                loc["coords"]["latitude"],
-                loc["coords"]["longitude"],
-            )
-    else:
-        g1, g2 = st.columns([1, 3])
-        with g1:
-            st.caption("按下取得 GPS")
-            manual = streamlit_geolocation()
-        if manual and manual.get("latitude") and manual.get("longitude"):
-            st.session_state["last_gps"] = (manual["latitude"], manual["longitude"])
 
-    gps = st.session_state.get("last_gps")
-    if gps:
-        st.success(f"已取得 GPS：{gps[0]:.5f}, {gps[1]:.5f}")
-    elif auto_share:
-        st.info("正在取得 GPS，請在瀏覽器彈出的視窗按「允許」...")
-    else:
-        st.info("尚未取得 GPS，可先用下方手動座標（預設新竹）")
-
-    c1, c2, c3 = st.columns(3)
-    lat = c1.number_input("緯度", value=float(gps[0]) if gps else 24.8138, format="%.5f")
-    lon = c2.number_input("經度", value=float(gps[1]) if gps else 120.9647, format="%.5f")
-    radius = c3.slider("建築範圍(公尺)", 200, 1000, 500, 100)
-
-    a1, a2 = st.columns([2, 2])
-    act_key = a1.selectbox("目前在做什麼", list(ACTIVITIES.keys()) + ["✏️ 自訂"])
-    custom = a2.text_input("自訂內容", disabled=(act_key != "✏️ 自訂"), max_chars=20)
-    activity = custom.strip() if act_key == "✏️ 自訂" else ACTIVITIES[act_key]
-    emoji = "✏️" if act_key == "✏️ 自訂" else act_key.split(" ")[0]
-    activity_text = f"{emoji} {activity}" if activity else ""
-
-    # 自動模式：到時間就自動寫入資料庫
-    if auto_share and gps and activity:
-        last = st.session_state.get("last_publish", 0)
-        if time.time() - last >= REFRESH_SEC - 5:
-            publish_presence(lat, lon, activity_text)
-        st.caption("自動分享中，每分鐘更新一次位置")
-    elif auto_share and not activity:
-        st.warning("請先輸入活動內容，才會開始分享")
-
-    b1, b2, _ = st.columns([1, 1, 4])
-    if b1.button("📤 立即更新", type="primary"):
-        if not activity:
-            st.warning("請輸入活動內容")
+def render_presence_controls():
+    state = st.session_state
+    st.subheader("我的位置與狀態")
+    state.setdefault("_share_mode_control", state.get("share_mode", ONLINE))
+    st.radio(
+        "分享狀態", (ONLINE, INVISIBLE), key="_share_mode_control",
+        horizontal=True, on_change=_save_share_mode,
+    )
+    if state.get("share_mode") == ONLINE:
+        gps = state.get("last_gps")
+        if state.get("gps_error"):
+            st.warning(f"定位失敗：{state['gps_error']}")
+        elif gps:
+            accuracy = state.get("last_gps_accuracy")
+            detail = f" · 誤差約 {accuracy:.0f} 公尺" if accuracy is not None else ""
+            st.success(f"目前位置已分享{detail}")
+            st.caption(f"好友看到：{state.get('visible_activity', ONLINE)}")
         else:
-            publish_presence(lat, lon, activity_text)
-            st.success("已更新，好友會在 10 秒內看到")
-    b2.button("🚫 停止分享", on_click=stop_sharing)
+            st.info("正在取得位置，請允許瀏覽器使用 GPS。")
+        st.caption("保持網頁開啟時約每 15 秒更新；切到本站其他頁面仍會繼續。手機鎖屏後可能暫停。")
+
+        state.setdefault("_activity_choice_control", state.get("activity_choice", "自動判斷"))
+        st.selectbox(
+            "在線狀態文字", ("自動判斷", "只顯示在線", "自訂文字"),
+            key="_activity_choice_control", on_change=_save_activity_choice,
+        )
+        if state.get("activity_choice") == "自訂文字":
+            state.setdefault("_custom_activity_control", state.get("custom_activity", ""))
+            st.text_input(
+                "自訂狀態", key="_custom_activity_control", max_chars=30,
+                on_change=_save_custom_activity,
+            )
+        elif state.get("activity_choice") == "自動判斷":
+            state.setdefault("_match_radius_control", state.get("match_radius_m", 80))
+            st.slider(
+                "位置比對容許距離（公尺）", 30, 150, step=10,
+                key="_match_radius_control", on_change=_save_match_radius,
+            )
+            st.caption("只在課程時間與教室位置都吻合時顯示課名；圖書館與宿舍也依位置判斷。")
+    else:
+        st.info("隱身中：已停止定位，並移除好友地圖上的位置。")
+
+    with st.expander("地圖顯示設定"):
+        gps = state.get("last_gps") if state.get("share_mode") == ONLINE else None
+        follow = st.toggle("地圖跟隨我的位置", value=True, disabled=not bool(gps))
+        if follow and gps:
+            lat, lon = gps
+        else:
+            c1, c2 = st.columns(2)
+            lat = c1.number_input("地圖中心緯度", value=24.793, format="%.5f")
+            lon = c2.number_input("地圖中心經度", value=120.994, format="%.5f")
+        st.caption("地圖中心座標只影響瀏覽畫面，不會作為分享位置。")
+        radius = st.slider("建築範圍（公尺）", 200, 1000, 500, 100)
+        style_options = ["Carto 淺色", "Carto 深色", "無底圖（只看建築）"]
+        if MAPTILER_KEY:
+            style_options.append("MapTiler streets")
+        style_choice = st.selectbox("地圖樣式", style_options)
+    return lat, lon, radius, style_choice
+
+
+with st.container(key="map_topbar"):
+    heading, locate = st.columns([4, 1], vertical_alignment="center")
+    with heading:
+        st.markdown(
+            '<div class="campus-title">好友地圖</div>'
+            f'<div class="campus-subtitle">清大校園 · {"在線 · 15 秒更新" if st.session_state.get("share_mode") == ONLINE else "隱身中"}</div>',
+            unsafe_allow_html=True,
+        )
+    with locate:
+        with st.popover("⌖", help="位置、活動與地圖設定", width="stretch"):
+            lat, lon, radius, style_choice = render_presence_controls()
 
 # ---------- 建築資料 ----------
-OVERPASS_SERVERS = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
-]
-HEADERS = {"User-Agent": "MyStreamlitMapApp/1.0 (personal project)", "Accept": "*/*"}
-
-
-@st.cache_data(ttl=3600, show_spinner="載入建築資料...")
-def load_buildings(lat, lon, radius):
-    query = f"""
-    [out:json][timeout:25];
-    way["building"](around:{radius},{lat},{lon});
-    out geom;
-    """
-    data, last_err = None, None
-    for url in OVERPASS_SERVERS:
-        try:
-            r = requests.post(url, data={"data": query}, headers=HEADERS, timeout=40)
-            r.raise_for_status()
-            data = r.json()
-            break
-        except Exception as e:
-            last_err = e
-    if data is None:
-        raise RuntimeError(f"所有 Overpass 伺服器都失敗：{last_err}")
-
-    rows = []
-    for w in data.get("elements", []):
-        geom = w.get("geometry")
-        if not geom or len(geom) < 4:
-            continue
-        tags = w.get("tags", {})
-        try:
-            h = float(str(tags.get("height", "")).replace("m", "").strip())
-        except ValueError:
-            try:
-                h = float(tags.get("building:levels", 3)) * 3
-            except ValueError:
-                h = 10
-        h = max(h, 6)
-        rows.append({"polygon": [[p["lon"], p["lat"]] for p in geom], "h": h})
-    return rows
-
-
-try:
-    base_buildings = load_buildings(round(lat, 4), round(lon, 4), radius)
-except Exception as e:
-    base_buildings = []
-    st.warning(f"建築資料載入失敗：{e}")
+base_buildings, building_status = get_buildings(lat, lon, radius)
+if building_status == "loading":
+    st.markdown(
+        '<div class="campus-building-status">建築物在背景載入中，地圖可先操作</div>',
+        unsafe_allow_html=True,
+    )
+elif building_status == "unavailable":
+    st.markdown(
+        '<div class="campus-building-status">暫時無法取得此區建築資料，稍後會自動重試</div>',
+        unsafe_allow_html=True,
+    )
 
 
 # ---------- 好友狀態 ----------
@@ -356,11 +260,11 @@ def fetch_people():
             continue
         try:
             t = datetime.fromisoformat(p["updated_at"].replace("Z", "+00:00"))
-            if now - t > timedelta(hours=2):
-                continue  # 超過 2 小時沒更新視為離線
+            if now - t > timedelta(seconds=60):
+                continue  # 超過一分鐘未更新，不再宣稱在線
             mins = int((now - t).total_seconds() // 60)
         except Exception:
-            mins = 0
+            continue
         people.append({
             "id": p["user_id"],
             "name": names.get(p["user_id"], "?"),
@@ -378,6 +282,16 @@ try:
 except Exception as e:
     people, friend_count = [], 0
     st.warning(f"讀取好友狀態失敗：{e}")
+
+st.markdown(
+    '<div class="campus-map-legend">'
+    f'<span class="legend-count">{sum(not person["is_me"] for person in people)} 位好友在地圖上</span>'
+    '<span><i class="legend-dot legend-me"></i>我</span>'
+    '<span><i class="legend-dot legend-friend"></i>好友</span>'
+    '<span><i class="legend-block"></i>建築</span>'
+    '</div>',
+    unsafe_allow_html=True,
+)
 
 
 # ---------- 判斷誰在哪棟建築 ----------
@@ -406,17 +320,17 @@ buildings = []
 person_z = {}  # 人的 id -> 圓點高度（在建築內就放在屋頂）
 for idx, b in enumerate(base_buildings):
     occ = occupants.get(idx)
-    color = [255, 159, 28, 255] if occ else [170, 175, 190, 255]  # 不透明
+    color = [52, 135, 106, 225] if occ else [181, 203, 188, 205]
     buildings.append({
         "polygon": b["polygon"],
         "h": b["h"],
         "color": color,
         "occupants": "、".join(o["name"] for o in occ) if occ else "（無人）",
+        "tooltip": f"在這裡：{'、'.join(o['name'] for o in occ) if occ else '無人'}\n高度：{b['h']:g} 公尺",
     })
     for o in occ or []:
         person_z[o["id"]] = b["h"]
 
-dots = []
 labels = []
 stack = {}  # 同一個位置有多人時，標籤往上疊
 for o in people:
@@ -425,32 +339,26 @@ for o in people:
     k = stack.get(key, 0)
     stack[key] = k + 1
 
-    dots.append({
-        "position": [o["lon"], o["lat"], z],
-        "color": [30, 120, 255, 255] if o["is_me"] else [255, 77, 109, 255],
-    })
-
-    # 活動文字拆成「表情符號」和「文字」
-    parts = o["activity"].split(" ", 1)
-    emo, act = (parts[0], parts[1]) if len(parts) == 2 else ("", o["activity"])
-    uri, W, H = make_label(o["name"], emo, act, o["is_me"])
+    uri, W, H = make_label(o["name"], o["is_me"])
     labels.append({
+        "id": o["id"],
+        "name": o["name"],
+        "activity": o["activity"],
+        "mins": o["mins"],
+        "is_me": o["is_me"],
         "position": [o["lon"], o["lat"], z],
+        "tooltip": f"{o['name']} · {o['activity']}\n{o['mins']} 分鐘前更新",
         "icon_data": {
             "url": uri,
             "width": W,
             "height": H,
             # anchorY 超過圖片高度 = 圖片往上飄；同位置多人時依序往上疊
-            "anchorY": H + 24 + k * (H + 12),
+            "anchorY": H + 12 + k * (H + 10),
         },
         "size": H / 2,  # 螢幕上的顯示高度（像素）；想放大就乘以 1.3、1.5
     })
 
 # ---------- 地圖 ----------
-style_options = ["無底圖（只看建築）", "Carto 淺色", "Carto 深色"]
-if MAPTILER_KEY:
-    style_options.append("MapTiler streets")
-style_choice = st.selectbox("底圖", style_options)
 if style_choice == "Carto 淺色":
     map_style = "light"
 elif style_choice == "Carto 深色":
@@ -463,55 +371,128 @@ else:
 layers = [
     pdk.Layer(
         "PolygonLayer",
+        id="buildings",
         data=buildings,
         get_polygon="polygon",
         get_elevation="h",
         extruded=True,
-        wireframe=True,
-        opacity=1,
+        wireframe=False,
+        opacity=0.78,
         get_fill_color="color",
-        get_line_color=[90, 90, 110],
+        get_line_color=[112, 144, 123, 160],
         pickable=True,
     ),
     pdk.Layer(
-        "ScatterplotLayer",
-        data=dots,
-        get_position="position",
-        get_fill_color="color",
-        get_line_color=[255, 255, 255],
-        stroked=True,
-        line_width_min_pixels=2,
-        radius_min_pixels=7,
-        get_radius=4,
-        parameters={"depthTest": False},
-    ),
-    pdk.Layer(
         "IconLayer",
+        id="friend-labels",
         data=labels,
         get_icon="icon_data",
         get_position="position",
         get_size="size",
+        pickable=True,
         parameters={"depthTest": False},
     ),
 ]
 
-view_state = pdk.ViewState(latitude=lat, longitude=lon, zoom=17, pitch=60, bearing=-20)
+view_state = pdk.ViewState(latitude=lat, longitude=lon, zoom=16.8, pitch=44, bearing=-10)
 
-st.pydeck_chart(
-    pdk.Deck(
-        layers=layers,
-        initial_view_state=view_state,
-        map_style=map_style,
-        tooltip={"text": "在這裡：{occupants}\n高度：{h} 公尺"},
-    ),
-    use_container_width=True,
-    height=620,
-)
+with st.container(key="map_canvas"):
+    map_event = st.pydeck_chart(
+        pdk.Deck(
+            layers=layers,
+            initial_view_state=view_state,
+            map_style=map_style,
+            tooltip={
+                "text": "{tooltip}",
+                "style": {"backgroundColor": "#18352f", "color": "#ffffff", "borderRadius": "10px"},
+            },
+        ),
+        width="stretch",
+        height=760,
+        key="campus_3d_map",
+        on_select="rerun",
+        selection_mode="single-object",
+        alt="清大校園 3D 地圖，顯示立體建築與好友位置",
+    )
 
-# ---------- 好友列表 ----------
-st.subheader(f"👥 好友（{friend_count} 人）")
-others = [p for p in people if not p["is_me"]]
-if not others:
-    st.caption("目前沒有好友在線上分享狀態。把你的好友代碼傳給朋友，請他們加你！")
-for o in others:
-    st.write(f"**{o['name']}**　{o['activity']}　（{o['mins']} 分鐘前更新）")
+selected = map_event.selection.objects.get("friend-labels", [])
+selected_friend = selected[0] if selected and not selected[0].get("is_me") else None
+
+
+def close_map_menu():
+    st.session_state["map_menu_open"] = False
+    st.session_state["map_menu_view"] = "main"
+
+
+if st.session_state["map_menu_open"]:
+    st.markdown('<div class="campus-map-scrim"></div>', unsafe_allow_html=True)
+    with st.container(key="map_menu"):
+        if st.session_state["map_menu_view"] == "friends":
+            st.subheader("好友設定")
+            st.caption(f"👤 {me['name']} · 已有 {friend_count} 位好友")
+            st.write("你的好友代碼")
+            st.code(me["friend_code"])
+            code_in = st.text_input("輸入對方的好友代碼", key="friend_code_input").strip().upper()
+            if st.button("加入好友", key="add_friend") and code_in:
+                res = db.table("profiles").select("id,name").eq("friend_code", code_in).execute()
+                if not res.data:
+                    st.error("找不到這個代碼")
+                elif res.data[0]["id"] == my_id:
+                    st.warning("不能加自己")
+                else:
+                    fid = res.data[0]["id"]
+                    db.table("friendships").upsert([
+                        {"user_id": my_id, "friend_id": fid},
+                        {"user_id": fid, "friend_id": my_id},
+                    ]).execute()
+                    st.success(f"已加入 {res.data[0]['name']}")
+            with st.container(key="menu_close"):
+                if st.button("← 返回功能選單", width="stretch"):
+                    st.session_state["map_menu_view"] = "main"
+                    st.rerun()
+            st.button("登出", on_click=logout_and_hide)
+        else:
+            st.subheader("你想做什麼？")
+            st.caption("其他功能從這裡開啟，地圖留在原位")
+            with st.container(key="menu_tiles"):
+                row1 = st.columns(2)
+                if row1[0].button("▦  我的課表", width="stretch"):
+                    close_map_menu()
+                    st.switch_page("pages/1_Schedule.py")
+                if row1[1].button("↗  通勤資訊", width="stretch"):
+                    close_map_menu()
+                    st.switch_page("pages/3_Commute.py")
+                row2 = st.columns(2)
+                if row2[0].button("＄  活動分帳", width="stretch"):
+                    close_map_menu()
+                    st.switch_page("pages/2_Expense.py")
+                if row2[1].button("♙  好友設定", width="stretch"):
+                    st.session_state["map_menu_view"] = "friends"
+                    st.rerun()
+            target_mode = "隱身" if st.session_state.get("share_mode") == ONLINE else "在線"
+            st.button(f"切換為{target_mode}", width="stretch", on_click=toggle_share_mode)
+            with st.container(key="menu_close"):
+                st.button("返回地圖", width="stretch", on_click=close_map_menu)
+else:
+    if selected_friend:
+        with st.container(key="friend_detail"):
+            safe_name = html.escape(str(selected_friend["name"]))
+            safe_initial = html.escape(str(selected_friend["name"])[:1] or "友")
+            safe_activity = html.escape(str(selected_friend.get("activity") or "沒有設定活動"))
+            mins = int(selected_friend.get("mins") or 0)
+            st.markdown(
+                '<div class="friend-summary">'
+                f'<div class="friend-avatar">{safe_initial}</div>'
+                '<div class="friend-copy">'
+                f'<div class="friend-name">{safe_name}</div>'
+                f'<div class="friend-activity">{safe_activity}</div>'
+                f'<div class="friend-updated">{mins} 分鐘前更新</div>'
+                '</div></div>',
+                unsafe_allow_html=True,
+            )
+    with st.container(key="bottom_nav"):
+        nav = st.columns(2)
+        nav[0].button("◎  地圖", disabled=True, width="stretch")
+        if nav[1].button("▦  功能選單", width="stretch"):
+            st.session_state["map_menu_open"] = True
+            st.rerun()

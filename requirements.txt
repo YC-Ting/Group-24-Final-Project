@@ -1,7 +1,8 @@
-streamlit[auth]>=1.42.0
+streamlit[auth]>=1.66.0
 pydeck
 requests
 streamlit-autorefresh
 streamlit-geolocation
+streamlit-js-eval
 supabase
 pandas

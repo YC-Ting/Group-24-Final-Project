@@ -8,6 +8,7 @@ from services.campus_bus import (
     nanda_departures, nanda_status,
 )
 from services.city_bus import load_config as load_city_bus_config, get_arrivals
+from services.ui import bottom_navigation, page_header
 
 LINE_ICONS = {"紅線": "🔴", "綠線": "🟢", "紅線/綠線": "🔴🟢"}
 DEST_ICONS = {"往新竹火車站": "🚉", "往高鐵新竹站": "🚄"}
@@ -39,7 +40,8 @@ def city_bus_arrivals(_config):
     return get_arrivals(_config)
 
 
-st.title("校園通勤")
+page_header("MOBILITY", "校園通勤", "單車、校車與市區公車，出門前先看下一班")
+bottom_navigation("commute")
 
 tab_bike, tab_bus, tab_nanda, tab_city = st.tabs(
     ["🚲 YouBike", "🚌 校園公車", "🏫 南大區間車", "🚉 對外公車"]
@@ -55,12 +57,13 @@ with tab_bike:
     if not stations:
         st.warning("暫時無法取得 YouBike 資料，請稍後再試。")
     else:
-        cols = st.columns(len(stations))
-        for col, s in zip(cols, stations):
-            detail = f"{s['can_return']} 可還"
-            if s.get("electric"):
-                detail += f"　⚡{s['electric']}"
-            col.metric(s["name"], f"{s['can_rent']} 可借", detail)
+        for start in range(0, len(stations), 2):
+            cols = st.columns(2)
+            for col, s in zip(cols, stations[start:start + 2]):
+                detail = f"{s['can_return']} 格可還"
+                if s.get("electric"):
+                    detail += f" · ⚡{s['electric']} 輛電輔車"
+                col.metric(s["name"], f"{s['can_rent']} 輛可借", detail)
         st.caption(f"資料更新時間：{stations[0]['updated_at']}")
         st.caption("資料來源：交通部 TDX 運輸資料流通服務平臺")
 
@@ -114,12 +117,9 @@ with tab_bus:
             else:
                 st.info("這一站沒有發車班次，請到北校門口、綜二館或台積館搭乘。")
         else:
-            cols = st.columns(len(buses))
-            for col, b in zip(cols, buses):
+            for b in buses:
                 label = f"{LINE_ICONS.get(b['line'], '🚌')} {b['route']}"
-                col.metric(label, b["time"].strftime("%H:%M"), b["wait_text"])
-
-            
+                st.metric(label, b["time"].strftime("%H:%M"), b["wait_text"])
 
 # ---------- 南大區間車 ----------
 with tab_nanda:
@@ -150,12 +150,10 @@ with tab_nanda:
             st.warning("今天這個方向已經沒有班次了。")
         else:
             for b in buses:
-                tag = "　💰 付費市區公車 83 號" if b["paid"] else ""
-                st.write(
-                    f"**{b['time'].strftime('%H:%M')}**（{b['wait_text']}）"
-                    f"　{b['route']}{tag}"
-                )
-                st.caption(info["routes"][b["route"]])
+                tag = " · 付費市區公車 83 號" if b["paid"] else ""
+                with st.container(border=True):
+                    st.markdown(f"### {b['time'].strftime('%H:%M')}　{b['route']}")
+                    st.caption(f"{b['wait_text']}{tag} · {info['routes'][b['route']]}")
 
         st.caption(f"ℹ️ {nd['note']}")
 
@@ -189,8 +187,9 @@ with tab_city:
 
                 if coming:
                     for b in coming:
-                        tag = "　🔚 末班車" if b["is_last"] else ""
-                        st.write(f"**{b['route']}**　{b['text']}{tag}")
+                        tag = " · 末班車" if b["is_last"] else ""
+                        with st.container(border=True):
+                            st.markdown(f"**{b['route']}**　{b['text']}{tag}")
                 else:
                     st.caption("目前沒有行駛中的班次")
 

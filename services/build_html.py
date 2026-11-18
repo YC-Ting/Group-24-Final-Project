@@ -27,7 +27,7 @@ def period_header(p):
 
 
 def build_table_html(days, periods, my_courses, courses):
-    # 每格內容：加粗課名 + 換行 + 教室
+    # Desktop weekly grid and a readable day-by-day agenda for narrow screens.
     grid = defaultdict(list)
     for code in my_courses:
         c = courses[code]
@@ -45,13 +45,55 @@ def build_table_html(days, periods, my_courses, courses):
         )
         rows.append(f"<tr><th>{period_header(p)}</th>{tds}</tr>")
 
-    style = (
-        "<style>"
-        ".sch{border-collapse:collapse;width:100%;font-size:0.9rem;}"
-        ".sch th,.sch td{border:1px solid rgba(128,128,128,0.4);"
-        "padding:6px 8px;text-align:center;vertical-align:middle;}"
-        ".sch th{background:rgba(128,128,128,0.15);white-space:nowrap;}"
-        ".sch hr{margin:4px 0;border:0;border-top:1px dashed rgba(128,128,128,0.5);}"
-        "</style>"
+    mobile_days = []
+    period_order = {period: index for index, period in enumerate(PERIOD_TIMES)}
+    for day in days:
+        entries = []
+        for code in my_courses:
+            course = courses[code]
+            slots = course["course_time"].get(day, [])
+            if not slots:
+                continue
+            first = min((period_order.get(str(slot), 100) for slot in slots), default=100)
+            times = "、".join(f"第{html.escape(str(slot))}節" for slot in slots)
+            entries.append((first, (
+                '<div class="sch-lesson">'
+                f'<div class="sch-time">{times}</div>'
+                f'<strong>{html.escape(str(course["course_name"]))}</strong>'
+                f'<span>{html.escape(str(course["course_classroom"] or "無教室"))}</span>'
+                '</div>'
+            )))
+        entries.sort(key=lambda item: item[0])
+        lessons = "".join(markup for _, markup in entries) or '<div class="sch-empty">這天沒有課程</div>'
+        mobile_days.append(
+            f'<section class="sch-day"><div class="sch-day-heading">週{html.escape(str(day))}'
+            f'<small>{len(entries)} 門課</small></div>{lessons}</section>'
+        )
+
+    style = """
+    <style>
+    .sch-desktop { overflow-x: auto; }
+    .sch { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .84rem; }
+    .sch th, .sch td { min-width: 95px; padding: 11px 8px; text-align: center; vertical-align: middle; border-bottom: 1px solid #dce8df; }
+    .sch th { background: #e5f1e9; color: #176b58; font-weight: 750; white-space: nowrap; }
+    .sch td { background: #fff; color: #18352f; line-height: 1.5; }
+    .sch td b { color: #18352f; }
+    .sch tr:first-child th:first-child { border-radius: 12px 0 0 0; }
+    .sch tr:first-child th:last-child { border-radius: 0 12px 0 0; }
+    .sch hr { margin: 8px 0; border: 0; border-top: 1px dashed #cbdcd0; }
+    .sch-mobile { display: none; }
+    .sch-day { margin-bottom: 13px; padding: 15px; border: 1px solid #dce8df; border-radius: 18px; background: #fff; }
+    .sch-day-heading { display: flex; justify-content: space-between; color: #176b58; font-size: 16px; font-weight: 800; }
+    .sch-day-heading small { color: #60776d; font-size: 12px; font-weight: 500; }
+    .sch-lesson { display: grid; gap: 2px; margin-top: 11px; padding: 11px 13px; border-left: 3px solid #176b58; border-radius: 0 12px 12px 0; background: #f2f7f3; }
+    .sch-lesson strong { color: #18352f; font-size: 14px; }
+    .sch-lesson span, .sch-time, .sch-empty { color: #60776d; font-size: 12px; }
+    .sch-time { color: #176b58; font-weight: 700; }
+    @media (max-width: 720px) { .sch-desktop { display: none; } .sch-mobile { display: block; } }
+    </style>
+    """
+    return (
+        style
+        + f'<div class="sch-desktop"><table class="sch">{head}{"".join(rows)}</table></div>'
+        + f'<div class="sch-mobile">{"".join(mobile_days)}</div>'
     )
-    return style + f'<table class="sch">{head}{"".join(rows)}</table>'
