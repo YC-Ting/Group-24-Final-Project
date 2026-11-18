@@ -5,9 +5,13 @@ import os
 import random
 import string
 from datetime import datetime, timezone, timedelta
+import time
+import requests
 
 import pydeck as pdk
 import streamlit as st
+
+from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
 from streamlit_autorefresh import st_autorefresh
 from supabase import create_client

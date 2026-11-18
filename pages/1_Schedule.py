@@ -2,7 +2,7 @@ import uuid
 import time
 import streamlit as st
 
-from services import update_course, build_html
+from services import update_course, build_html, user_store
 from services import schedule as sch
 from services import user_store
 from services.ui import bottom_navigation, login_prompt, page_header
@@ -125,7 +125,7 @@ def normalize_courses(courses):
 
 def next_page():
     current_page = st.session_state["pages"]
-    max_page = st.session_state["total_course"]
+    max_page = st.session_state["found_course_len"]
     if (current_page + 1) * 30 < max_page:
         st.session_state["pages"] += 1
 
