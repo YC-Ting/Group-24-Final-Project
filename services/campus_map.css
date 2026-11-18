@@ -1,0 +1,21 @@
+@import url("/app/static/maplibre-gl-6.19.0.css");
+
+.campus-map-root, .campus-map { width: 100%; height: 100%; min-height: 760px; }
+.campus-map-root { position: relative; overflow: hidden; background: #edf3eb; }
+.campus-map-error { display: none; position: absolute; z-index: 5; top: 45%; left: 50%; transform: translate(-50%, -50%); padding: 12px 16px; border-radius: 12px; background: white; color: #385a4b; font: 13px system-ui, sans-serif; box-shadow: 0 6px 20px #243c3329; }
+.campus-map-error:not(:empty) { display: block; }
+.campus-map .maplibregl-control-container { font-family: system-ui, "Microsoft JhengHei", sans-serif; }
+.building-label { color: #fffdf3; background: none; border: 0; padding: 0; font: 800 11px/1.35 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; white-space: nowrap; -webkit-text-stroke: 1.7px #254638; paint-order: stroke fill; text-shadow: 0 1px 2px #254638b8; pointer-events: none; }
+.building-label.is-key { font-size: 12px; -webkit-text-stroke-width: 2px; }
+.building-label[hidden] { display: none; }
+.person-marker { width: 34px; height: 34px; display: grid; place-items: center; border: 3px solid white; border-radius: 50%; background: #19735b; color: white; font: 700 13px system-ui, sans-serif; box-shadow: 0 2px 9px #16392b69; cursor: pointer; }
+.person-marker.is-me { background: #3071dc; }
+.person-marker:focus-visible { outline: 3px solid #f4b849; outline-offset: 2px; }
+.campus-map .maplibregl-popup-content { border-radius: 10px; color: #244337; font: 12px/1.4 system-ui, "Microsoft JhengHei", sans-serif; box-shadow: 0 5px 18px #183c2c2b; }
+.campus-map .maplibregl-popup-content strong { font-size: 13px; }
+@media (max-width: 719px) {
+  .campus-map-root, .campus-map { min-height: 100dvh; }
+  .building-label { font-size: 10px; }
+  .building-label.is-key { font-size: 11px; }
+  .campus-map .maplibregl-ctrl-top-right { top: 82px; }
+}

@@ -21,21 +21,56 @@ def normalize_name(value: str) -> str:
     return re.sub(r"[^\w\u4e00-\u9fff]", "", value).lower()
 
 
+def point_in_polygon(lon: float, lat: float, polygon: list[list[float]]) -> bool:
+    inside = False
+    previous = polygon[-1]
+    for current in polygon:
+        x1, y1 = current
+        x2, y2 = previous
+        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+            inside = not inside
+        previous = current
+    return inside
+
+
+def _label_point(points: list[tuple[float, float]]) -> tuple[float, float]:
+    """Keep a label inside concave roof outlines instead of using an exterior mean."""
+    lat = sum(point[0] for point in points) / len(points)
+    lon = sum(point[1] for point in points) / len(points)
+    polygon = [[point[1], point[0]] for point in points]
+    if point_in_polygon(lon, lat, polygon):
+        return lat, lon
+    lat = (min(point[0] for point in points) + max(point[0] for point in points)) / 2
+    crossings = sorted(
+        x1 + (lat - y1) * (x2 - x1) / (y2 - y1)
+        for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1])
+        if (y1 > lat) != (y2 > lat)
+    )
+    intervals = [(crossings[i + 1] - crossings[i], crossings[i], crossings[i + 1]) for i in range(0, len(crossings) - 1, 2)]
+    if intervals:
+        _, west, east = max(intervals)
+        return lat, (west + east) / 2
+    return points[0]
+
+
 def parse_named_places(content: bytes) -> list[dict]:
     root = ET.parse(BytesIO(content)).getroot()
     nodes = {
         node.attrib["id"]: (float(node.attrib["lat"]), float(node.attrib["lon"]))
         for node in root.findall("node")
     }
+    ways = {way.attrib["id"]: way for way in root.findall("way")}
     places = []
-    for way in root.findall("way"):
-        tags = {tag.attrib["k"]: tag.attrib["v"] for tag in way.findall("tag")}
+
+    def add_place(tags: dict[str, str], points: list[tuple[float, float]]) -> None:
         name = tags.get("name", "").strip()
         if not name or (not tags.get("building") and tags.get("amenity") != "library"):
-            continue
-        points = [nodes[nd.attrib["ref"]] for nd in way.findall("nd") if nd.attrib["ref"] in nodes]
+            return
         if len(points) < 3:
-            continue
+            return
+        if points[0] == points[-1]:
+            points = points[:-1]
+        lat, lon = _label_point(points)
         kind = "building"
         if tags.get("amenity") == "library" or "圖書館" in name or "圖書資訊中心" in name:
             kind = "library"
@@ -46,9 +81,25 @@ def parse_named_places(content: bytes) -> list[dict]:
             "name": name,
             "aliases": aliases,
             "kind": kind,
-            "lat": round(sum(p[0] for p in points) / len(points), 7),
-            "lon": round(sum(p[1] for p in points) / len(points), 7),
+            "lat": round(lat, 7),
+            "lon": round(lon, 7),
         })
+
+    for way in ways.values():
+        tags = {tag.attrib["k"]: tag.attrib["v"] for tag in way.findall("tag")}
+        points = [nodes[nd.attrib["ref"]] for nd in way.findall("nd") if nd.attrib["ref"] in nodes]
+        add_place(tags, points)
+    for relation in root.findall("relation"):
+        tags = {tag.attrib["k"]: tag.attrib["v"] for tag in relation.findall("tag")}
+        for member in relation.findall("member"):
+            if member.attrib.get("type") != "way" or member.attrib.get("role") != "outer":
+                continue
+            way = ways.get(member.attrib.get("ref"))
+            if way is None:
+                continue
+            points = [nodes[nd.attrib["ref"]] for nd in way.findall("nd") if nd.attrib["ref"] in nodes]
+            if len(points) >= 4 and points[0] == points[-1]:
+                add_place(tags, points)
     return places
 
 

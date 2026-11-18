@@ -54,6 +54,7 @@ def parse_osm_buildings(content: bytes) -> list[dict]:
         node.attrib["id"]: (float(node.attrib["lon"]), float(node.attrib["lat"]))
         for node in root.findall("node")
     }
+    ways = {way.attrib["id"]: way for way in root.findall("way")}
     buildings = []
     for way in root.findall("way"):
         tags = {tag.attrib["k"]: tag.attrib["v"] for tag in way.findall("tag")}
@@ -70,6 +71,27 @@ def parse_osm_buildings(content: bytes) -> list[dict]:
             "bbox": [min(lons), min(lats), max(lons), max(lats)],
             "h": _height(tags),
         })
+    # Some campus buildings, including Delta Hall, are mapped as relations.
+    # Their outer rings have no building tag, so the way loop above misses them.
+    for relation in root.findall("relation"):
+        tags = {tag.attrib["k"]: tag.attrib["v"] for tag in relation.findall("tag")}
+        if not tags.get("building") or tags["building"] == "no":
+            continue
+        for member in relation.findall("member"):
+            if member.attrib.get("type") != "way" or member.attrib.get("role") != "outer":
+                continue
+            way = ways.get(member.attrib.get("ref"))
+            if way is None:
+                continue
+            polygon = [nodes[nd.attrib["ref"]] for nd in way.findall("nd") if nd.attrib["ref"] in nodes]
+            if len(polygon) < 4 or polygon[0] != polygon[-1]:
+                continue  # Open segments need stitching before they can be drawn.
+            lons, lats = zip(*polygon)
+            buildings.append({
+                "polygon": polygon,
+                "bbox": [min(lons), min(lats), max(lons), max(lats)],
+                "h": _height(tags),
+            })
     return buildings
 
 

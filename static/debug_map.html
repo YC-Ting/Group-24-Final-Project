@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/app/static/maplibre-gl-6.19.0.css">
+<style>html,body,.campus-map-root,.campus-map{margin:0;width:100%;height:100%}.campus-map-root{position:relative}.campus-map-error{position:absolute;top:40%;left:20%;background:white}</style>
+<div class="campus-map-root"><div class="campus-map"></div><div class="campus-map-error"></div></div>
+<script type="module">
+import render from "/app/static/debug_map.js";
+render({data:{people:[],center:{lat:24.793,lon:120.994},style:"校園柔和",density:"精簡",follow:false},parentElement:document.body,setTriggerValue:()=>{}});
+</script></html>

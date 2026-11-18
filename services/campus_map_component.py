@@ -1,0 +1,101 @@
+"""MapLibre renderer for the fixed NTHU campus area."""
+
+from pathlib import Path
+
+import streamlit as st
+
+from services.campus_places import point_in_polygon
+from services.campus_scenery import load_scenery
+from services.map_labels import DISPLAY_NAMES, PRIORITY
+
+
+_ASSETS = Path(__file__).parent
+_MAP = st.components.v2.component(
+    "nthu_campus_map",
+    html='<div class="campus-map-root"><div class="campus-map"></div><div class="campus-map-error" role="status"></div></div>',
+    css=(_ASSETS / "campus_map.css").read_text(encoding="utf-8"),
+    js=(_ASSETS / "campus_map.js").read_text(encoding="utf-8"),
+)
+
+
+def map_payload(buildings: list[dict], places: list[dict], scenery: dict | None = None) -> dict:
+    """Build the static map snapshot served once to each browser."""
+    scenery = scenery or load_scenery()
+    boundary = scenery["boundary"]
+
+    def inside_campus(lon: float, lat: float) -> bool:
+        return any(point_in_polygon(lon, lat, ring) for ring in boundary)
+
+    named = []
+    for place in places:
+        if place["kind"] not in ("building", "library", "dorm"):
+            continue
+        if not inside_campus(place["lon"], place["lat"]):
+            continue
+        name = place["name"]
+        display_name = DISPLAY_NAMES.get(name, name)
+        if len(display_name) > 8:
+            display_name = display_name[:7] + "…"
+        named.append({
+            "name": name,
+            "display_name": display_name,
+            "kind": place["kind"],
+            "lon": place["lon"],
+            "lat": place["lat"],
+            "priority": PRIORITY.get(name, 0) + (6 if place["kind"] == "library" else 0),
+        })
+
+    # Match names to buildings once. Labels remain independent of
+    # this match, so incomplete OSM outlines cannot make a name disappear.
+    names_by_building = {}
+    kinds_by_building = {}
+    for place in named:
+        for index, building in enumerate(buildings):
+            west, south, east, north = building["bbox"]
+            if west <= place["lon"] <= east and south <= place["lat"] <= north:
+                if point_in_polygon(place["lon"], place["lat"], building["polygon"]):
+                    names_by_building[index] = place["name"]
+                    kinds_by_building[index] = place["kind"]
+                    break
+
+    features = []
+    for index, building in enumerate(buildings):
+        west, south, east, north = building["bbox"]
+        is_campus = inside_campus((west + east) / 2, (south + north) / 2)
+        kind = kinds_by_building.get(index)
+        color = (
+            "#e0e5de" if not is_campus else
+            "#a6c3d2" if kind == "library" else
+            "#cfe0cc" if index in names_by_building else
+            "#dce6d9"
+        )
+        features.append({
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": [building["polygon"]]},
+            "properties": {
+                "name": names_by_building.get(index, "校園建築"),
+                "occupants": "無人",
+                "campus": is_campus,
+                "bbox": building["bbox"],
+                "height": max(4, building["h"] * 0.7) if is_campus else 0,
+                "color": color,
+            },
+        })
+    return {
+        "buildings": {"type": "FeatureCollection", "features": features},
+        "labels": named,
+        "ground": scenery["ground"],
+        "roads": scenery["roads"],
+        "trees": scenery["trees"],
+        "boundary": boundary,
+    }
+
+
+def render_campus_map(data: dict):
+    return _MAP(
+        key="campus_maplibre",
+        data=data,
+        width="stretch",
+        height=760,
+        on_friend_change=lambda: None,
+    )

@@ -1,21 +1,13 @@
-import base64
 import html
-import io
-import os
 import random
 import string
-from datetime import datetime, timezone, timedelta
-import time
-import requests
 
-import pydeck as pdk
 import streamlit as st
 
 from datetime import datetime, timezone, timedelta
-from PIL import Image, ImageDraw, ImageFont
 from streamlit_autorefresh import st_autorefresh
 from supabase import create_client
-from services.buildings import get_buildings
+from services.campus_map_component import render_campus_map
 from services.map_ui import inject_map_css
 from services.ui import login_prompt, page_header
 from services.presence_runtime import INVISIBLE, ONLINE, UPDATE_SECONDS, logout_and_hide, toggle_share_mode
@@ -28,68 +20,12 @@ except Exception:
     st.error("找不到 SUPABASE_URL / SUPABASE_KEY，請檢查 .streamlit/secrets.toml 並重啟 Streamlit。")
     st.stop()
 
-try:
-    MAPTILER_KEY = str(st.secrets["MAPTILER_KEY"]).strip()
-except Exception:
-    MAPTILER_KEY = ""
-
-
 @st.cache_resource
 def get_db():
     return create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
 db = get_db()
-
-# ---------- 標籤圖片（用 PIL 畫，字體清晰） ----------
-BOLD_FONTS = [
-    "C:/Windows/Fonts/msjhbd.ttc",
-    "/System/Library/Fonts/PingFang.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
-]
-def find_font(paths, size):
-    for p in paths:
-        if os.path.exists(p):
-            try:
-                return ImageFont.truetype(p, size)
-            except Exception:
-                continue
-    return ImageFont.load_default()
-
-
-@st.cache_data(show_spinner=False)
-def make_label(name, is_me):
-    """Draw a compact marker; activity details live in the selected-friend card."""
-    scale = 2
-    font = find_font(BOLD_FONTS, 13 * scale)
-    initial_font = find_font(BOLD_FONTS, 15 * scale)
-    name = name[:8]
-    accent = (53, 111, 210, 255) if is_me else (23, 107, 88, 255)
-    draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    text_width = draw.textlength(name, font=font)
-    width = int(text_width + 59 * scale)
-    height = 46 * scale
-    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle(
-        (2 * scale, 2 * scale, width - 2 * scale, height - 5 * scale),
-        radius=19 * scale,
-        fill=(255, 255, 255, 250),
-        outline=(220, 232, 223, 255),
-        width=2,
-    )
-    draw.ellipse((6 * scale, 6 * scale, 38 * scale, 38 * scale), fill=accent)
-    initial = "我" if is_me else (name[:1] or "友")
-    initial_width = draw.textlength(initial, font=initial_font)
-    draw.text(((44 * scale - initial_width) / 2, 11 * scale), initial, font=initial_font, fill="white")
-    draw.text((44 * scale, 12 * scale), name, font=font, fill=(24, 53, 47, 255))
-
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
-    return uri, width, height
-
 
 # ---------- 帳號 ----------
 def make_code():
@@ -215,39 +151,25 @@ def render_presence_controls():
             lat = c1.number_input("地圖中心緯度", value=24.793, format="%.5f")
             lon = c2.number_input("地圖中心經度", value=120.994, format="%.5f")
         st.caption("地圖中心座標只影響瀏覽畫面，不會作為分享位置。")
-        radius = st.slider("建築範圍（公尺）", 200, 1000, 500, 100)
-        style_options = ["Carto 淺色", "Carto 深色", "無底圖（只看建築）"]
-        if MAPTILER_KEY:
-            style_options.append("MapTiler streets")
+        label_density = st.selectbox("建築名稱", ("精簡", "完整", "關閉"))
+        style_options = ["校園柔和", "街道細節", "夜間"]
         style_choice = st.selectbox("地圖樣式", style_options)
-    return lat, lon, radius, style_choice
+        st.caption("校園柔和使用內建地圖，弱網路也能顯示；街道細節與夜間需要載入線上底圖。")
+    return lat, lon, bool(follow and gps), style_choice, label_density
 
 
 with st.container(key="map_topbar"):
     heading, locate = st.columns([4, 1], vertical_alignment="center")
     with heading:
         st.markdown(
+            '<div class="campus-eyebrow">NTHU CAMPUS</div>'
             '<div class="campus-title">好友地圖</div>'
-            f'<div class="campus-subtitle">清大校園 · {"在線 · 15 秒更新" if st.session_state.get("share_mode") == ONLINE else "隱身中"}</div>',
+            f'<div class="campus-subtitle">{"● 在線 · 15 秒更新" if st.session_state.get("share_mode") == ONLINE else "○ 隱身中"}</div>',
             unsafe_allow_html=True,
         )
     with locate:
         with st.popover("⌖", help="位置、活動與地圖設定", width="stretch"):
-            lat, lon, radius, style_choice = render_presence_controls()
-
-# ---------- 建築資料 ----------
-base_buildings, building_status = get_buildings(lat, lon, radius)
-if building_status == "loading":
-    st.markdown(
-        '<div class="campus-building-status">建築物在背景載入中，地圖可先操作</div>',
-        unsafe_allow_html=True,
-    )
-elif building_status == "unavailable":
-    st.markdown(
-        '<div class="campus-building-status">暫時無法取得此區建築資料，稍後會自動重試</div>',
-        unsafe_allow_html=True,
-    )
-
+            lat, lon, follow_location, style_choice, label_density = render_presence_controls()
 
 # ---------- 好友狀態 ----------
 def fetch_people():
@@ -289,138 +211,39 @@ except Exception as e:
 
 st.markdown(
     '<div class="campus-map-legend">'
-    f'<span class="legend-count">{sum(not person["is_me"] for person in people)} 位好友在地圖上</span>'
-    '<span><i class="legend-dot legend-me"></i>我</span>'
-    '<span><i class="legend-dot legend-friend"></i>好友</span>'
-    '<span><i class="legend-block"></i>建築</span>'
+    '<i class="legend-dot legend-friend"></i>'
+    f'<span>{sum(not person["is_me"] for person in people)} 位好友在地圖上</span>'
     '</div>',
     unsafe_allow_html=True,
 )
 
 
-# ---------- 判斷誰在哪棟建築 ----------
-def point_in_poly(x, y, poly):
-    inside = False
-    n = len(poly)
-    j = n - 1
-    for i in range(n):
-        xi, yi = poly[i]
-        xj, yj = poly[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-15) + xi:
-            inside = not inside
-        j = i
-    return inside
-
-
-occupants = {}  # 建築索引 -> 人
-for person in people:
-    for idx, b in enumerate(base_buildings):
-        if point_in_poly(person["lon"], person["lat"], b["polygon"]):
-            occupants.setdefault(idx, []).append(person)
-            break
-
-# ---------- 建築、圓點、標籤 ----------
-buildings = []
-person_z = {}  # 人的 id -> 圓點高度（在建築內就放在屋頂）
-for idx, b in enumerate(base_buildings):
-    occ = occupants.get(idx)
-    color = [52, 135, 106, 225] if occ else [181, 203, 188, 205]
-    buildings.append({
-        "polygon": b["polygon"],
-        "h": b["h"],
-        "color": color,
-        "occupants": "、".join(o["name"] for o in occ) if occ else "（無人）",
-        "tooltip": f"在這裡：{'、'.join(o['name'] for o in occ) if occ else '無人'}\n高度：{b['h']:g} 公尺",
-    })
-    for o in occ or []:
-        person_z[o["id"]] = b["h"]
-
-labels = []
-stack = {}  # 同一個位置有多人時，標籤往上疊
-for o in people:
-    z = person_z.get(o["id"], 0) + 2
-    key = (round(o["lat"], 5), round(o["lon"], 5))
-    k = stack.get(key, 0)
-    stack[key] = k + 1
-
-    uri, W, H = make_label(o["name"], o["is_me"])
-    labels.append({
-        "id": o["id"],
-        "name": o["name"],
-        "activity": o["activity"],
-        "mins": o["mins"],
-        "is_me": o["is_me"],
-        "position": [o["lon"], o["lat"], z],
-        "tooltip": f"{o['name']} · {o['activity']}\n{o['mins']} 分鐘前更新",
-        "icon_data": {
-            "url": uri,
-            "width": W,
-            "height": H,
-            # anchorY 超過圖片高度 = 圖片往上飄；同位置多人時依序往上疊
-            "anchorY": H + 12 + k * (H + 10),
-        },
-        "size": H / 2,  # 螢幕上的顯示高度（像素）；想放大就乘以 1.3、1.5
-    })
-
-# ---------- 地圖 ----------
-if style_choice == "Carto 淺色":
-    map_style = "light"
-elif style_choice == "Carto 深色":
-    map_style = "dark"
-elif style_choice == "MapTiler streets":
-    map_style = f"https://api.maptiler.com/maps/streets-v2/style.json?key={MAPTILER_KEY}"
-else:
-    map_style = None
-
-layers = [
-    pdk.Layer(
-        "PolygonLayer",
-        id="buildings",
-        data=buildings,
-        get_polygon="polygon",
-        get_elevation="h",
-        extruded=True,
-        wireframe=False,
-        opacity=0.78,
-        get_fill_color="color",
-        get_line_color=[112, 144, 123, 160],
-        pickable=True,
-    ),
-    pdk.Layer(
-        "IconLayer",
-        id="friend-labels",
-        data=labels,
-        get_icon="icon_data",
-        get_position="position",
-        get_size="size",
-        pickable=True,
-        parameters={"depthTest": False},
-    ),
-]
-
-view_state = pdk.ViewState(latitude=lat, longitude=lon, zoom=16.8, pitch=44, bearing=-10)
-
+# ---------- 校園地圖 ----------
+map_data = {
+    "people": people,
+    "center": {"lat": lat, "lon": lon},
+    "follow": follow_location,
+    "style": style_choice,
+    "density": label_density,
+}
 with st.container(key="map_canvas"):
-    map_event = st.pydeck_chart(
-        pdk.Deck(
-            layers=layers,
-            initial_view_state=view_state,
-            map_style=map_style,
-            tooltip={
-                "text": "{tooltip}",
-                "style": {"backgroundColor": "#18352f", "color": "#ffffff", "borderRadius": "10px"},
-            },
-        ),
-        width="stretch",
-        height=760,
-        key="campus_3d_map",
-        on_select="rerun",
-        selection_mode="single-object",
-        alt="清大校園 3D 地圖，顯示立體建築與好友位置",
-    )
+    map_event = render_campus_map(map_data)
 
-selected = map_event.selection.objects.get("friend-labels", [])
-selected_friend = selected[0] if selected and not selected[0].get("is_me") else None
+map_credit = (
+    '<a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
+    ' · <a href="https://maplibre.org/" target="_blank">MapLibre</a>'
+)
+if style_choice != "校園柔和":
+    map_credit += ' · <a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a>'
+st.markdown(f'<div class="campus-map-attribution">地圖 © {map_credit}</div>', unsafe_allow_html=True)
+
+clicked_friend = getattr(map_event, "friend", None)
+if clicked_friend:
+    st.session_state["selected_map_friend_id"] = clicked_friend
+selected_friend = next(
+    (person for person in people if person["id"] == st.session_state.get("selected_map_friend_id") and not person["is_me"]),
+    None,
+)
 
 
 def close_map_menu():
@@ -495,7 +318,7 @@ else:
                 unsafe_allow_html=True,
             )
     with st.container(key="bottom_nav"):
-        nav = st.columns(2)
+        nav = st.columns([1, 1.25])
         nav[0].button("◎  地圖", disabled=True, width="stretch")
         if nav[1].button("▦  功能選單", width="stretch"):
             st.session_state["map_menu_open"] = True
