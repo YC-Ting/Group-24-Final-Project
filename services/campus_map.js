@@ -2,6 +2,19 @@ const STYLES = {
   "街道細節": "https://tiles.openfreemap.org/styles/liberty",
   "夜間": "https://tiles.openfreemap.org/styles/dark",
 };
+const LANDMARKS = [
+  {name: "成功湖", lon: 120.995526, lat: 24.79355, kind: "lake",
+    description: "清華代表性的湖畔景觀，設有環湖步道與進步碼頭。",
+    source: "https://www.lib.nthu.edu.tw/events/2023/scenery/"},
+  {name: "大禮堂", kind: "building", description: "清華歷史建築，校方保存外觀並規劃為君山音樂廳。",
+    source: "https://www.lib.nthu.edu.tw/events/2022/architecture/concerthall.html"},
+  {name: "總圖書館", kind: "building", description: "位於學習資源中心旺宏館的校本部圖書館。",
+    source: "https://www.lib.nthu.edu.tw/"},
+  {name: "台達館", kind: "building", description: "校本部重要教學研究建築。",
+    source: "https://www.nthu.edu.tw/campusmap"},
+  {name: "名人堂", kind: "building", description: "清華校友與校園歷史展示空間。",
+    source: "https://alumni.site.nthu.edu.tw/p/412-1346-11829.php?Lang=zh-tw"},
+];
 const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#e4e9df"}}]};
 
 function styleFor(choice) {
@@ -25,9 +38,9 @@ function updateBuildingOccupancy(state) {
     ...feature, properties: {
       ...feature.properties,
       color: feature.properties.campus
-        ? (feature.properties.name.includes("圖書館") ? "#aabcb8" : "#eee9dc")
+        ? ({"總圖書館": "#aabcb8", "台達館": "#c5d2d0", "大禮堂": "#e8d8c0", "名人堂": "#c9aa91"}[feature.properties.name] || "#eee9dc")
         : "#d8ddd4",
-      roof_color: feature.properties.name.includes("圖書館") ? "#647c80" : "#d9d8cb",
+      roof_color: ({"總圖書館": "#647c80", "台達館": "#738b90", "大禮堂": "#b8a58e", "名人堂": "#8f7568"}[feature.properties.name] || "#d9d8cb"),
     },
   }));
   for (const person of state.data.people) {
@@ -150,6 +163,38 @@ function addBuildings(state) {
   });
 }
 
+function addLandmarks(state) {
+  if (state.landmarkMarkers) return;
+  state.landmarkMarkers = LANDMARKS.map(landmark => {
+    const place = state.mapData.labels.find(item => item.name === landmark.name);
+    const lon = place?.lon ?? landmark.lon;
+    const lat = place?.lat ?? landmark.lat;
+    if (lon == null || lat == null) return null;
+    const element = document.createElement("button");
+    element.type = "button";
+    element.className = `landmark-marker ${landmark.kind}`;
+    element.textContent = landmark.name;
+    element.setAttribute("aria-label", `查看${landmark.name}介紹`);
+    element.addEventListener("click", event => {
+      event.stopPropagation();
+      const content = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = landmark.name;
+      const description = document.createElement("p");
+      description.textContent = landmark.description;
+      const source = document.createElement("a");
+      source.href = landmark.source;
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.textContent = "清華官方圖片與介紹 ↗";
+      content.append(title, description, source);
+      new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
+    });
+    return new state.lib.Marker({element, anchor: "bottom", pitchAlignment: "viewport"})
+      .setLngLat([lon, lat]).addTo(state.map);
+  }).filter(Boolean);
+}
+
 function updateLabels(state) {
   const signature = JSON.stringify(state.mapData.labels);
   if (signature === state.labelSignature) {
@@ -158,7 +203,9 @@ function updateLabels(state) {
   }
   for (const {marker} of state.labelMarkers) marker.remove();
   state.labelSignature = signature;
-  state.labelMarkers = state.mapData.labels.map((place) => {
+  state.labelMarkers = state.mapData.labels.filter(place =>
+    !LANDMARKS.some(landmark => landmark.name === place.name)
+  ).map((place) => {
     const element = document.createElement("div");
     element.className = `building-label${place.priority > 0 ? " is-key" : ""}`;
     element.textContent = place.display_name;
@@ -290,6 +337,7 @@ export default function({data, parentElement, setTriggerValue}) {
     });
     map.on("load", () => {
       updateLabels(state);
+      addLandmarks(state);
       updatePeople(state);
       map.resize();
     });
