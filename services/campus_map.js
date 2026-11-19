@@ -5,14 +5,17 @@ const STYLES = {
 const LANDMARKS = [
   {name: "成功湖", lon: 120.995526, lat: 24.79355, kind: "lake",
     description: "清華代表性的湖畔景觀，設有環湖步道與進步碼頭。",
-    source: "https://www.lib.nthu.edu.tw/events/2023/scenery/",
+    source: "https://www.nthu.edu.tw/hotNews/content/1143",
     photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Cheng_Kung_Lake_%E6%88%90%E5%8A%9F%E6%B9%96_2026-11-18.jpg/330px-Cheng_Kung_Lake_%E6%88%90%E5%8A%9F%E6%B9%96_2026-11-18.jpg",
     photoPage: "https://commons.wikimedia.org/wiki/File:Cheng_Kung_Lake_%E6%88%90%E5%8A%9F%E6%B9%96_2026-11-18.jpg",
     author: "T Gordon Cheng"},
+  {name: "寄梅亭", lon: 120.9951102, lat: 24.7935722, kind: "building",
+    description: "沿克恭橋走上湖心島，就能抵達寄梅亭。亭名紀念清華校長周貽春。",
+    source: "https://attractions.site.nthu.edu.tw/p/406-1515-186930,r11.php"},
   {name: "大禮堂", kind: "building", description: "清華歷史建築，校方保存外觀並規劃為君山音樂廳。",
     source: "https://www.lib.nthu.edu.tw/events/2022/architecture/concerthall.html"},
-  {name: "總圖書館", kind: "building", description: "位於學習資源中心旺宏館的校本部圖書館。",
-    source: "https://www.lib.nthu.edu.tw/",
+  {name: "總圖書館", kind: "building", description: "旺宏館由四層弧形前棟、七層書本造型後棟及玻璃中庭組成。",
+    source: "https://attractions.site.nthu.edu.tw/p/406-1515-187049,r8697.php",
     photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/NTHU_Main_Library_20240406_03.jpg/960px-NTHU_Main_Library_20240406_03.jpg",
     photoPage: "https://commons.wikimedia.org/wiki/File:NTHU_Main_Library_20240406_03.jpg",
     author: "Yu tptw"},
@@ -40,21 +43,41 @@ function pointInPolygon(lon, lat, polygon) {
   return inside;
 }
 
+// Wall, roof and (where known) schematic height in metres.
+const MATERIALS = {
+  "總圖書館": ["#e7dfce", "#babcb4", 16],
+  "工程一館": ["#c78f7c", "#c6b6a5", 34],
+  "台達館": ["#c4b9aa", "#788785", 34],
+  "新齋": ["#bc8672", "#aaa496"],
+  "靜齋": ["#ded4bf", "#aaa89d"],
+  "大禮堂": ["#e8d8c0", "#ad8974"],
+  "名人堂": ["#c9aa91", "#8f7568"],
+};
+
 function updateBuildingOccupancy(state) {
   const signature = JSON.stringify(state.data.people);
   if (signature === state.occupancySignature && state.buildingData) return;
-  const features = state.mapData.buildings.features.map(feature => ({
-    ...feature, properties: {
-      ...feature.properties,
-      color: feature.properties.campus
-        ? ({"總圖書館": "#aabcb8", "台達館": "#c5d2d0", "大禮堂": "#e8d8c0", "名人堂": "#c9aa91"}[feature.properties.name] || "#eee9dc")
-        : "#d8ddd4",
-      roof_color: ({"總圖書館": "#647c80", "台達館": "#738b90", "大禮堂": "#b8a58e", "名人堂": "#8f7568"}[feature.properties.name] || "#d9d8cb"),
-      height: feature.properties.campus
-        ? Math.max(10.8, Math.min(36, feature.properties.height * 1.45))
-        : 0,
-    },
-  }));
+  const features = state.mapData.buildings.features.flatMap(feature => {
+    const props = feature.properties;
+    const [wall, roof, modelHeight] = MATERIALS[props.name] || [props.color, "#d9d6c9"];
+    const height = props.campus ? modelHeight ?? Math.max(10.8, Math.min(36, props.height * 1.45)) : 0;
+    const properties = {...props, color: wall, roof_color: roof, height};
+    const ring = feature.geometry.coordinates[0];
+    // Footprint junctions between the curved reading wing, atrium and stacks.
+    if (props.name === "總圖書館" && ring.length === 25 &&
+        ring[0][0] === 120.9945693 && ring[16][0] === 120.9944338) {
+      const section = (outline, height, color, roof_color) => ({
+        ...feature, geometry: {type: "Polygon", coordinates: [[...outline, outline[0]]]},
+        properties: {...properties, height, color, roof_color},
+      });
+      return [
+        section(ring.slice(3, 18), 16, wall, roof),
+        section([ring[2], ring[3], ...ring.slice(17, 20)], 12, "#719699", "#9eb8b5"),
+        section([...ring.slice(0, 3), ...ring.slice(19, -1)], 28, wall, roof),
+      ];
+    }
+    return [{...feature, properties}];
+  });
   for (const person of state.data.people) {
     for (const feature of features) {
       const [west, south, east, north] = feature.properties.bbox;
@@ -73,6 +96,16 @@ function updateBuildingOccupancy(state) {
   }
 }
 
+// OpenStreetMap relation 3927538: the outer shore and two island holes.
+const SUCCESS_LAKE = {
+  type: "Feature", properties: {kind: "water"},
+  geometry: {type: "Polygon", coordinates: [
+    [[120.9951183,24.7925484],[120.9950252,24.7924954],[120.9949089,24.7924819],[120.9948141,24.7925009],[120.9947425,24.7925324],[120.9947098,24.7925359],[120.9947416,24.7925993],[120.9947326,24.792646],[120.9946315,24.7927072],[120.9945805,24.7927728],[120.9945474,24.7928463],[120.9945433,24.7929435],[120.9944953,24.7929828],[120.9945782,24.7930641],[120.9948394,24.7932509],[120.9948812,24.7933386],[120.9948514,24.793471],[120.9948022,24.7935008],[120.994754,24.7935153],[120.9946941,24.7935403],[120.9946151,24.7935868],[120.9945551,24.7936224],[120.9945092,24.7937054],[120.9945641,24.7938641],[120.9946206,24.7939804],[120.994692,24.7940741],[120.9947726,24.7941577],[120.9948656,24.7941999],[120.9949303,24.7942122],[120.99508,24.7942408],[120.9954682,24.7942508],[120.9957295,24.7941906],[120.995872,24.7941311],[120.996058,24.7940348],[120.9964144,24.7938512],[120.9965849,24.7937623],[120.9966483,24.7937245],[120.9967036,24.7936663],[120.9967325,24.7934887],[120.9966766,24.7933247],[120.9965351,24.7931634],[120.9963684,24.7930339],[120.9962288,24.7929861],[120.9961055,24.793023],[120.9959832,24.7930776],[120.9958523,24.7931218],[120.9951183,24.7925484]],
+    [[120.9951202,24.793638],[120.9951788,24.7935628],[120.9950807,24.7934996],[120.995022,24.7935748],[120.9951202,24.793638]],
+    [[120.9964486,24.7936584],[120.9964898,24.7936753],[120.9965274,24.7936763],[120.9965598,24.7936772],[120.9966064,24.7936549],[120.9966284,24.7936225],[120.9966372,24.7935891],[120.9966323,24.793537],[120.9966035,24.7934968],[120.9965724,24.7934742],[120.9965382,24.7934579],[120.9964889,24.7934531],[120.9964652,24.793462],[120.9964492,24.7934679],[120.9964207,24.7934886],[120.9964015,24.7935167],[120.9963973,24.7935505],[120.996403,24.7935882],[120.9964257,24.7936288],[120.9964486,24.7936584]]
+  ]},
+};
+
 function addScenery(state) {
   const map = state.map;
   if (map.getSource("campus-ground")) return;
@@ -82,9 +115,12 @@ function addScenery(state) {
   map.addSource("campus-boundary", {type: "geojson", data: boundary});
   map.addLayer({id: "campus-floor", type: "fill", source: "campus-boundary",
     paint: {"fill-color": "#bccbac", "fill-opacity": 0.94}});
-  map.addSource("campus-ground", {type: "geojson", data: state.mapData.ground});
+  map.addSource("campus-ground", {type: "geojson", data: {type: "FeatureCollection", features: [...state.mapData.ground.features, SUCCESS_LAKE]}, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'});
   map.addLayer({id: "campus-landscape", type: "fill", source: "campus-ground",
-    paint: {"fill-color": ["match", ["get", "kind"], "water", "#9fb9ae", "wood", "#728b6c", "grass", "#b5c9a1", "#c1c9a7"], "fill-opacity": 0.86}});
+    paint: {"fill-color": ["match", ["get", "kind"], "water", "#83aaa0", "wood", "#728b6c", "grass", "#b5c9a1", "#c1c9a7"], "fill-opacity": 0.86}});
+  map.addLayer({id: "campus-shoreline", type: "line", source: "campus-ground",
+    filter: ["==", ["get", "kind"], "water"],
+    paint: {"line-color": "#ded1b5", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 3]}});
   map.addSource("campus-roads", {type: "geojson", data: state.mapData.roads});
   map.addLayer({id: "campus-street-casing", type: "line", source: "campus-roads",
     filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#b8b9a8", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 2, 18, 10]}});
@@ -121,9 +157,9 @@ function addTrees(state) {
     const canopy = ["#d7b95f", "#c9a459", "#e2c779", "#9fae73", "#b8bd79"][index % 5];
     for (const [tier, radius, base, height, color] of [
       ["trunk", 0.6 * scale, 0, 3.2 * scale, "#806b53"],
-      ["lower", (deciduous ? 2.9 : 2.1) * scale, 2.2 * scale, 5.5 * scale,
+      ["lower", (deciduous ? 3.85 : 2.8) * scale, 2.2 * scale, 5.5 * scale,
         deciduous ? canopy : "#4f7058"],
-      ["upper", (deciduous ? 2.1 : 1.4) * scale, 5.1 * scale, 7.5 * scale,
+      ["upper", (deciduous ? 2.95 : 1.9) * scale, 5.1 * scale, 7.5 * scale,
         deciduous ? canopy : "#385c49"],
     ]) {
       features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [treePolygon(lon, lat, radius, index)]},
@@ -132,10 +168,10 @@ function addTrees(state) {
   });
   map.addSource("campus-trees", {type: "geojson", data: {type: "FeatureCollection", features}});
   for (const tier of ["trunk", "lower", "upper"]) {
-    map.addLayer({id: `campus-trees-${tier}`, type: "fill-extrusion", source: "campus-trees", minzoom: 16,
+    map.addLayer({id: `campus-trees-${tier}`, type: "fill-extrusion", source: "campus-trees", minzoom: 15.4,
       filter: ["==", ["get", "tier"], tier], paint: {"fill-extrusion-color": ["get", "color"],
         "fill-extrusion-base": ["get", "base"], "fill-extrusion-height": ["get", "height"],
-        "fill-extrusion-opacity": 0.91, "fill-extrusion-vertical-gradient": true}});
+        "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true}});
   }
 }
 
@@ -157,7 +193,7 @@ function addBuildings(state) {
       "fill-extrusion-color": ["get", "color"],
       "fill-extrusion-height": ["get", "height"],
       "fill-extrusion-base": 0,
-      "fill-extrusion-opacity": 0.91,
+      "fill-extrusion-opacity": 1,
       "fill-extrusion-vertical-gradient": true,
     },
   });
@@ -179,6 +215,16 @@ function addArchitecture(state) {
   const map = state.map;
   if (map.getSource("campus-architecture")) return;
   const features = [];
+  // OSM way 257800405 follows the concrete bridge to the island pavilion.
+  const [a, b] = [[120.9948653,24.7934226],[120.9950781,24.793557]];
+  const dx = (b[0] - a[0]) * 101060;
+  const dy = (b[1] - a[1]) * 111320;
+  const length = Math.hypot(dx, dy);
+  const nx = -dy / length * 1.4 / 101060;
+  const ny = dx / length * 1.4 / 111320;
+  const deck = [[a[0]+nx,a[1]+ny], [b[0]+nx,b[1]+ny], [b[0]-nx,b[1]-ny], [a[0]-nx,a[1]-ny]];
+  features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [[...deck, deck[0]]]},
+    properties: {base: 0.7, top: 1.25, color: "#c5b8a3"}});
   for (const building of state.buildingData.features) {
     const {campus, height} = building.properties;
     if (!campus || height < 4) continue;
@@ -197,7 +243,7 @@ function addArchitecture(state) {
       const dy = (end[1] - start[1]) * latMeters;
       return {start, end, dx, dy, length: Math.hypot(dx, dy)};
     }).filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 4);
-    const floors = Math.max(1, Math.min(8, Math.floor((height - 1.2) / 3.2)));
+    const floors = Math.max(1, Math.min(9, Math.floor((height - 1.2) / 3.2)));
     for (const edge of edges) {
       const count = Math.max(2, Math.min(10, Math.floor(edge.length / 3.6)));
       const normalX = outward * -edge.dy / edge.length;
@@ -402,12 +448,12 @@ export default function({data, parentElement, setTriggerValue}) {
       style: styleFor(state.data.style),
       center: [state.data.center.lon, state.data.center.lat],
       zoom: 16.5,
-      pitch: window.matchMedia("(max-width: 719px)").matches ? 30 : 40,
+      pitch: window.matchMedia("(max-width: 719px)").matches ? 37 : 48,
       bearing: -18,
       minZoom: 14.5,
       maxZoom: 19,
       maxBounds: [[120.981, 24.779], [121.005, 24.805]],
-      attributionControl: false,
+      attributionControl: {compact: true},
     });
     state.map = map;
     map.addControl(new lib.NavigationControl({showCompass: true}), "top-right");
