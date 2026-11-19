@@ -172,6 +172,59 @@ function addBuildings(state) {
   });
 }
 
+function addArchitecture(state) {
+  const map = state.map;
+  if (map.getSource("campus-architecture")) return;
+  const features = [];
+  for (const building of state.buildingData.features) {
+    const {campus, height} = building.properties;
+    if (!campus || height < 6) continue;
+    const ring = building.geometry.coordinates[0];
+    const latitude = ring[0][1];
+    const lonMeters = 111320 * Math.cos(latitude * Math.PI / 180);
+    const latMeters = 111320;
+    const area = ring.slice(0, -1).reduce((total, point, index) => {
+      const next = ring[index + 1];
+      return total + point[0] * next[1] - next[0] * point[1];
+    }, 0);
+    const outward = area > 0 ? -1 : 1;
+    const edges = ring.slice(0, -1).map((start, index) => {
+      const end = ring[index + 1];
+      const dx = (end[0] - start[0]) * lonMeters;
+      const dy = (end[1] - start[1]) * latMeters;
+      return {start, end, dx, dy, length: Math.hypot(dx, dy)};
+    }).filter(edge => edge.length >= 8).sort((a, b) => b.length - a.length).slice(0, 2);
+    const floors = Math.min(4, Math.floor((height - 1.2) / 3.2));
+    for (const edge of edges) {
+      const count = Math.min(8, Math.floor(edge.length / 4));
+      const normalX = outward * -edge.dy / edge.length;
+      const normalY = outward * edge.dx / edge.length;
+      for (let windowIndex = 0; windowIndex < count; windowIndex++) {
+        const along = (windowIndex + 0.5) / count;
+        const halfWidth = Math.min(0.24 / count, 1.05 / edge.length);
+        const corners = [
+          [along - halfWidth, 0.12], [along + halfWidth, 0.12],
+          [along + halfWidth, 0.32], [along - halfWidth, 0.32],
+        ].map(([fraction, offset]) => [
+          edge.start[0] + (edge.end[0] - edge.start[0]) * fraction + normalX * offset / lonMeters,
+          edge.start[1] + (edge.end[1] - edge.start[1]) * fraction + normalY * offset / latMeters,
+        ]);
+        corners.push(corners[0]);
+        for (let floor = 0; floor < floors; floor++) {
+          const base = floor * 3.2 + 1.4;
+          features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [corners]},
+            properties: {base, top: Math.min(base + 1.45, height - 0.35),
+              color: building.properties.name === "總圖書館" ? "#496f78" : "#668584"}});
+        }
+      }
+    }
+  }
+  map.addSource("campus-architecture", {type: "geojson", data: {type: "FeatureCollection", features}});
+  map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 16.4,
+    paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
+      "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 0.92}});
+}
+
 function addLandmarks(state) {
   if (state.landmarkMarkers) return;
   state.landmarkMarkers = LANDMARKS.map(landmark => {
@@ -358,6 +411,7 @@ export default function({data, parentElement, setTriggerValue}) {
     map.on("style.load", () => {
       addScenery(state);
       addBuildings(state);
+      addArchitecture(state);
       addTrees(state);
       if (!state.popupAttached) {
         attachBuildingPopup(state);
@@ -371,6 +425,8 @@ export default function({data, parentElement, setTriggerValue}) {
       updatePeople(state);
       map.resize();
     });
+    state.resizeObserver = new ResizeObserver(() => map.resize());
+    state.resizeObserver.observe(parentElement);
     map.on("moveend", () => layoutLabels(state));
     map.on("zoomend", () => layoutLabels(state));
     map.on("error", (event) => {
