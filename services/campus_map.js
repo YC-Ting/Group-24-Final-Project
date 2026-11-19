@@ -434,22 +434,40 @@ function layoutLabels(state) {
   }
 }
 
+function personMarker(state, person) {
+  const element = document.createElement(person.is_me ? "div" : "button");
+  if (!person.is_me) element.type = "button";
+  element.className = `person-marker${person.is_me ? " is-me" : ""}`;
+  element.title = `${person.name} · ${person.activity || "在線"}`;
+  element.setAttribute("aria-label", element.title);
+
+  const avatar = document.createElement("span");
+  avatar.className = "person-avatar";
+  avatar.textContent = person.name[0] || "友";
+  if (person.avatar) {
+    const image = document.createElement("img");
+    image.alt = "";
+    image.src = person.avatar;
+    avatar.append(image);
+  }
+  const name = document.createElement("span");
+  name.className = "person-name";
+  name.textContent = person.name;
+  element.append(avatar, name);
+  if (!person.is_me) element.addEventListener("click", event => {
+    event.stopPropagation();
+    state.setTriggerValue("friend", person.id);
+  });
+  return element;
+}
+
 function updatePeople(state) {
   const signature = JSON.stringify(state.data.people);
   if (signature === state.peopleSignature) return;
   for (const marker of state.peopleMarkers) marker.remove();
   state.peopleSignature = signature;
   state.peopleMarkers = state.data.people.map((person) => {
-    const element = document.createElement("button");
-    element.type = "button";
-    element.className = `person-marker${person.is_me ? " is-me" : ""}`;
-    element.textContent = person.is_me ? "我" : (person.name[0] || "友");
-    element.title = `${person.name} · ${person.activity || "在線"}`;
-    element.setAttribute("aria-label", element.title);
-    if (!person.is_me) element.addEventListener("click", (event) => {
-      event.stopPropagation();
-      state.setTriggerValue("friend", person.id);
-    });
+    const element = personMarker(state, person);
     return new state.lib.Marker({element, anchor: "center"})
       .setLngLat([person.lon, person.lat]).addTo(state.map);
   });
@@ -550,15 +568,9 @@ function drawCampusPreview(state) {
   markers.replaceChildren(...state.data.people.flatMap(person => {
     const [x, y] = project([person.lon, person.lat]);
     if (x < 0 || x > width || y < 0 || y > height) return [];
-    const marker = document.createElement("button");
-    marker.type = "button";
-    marker.className = `person-marker${person.is_me ? " is-me" : ""}`;
-    marker.textContent = person.is_me ? "我" : (person.name[0] || "友");
-    marker.title = person.name;
-    marker.setAttribute("aria-label", person.name);
+    const marker = personMarker(state, person);
     marker.style.left = `${x}px`;
     marker.style.top = `${y}px`;
-    if (!person.is_me) marker.onclick = () => state.setTriggerValue("friend", person.id);
     return [marker];
   }));
   const construction = map.labels.find(place => place.name === CONSTRUCTION_NAME);

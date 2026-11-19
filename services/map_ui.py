@@ -17,8 +17,8 @@ def inject_map_css() -> None:
         html, body, #root, .stApp,
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {
-            min-height: 100vh !important;
-            min-height: 100dvh !important;
+            height: 100% !important;
+            min-height: 0 !important;
             background: #a7b99e !important;
         }
         html, body { margin: 0; }
@@ -39,8 +39,6 @@ def inject_map_css() -> None:
             inset: 0;
             z-index: 1;
             width: 100%;
-            height: 100vh;
-            height: 100dvh;
             overflow: hidden;
         }
         .st-key-map_canvas > div,
@@ -57,7 +55,8 @@ def inject_map_css() -> None:
             top: max(16px, env(safe-area-inset-top));
             left: 16px;
             width: min(328px, calc(100vw - 32px));
-            padding: 10px 12px;
+            box-sizing: border-box;
+            padding: 11px 12px 12px;
             border: 1px solid rgba(255, 255, 255, .9);
             border-radius: 18px;
             background: rgba(255, 255, 255, .92);
@@ -75,11 +74,17 @@ def inject_map_css() -> None:
             min-width: 0 !important;
         }
         .st-key-map_topbar [data-testid="stColumn"]:last-child {
-            flex: 0 0 48px !important;
-            width: 48px !important;
-            min-width: 48px !important;
+            flex: 0 0 82px !important;
+            width: 82px !important;
+            min-width: 82px !important;
         }
         .st-key-map_topbar p { margin: 0; }
+        .st-key-map_topbar [data-testid="stMarkdown"],
+        .st-key-map_topbar [data-testid="stElementContainer"]:has(.campus-heading) {
+            height: auto !important;
+            min-height: 55px !important;
+        }
+        .campus-heading { display: grid; gap: 3px; }
         .campus-eyebrow {
             color: #71877a;
             font-size: 9px;
@@ -92,23 +97,26 @@ def inject_map_css() -> None:
             font-size: 17px;
             font-weight: 800;
             line-height: 1.28;
-            margin-top: 2px;
         }
         .campus-subtitle {
             color: var(--campus-muted);
             font-size: 11px;
-            margin-top: 3px;
+            line-height: 1.45;
         }
-        .st-key-map_topbar [data-testid="stPopover"] button {
-            width: 42px;
-            min-height: 42px;
+        .st-key-map_topbar [data-testid="stPopover"] > button,
+        .st-key-map_topbar button[data-testid="stPopoverButton"] {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 44px;
+            padding: 0 7px;
+            white-space: nowrap;
             border: 1px solid #dce9df;
             border-radius: 13px;
             background: #f1f7f1;
             color: var(--campus-green);
-            font-size: 21px;
+            font-size: 13px;
         }
-        .st-key-map_topbar [data-testid="stPopover"] button svg { display: none; }
+        .st-key-map_topbar button[data-testid="stPopoverButton"] > svg { flex-shrink: 0; width: 13px; }
 
         .campus-map-scrim {
             position: fixed;
@@ -285,7 +293,28 @@ def inject_map_css() -> None:
             color: white;
             font-size: 18px;
             font-weight: 700;
+            overflow: hidden;
         }
+        .friend-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-avatar {
+            display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%;
+            background: #e4eee8; color: var(--campus-green); font-weight: 750;
+        }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .st-key-map_menu [class*="st-key-friend_row_"] [data-testid="stHorizontalBlock"] {
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 10px;
+        }
+        .st-key-map_menu [class*="st-key-friend_row_"] [data-testid="stColumn"]:first-child {
+            flex: 0 0 40px !important;
+            min-width: 40px !important;
+        }
+        .st-key-map_menu [class*="st-key-friend_row_"] [data-testid="stColumn"]:last-child {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+        }
+        .st-key-map_menu [class*="st-key-friend_row_"] button { min-height: 44px; justify-content: flex-start; }
         .st-key-friend_detail .friend-name {
             color: var(--campus-ink);
             font-size: 18px;
@@ -306,11 +335,10 @@ def inject_map_css() -> None:
                 top: calc(8px + env(safe-area-inset-top));
                 left: max(12px, env(safe-area-inset-left));
                 width: min(328px, calc(100vw - 24px));
-                padding: 7px 10px;
+                padding: 10px 11px 12px;
             }
-            .st-key-map_topbar [data-testid="stPopover"] button { min-height: 44px; width: 44px; }
             .campus-map-legend {
-                top: calc(82px + env(safe-area-inset-top));
+                top: calc(98px + env(safe-area-inset-top));
                 left: max(12px, env(safe-area-inset-left));
             }
             .st-key-map_menu {

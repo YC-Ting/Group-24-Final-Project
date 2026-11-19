@@ -5,3 +5,4 @@ streamlit-geolocation
 streamlit-js-eval
 supabase
 pandas
+Pillow>=10.3

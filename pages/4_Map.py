@@ -1,11 +1,12 @@
 import html
-import random
-import string
 
 import streamlit as st
 
 from datetime import datetime, timezone, timedelta
+from urllib.parse import urlsplit
 from supabase import create_client
+from services import campus_profiles
+from services.profile_ui import edit_profile, render_friends, show_avatar
 from services.campus_map_component import render_campus_map
 from services.map_ui import inject_map_css
 from services.ui import login_prompt, page_header
@@ -27,10 +28,6 @@ def get_db():
 db = get_db()
 
 # ---------- 帳號 ----------
-def make_code():
-    return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
-
-
 def get_profile(email):
     try:
         res = db.table("profiles").select("*").eq("email", email).execute()
@@ -38,20 +35,6 @@ def get_profile(email):
     except Exception as e:
         st.error(f"讀取帳號失敗：{e}")
         st.stop()
-
-
-def create_profile(name, email):
-    last = None
-    for _ in range(5):
-        try:
-            res = db.table("profiles").insert(
-                {"name": name, "email": email, "friend_code": make_code()}
-            ).execute()
-            return res.data[0]
-        except Exception as e:
-            last = e
-    st.error(f"建立帳號失敗：{last}")
-    st.stop()
 
 
 # 1) 還沒登入 → 顯示登入按鈕
@@ -68,13 +51,11 @@ me = get_profile(email)
 if me is None:
     page_header("FRIEND MAP", "建立你的校園名片", "朋友會在地圖上看到這個暱稱")
     with st.container(key="login_card"):
-        nick = st.text_input("暱稱", value=st.user.get("name", "") or "", max_chars=12)
-        if st.button("開始使用", type="primary", width="stretch") and nick.strip():
-            create_profile(nick.strip(), email)
-            st.rerun()
+        edit_profile(db, email)
     st.stop()
 
 my_id = me["id"]
+profile_ready = all(field in me for field in ("department", "avatar", "share_schedule"))
 inject_map_css()
 st.session_state.setdefault("map_menu_open", False)
 st.session_state.setdefault("map_menu_view", "main")
@@ -154,26 +135,21 @@ with st.container(key="map_topbar"):
     heading, locate = st.columns([4, 1], vertical_alignment="center")
     with heading:
         st.markdown(
-            '<div class="campus-eyebrow">NTHU CAMPUS</div>'
+            '<div class="campus-heading"><div class="campus-eyebrow">NTHU CAMPUS</div>'
             '<div class="campus-title">好友地圖</div>'
-            f'<div class="campus-subtitle">{"● 在線 · 15 秒更新" if st.session_state.get("share_mode") == ONLINE else "○ 隱身中"}</div>',
+            f'<div class="campus-subtitle">{"● 在線 · 15 秒更新" if st.session_state.get("share_mode", ONLINE) == ONLINE else "○ 隱身中"}</div></div>',
             unsafe_allow_html=True,
         )
     with locate:
-        with st.popover("⚙", help="位置、活動與地圖設定", width="stretch"):
+        with st.popover("設定", icon=":material/settings:", help="位置、活動與地圖設定", width="stretch"):
             lat, lon, style_choice, label_density = render_presence_controls()
 
 # ---------- 好友狀態 ----------
-def fetch_friend_ids():
-    rows = db.table("friendships").select("friend_id").eq("user_id", my_id).execute().data
-    return [row["friend_id"] for row in rows]
-
-
 def fetch_people():
-    ids = fetch_friend_ids() + [my_id]
-    pres = db.table("presence").select("*").in_("user_id", ids).execute().data
-    profs = db.table("profiles").select("id,name").in_("id", ids).execute().data
-    names = {p["id"]: p["name"] for p in profs}
+    confirmed, _, _ = campus_profiles.friend_connections(db, my_id)
+    ids = confirmed | {my_id}
+    pres = db.table("presence").select("*").in_("user_id", list(ids)).execute().data
+    profiles = campus_profiles.profiles_by_id(db, ids, profile_ready)
 
     people = []
     now = datetime.now(timezone.utc)
@@ -187,9 +163,11 @@ def fetch_people():
             mins = int((now - t).total_seconds() // 60)
         except Exception:
             continue
+        profile = profiles.get(p["user_id"], {})
         people.append({
             "id": p["user_id"],
-            "name": names.get(p["user_id"], "?"),
+            "name": profile.get("name") or "好友",
+            "avatar": campus_profiles.safe_avatar(profile.get("avatar")),
             "lat": p["lat"],
             "lon": p["lon"],
             "activity": p.get("activity") or "",
@@ -239,11 +217,13 @@ def render_live_map():
         with st.container(key="friend_detail"):
             safe_name = html.escape(str(selected_friend["name"]))
             safe_initial = html.escape(str(selected_friend["name"])[:1] or "友")
+            avatar = campus_profiles.safe_avatar(selected_friend.get("avatar"))
+            avatar_markup = f'<img src="{avatar}" alt="">' if avatar else safe_initial
             safe_activity = html.escape(str(selected_friend.get("activity") or "沒有設定活動"))
             mins = int(selected_friend.get("mins") or 0)
             st.markdown(
                 '<div class="friend-summary">'
-                f'<div class="friend-avatar">{safe_initial}</div>'
+                f'<div class="friend-avatar">{avatar_markup}</div>'
                 '<div class="friend-copy">'
                 f'<div class="friend-name">{safe_name}</div>'
                 f'<div class="friend-activity">{safe_activity}</div>'
@@ -264,30 +244,24 @@ def close_map_menu():
 if st.session_state["map_menu_open"]:
     st.markdown('<div class="campus-map-scrim"></div>', unsafe_allow_html=True)
     with st.container(key="map_menu"):
-        if st.session_state["map_menu_view"] == "friends":
-            st.subheader("好友設定")
-            st.caption(f"👤 {me['name']}")
-            st.write("你的好友代碼")
-            st.code(me["friend_code"])
-            code_in = st.text_input("輸入對方的好友代碼", key="friend_code_input").strip().upper()
-            if st.button("加入好友", key="add_friend") and code_in:
-                res = db.table("profiles").select("id,name").eq("friend_code", code_in).execute()
-                if not res.data:
-                    st.error("找不到這個代碼")
-                elif res.data[0]["id"] == my_id:
-                    st.warning("不能加自己")
+        view = st.session_state["map_menu_view"]
+        if view in {"friends", "profile"}:
+            if st.button("← 功能選單", key="back_to_map_menu"):
+                st.session_state["map_menu_view"] = "main"
+                st.session_state.pop("profile_friend_id", None)
+                st.rerun()
+            if view == "friends":
+                render_friends(db, me, profile_ready)
+            else:
+                st.subheader("個人檔案")
+                if notice := st.session_state.pop("profile_notice", None):
+                    st.success(notice)
+                show_avatar(me, width=64)
+                if profile_ready:
+                    edit_profile(db, email, me)
                 else:
-                    fid = res.data[0]["id"]
-                    db.table("friendships").upsert([
-                        {"user_id": my_id, "friend_id": fid},
-                        {"user_id": fid, "friend_id": my_id},
-                    ]).execute()
-                    st.success(f"已加入 {res.data[0]['name']}")
-            with st.container(key="menu_close"):
-                if st.button("← 返回功能選單", width="stretch"):
-                    st.session_state["map_menu_view"] = "main"
-                    st.rerun()
-            st.button("登出", on_click=logout_and_hide)
+                    st.info("個人檔案功能正在等待資料庫更新。")
+                st.button("登出", on_click=logout_and_hide)
         else:
             st.subheader("你想做什麼？")
             st.caption("其他功能從這裡開啟，地圖留在原位")
@@ -303,11 +277,19 @@ if st.session_state["map_menu_open"]:
                 if row2[0].button("＄  活動分帳", width="stretch"):
                     close_map_menu()
                     st.switch_page("pages/2_Expense.py")
-                if row2[1].button("♙  好友設定", width="stretch"):
+                if row2[1].button("♙  好友", width="stretch"):
                     st.session_state["map_menu_view"] = "friends"
+                    st.session_state.pop("profile_friend_id", None)
+                    st.rerun()
+                if st.button("個人檔案", icon=":material/person:", width="stretch"):
+                    st.session_state["map_menu_view"] = "profile"
                     st.rerun()
             target_mode = "隱身" if st.session_state.get("share_mode") == ONLINE else "在線"
             st.button(f"切換為{target_mode}", width="stretch", on_click=toggle_share_mode)
+            address = urlsplit(st.context.url or "")
+            if address.scheme == "https" and (address.hostname or "").endswith(".streamlit.app"):
+                st.link_button("全螢幕開啟地圖", f"https://{address.hostname}/~/+/",
+                               icon=":material/fullscreen:", width="stretch")
             with st.container(key="menu_close"):
                 st.button("返回地圖", width="stretch", on_click=close_map_menu)
 else:
