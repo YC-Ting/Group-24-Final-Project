@@ -24,7 +24,8 @@ _MAP_JS = (
 _MAP = st.components.v2.component(
     "nthu_campus_map",
     html='<div class="campus-map-root"><div class="campus-map"></div><div class="campus-map-error" role="status"></div></div>',
-    css=(_ASSETS / "campus_map.css").read_text(encoding="utf-8"),
+    css=(_STATIC / "maplibre-gl-6.19.0.css").read_text(encoding="utf-8")
+        + (_ASSETS / "campus_map.css").read_text(encoding="utf-8"),
     js=_MAP_JS,
 )
 
@@ -75,10 +76,10 @@ def map_payload(buildings: list[dict], places: list[dict], scenery: dict | None 
         is_campus = inside_campus((west + east) / 2, (south + north) / 2)
         kind = kinds_by_building.get(index)
         color = (
-            "#e0e5de" if not is_campus else
-            "#a6c3d2" if kind == "library" else
-            "#cfe0cc" if index in names_by_building else
-            "#dce6d9"
+            "#d8ddd4" if not is_campus else
+            "#aabcb8" if kind == "library" else
+            "#eee9dc" if index in names_by_building else
+            "#e5e3d7"
         )
         features.append({
             "type": "Feature",
@@ -90,6 +91,7 @@ def map_payload(buildings: list[dict], places: list[dict], scenery: dict | None 
                 "bbox": building["bbox"],
                 "height": max(4, building["h"] * 0.7) if is_campus else 0,
                 "color": color,
+                "roof_color": "#647c80" if kind == "library" else "#d9d8cb",
             },
         })
     return {
