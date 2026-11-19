@@ -443,8 +443,9 @@ export default function({data, parentElement, setTriggerValue}) {
     lib.setWorkerUrl(URL.createObjectURL(new Blob([MAPLIBRE_WORKER_SOURCE], {type: "text/javascript"})));
     state.mapData = mapData;
     updateBuildingOccupancy(state);
+    const container = parentElement.querySelector(".campus-map");
     const map = new lib.Map({
-      container: parentElement.querySelector(".campus-map"),
+      container,
       style: styleFor(state.data.style),
       center: [state.data.center.lon, state.data.center.lat],
       zoom: 16.5,
@@ -475,7 +476,7 @@ export default function({data, parentElement, setTriggerValue}) {
       map.resize();
     });
     state.resizeObserver = new ResizeObserver(() => map.resize());
-    state.resizeObserver.observe(parentElement);
+    state.resizeObserver.observe(container);
     map.on("moveend", () => layoutLabels(state));
     map.on("zoomend", () => layoutLabels(state));
     map.on("error", (event) => {
