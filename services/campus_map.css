@@ -1,5 +1,5 @@
 .campus-map-root, .campus-map { width: 100%; height: 100%; min-height: 0; }
-.campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #a7b99e; }
+.campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #a7b99e; isolation: isolate; }
 .campus-map .maplibregl-control-container { font-family: system-ui, "Microsoft JhengHei", sans-serif; }
 .building-label { color: #f9f5e9; background: none; border: 0; padding: 0; font: 800 11px/1.35 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; white-space: nowrap; -webkit-text-stroke: 1.7px #526353; paint-order: stroke fill; text-shadow: 0 1px 2px #3d4f42b8; pointer-events: none; }
 .building-label.is-key { font-size: 12px; -webkit-text-stroke-width: 2px; }
@@ -13,7 +13,9 @@
   .campus-map-root, .campus-map { min-height: 0; }
   .building-label { font-size: 10px; }
   .building-label.is-key { font-size: 11px; }
-  .campus-map .maplibregl-ctrl-top-right { top: 82px; }
+  .campus-map .maplibregl-ctrl-top-right { top: calc(84px + env(safe-area-inset-top)); }
+  .campus-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .campus-map .maplibregl-ctrl-bottom-right { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 
 .landmark-marker { display: flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #f9f4e9; border-radius: 999px; background: #315f51; color: #fffdf5; font: 700 11px/1.2 system-ui, "Microsoft JhengHei", sans-serif; white-space: nowrap; box-shadow: 0 3px 12px #233c3266; cursor: pointer; }
@@ -26,11 +28,48 @@
 .landmark-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 7px; margin-top: 8px; }
 .landmark-credit { display: inline-block; margin-top: 5px; font-size: 10px; }
 
+.construction-sign {
+  display: flex; align-items: center; gap: 7px; padding: 5px 9px 5px 6px;
+  border: 1px solid #fff4e4; border-bottom: 3px solid #e5a630; border-radius: 7px;
+  background: #49265f; color: #fffdf5; white-space: nowrap; pointer-events: none;
+  font: 700 10px/1.35 system-ui, "Microsoft JhengHei", sans-serif;
+  box-shadow: 0 3px 12px #32253d60;
+}
+.construction-sign img { width: 27px; height: 27px; object-fit: contain; border-radius: 50%; }
+.construction-sign strong { font-size: 13px; }
+.campus-preview .construction-sign { position: absolute; transform: translate(-50%, -100%); }
+
 .campus-map.is-loading { visibility: hidden; }
 .campus-preview, .campus-preview-people { position: absolute; inset: 0; }
-.campus-preview canvas { display: block; width: 100%; height: 100%; }
+.campus-preview canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.campus-preview-people { pointer-events: none; }
+.campus-preview .person-marker { pointer-events: auto; }
 .campus-preview .person-marker { position: absolute; transform: translate(-50%, -50%); }
 .campus-preview-status {
-  position: absolute; right: 12px; top: 116px; padding: 6px 10px;
+  position: absolute; right: 12px; bottom: calc(97px + env(safe-area-inset-bottom)); padding: 6px 10px;
   border-radius: 12px; background: #f7f7ee; color: #385a4b; font: 12px system-ui, sans-serif;
 }
+.campus-preview-credit {
+  position: absolute; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom));
+  border-radius: 5px; padding: 3px 5px; background: #f7f7ee; color: #385a4b; font: 10px system-ui, sans-serif;
+}
+.campus-location-control {
+  position: absolute; right: max(12px, env(safe-area-inset-right));
+  bottom: calc(134px + env(safe-area-inset-bottom)); z-index: 3;
+  display: flex; align-items: center; gap: 8px;
+}
+.campus-locate {
+  width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
+  border: 1px solid #dce9df; border-radius: 16px; background: #fff; color: #176b58;
+  box-shadow: 0 4px 16px #183c2c30; cursor: pointer; font: 28px/1 system-ui, sans-serif;
+}
+.campus-locate:disabled { opacity: .7; cursor: wait; }
+.campus-location-status {
+  max-width: min(230px, 64vw); padding: 8px 12px; border-radius: 12px;
+  background: #fff; color: #18352f; font: 13px/1.4 system-ui, sans-serif;
+}
+.campus-location-dot {
+  width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%;
+  background: #3071dc; box-shadow: 0 0 0 5px #3071dc40; pointer-events: none;
+}
+.campus-preview .campus-location-dot { position: absolute; transform: translate(-50%, -50%); }

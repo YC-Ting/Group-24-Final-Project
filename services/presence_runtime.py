@@ -5,7 +5,6 @@ import time
 from datetime import datetime, timezone
 
 import streamlit as st
-from streamlit_autorefresh import st_autorefresh
 from streamlit_js_eval import get_geolocation
 from supabase import create_client
 
@@ -90,6 +89,7 @@ def _activity(lat: float, lon: float, accuracy: float | None, email: str) -> str
         return ONLINE
 
 
+@st.fragment(run_every=UPDATE_SECONDS)
 def track_presence() -> None:
     """Run before page navigation so sharing continues on other app pages."""
     if not st.user.is_logged_in:
@@ -111,7 +111,6 @@ def track_presence() -> None:
             return
 
         state["presence_hidden"] = False
-        st_autorefresh(interval=UPDATE_SECONDS * 1000, key="presence_heartbeat")
         bucket = int(time.time() // UPDATE_SECONDS)
         with st.container(key="gps_probe"):
             result = get_geolocation(component_key=f"presence_geo_{bucket}")

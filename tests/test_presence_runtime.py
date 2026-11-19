@@ -21,17 +21,16 @@ class PresenceRuntimeTests(unittest.TestCase):
             patch.object(runtime, "_db", return_value=db),
             patch.object(runtime, "_profile_id", return_value="user-1"),
             patch.object(runtime, "_activity", return_value="📚 讀書"),
-            patch.object(runtime, "st_autorefresh"),
             patch.object(runtime, "get_geolocation", return_value=location),
             patch.object(runtime.time, "time", return_value=300),
         ):
-            runtime.track_presence()
-            runtime.track_presence()
+            runtime.track_presence.__wrapped__()
+            runtime.track_presence.__wrapped__()
             self.assertEqual(db.table.return_value.upsert.call_count, 1)
             self.assertEqual(state["visible_activity"], "📚 讀書")
 
             state["share_mode"] = runtime.INVISIBLE
-            runtime.track_presence()
+            runtime.track_presence.__wrapped__()
             self.assertEqual(db.table.return_value.delete.call_count, 1)
             self.assertNotIn("last_gps", state)
             self.assertEqual(state["visible_activity"], runtime.INVISIBLE)

@@ -1,6 +1,6 @@
 """MapLibre renderer for the fixed NTHU campus area."""
 
-import json
+import base64
 from pathlib import Path
 
 import streamlit as st
@@ -12,13 +12,11 @@ from services.map_labels import DISPLAY_NAMES, PRIORITY
 
 _ASSETS = Path(__file__).parent
 _STATIC = _ASSETS.parent / "static"
-_MAPLIBRE_SOURCE = (_STATIC / "maplibre-gl-6.19.0.js").read_text(encoding="utf-8")
-_WORKER_SOURCE = (_STATIC / "maplibre-gl-worker.js").read_text(encoding="utf-8")
 _MAP_DATA = (_STATIC / "campus_map_data.json").read_text(encoding="utf-8")
 _MAP_JS = (
-    "const MAPLIBRE_SOURCE = " + json.dumps(_MAPLIBRE_SOURCE) + ";\n"
-    + "const MAPLIBRE_WORKER_SOURCE = " + json.dumps(_WORKER_SOURCE) + ";\n"
-    + "const CAMPUS_MAP_DATA = " + _MAP_DATA + ";\n"
+    "const CAMPUS_MAP_DATA = " + _MAP_DATA + ";\n"
+    + "const NTHU_EMBLEM_URL = \"data:image/jpeg;base64,"
+    + base64.b64encode((_STATIC / "nthu-emblem.jpg").read_bytes()).decode("ascii") + "\";\n"
     + (_ASSETS / "campus_map.js").read_text(encoding="utf-8")
 )
 _MAP = st.components.v2.component(
@@ -27,7 +25,13 @@ _MAP = st.components.v2.component(
         '<div class="campus-map-root"><div class="campus-map is-loading"></div>'
         '<div class="campus-preview"><canvas role="img" aria-label="清華大學校本部平面地圖"></canvas>'
         '<div class="campus-preview-people"></div>'
-        '<div class="campus-preview-status" role="status">3D 地圖載入中</div></div></div>'
+        '<div class="campus-preview-status" role="status">3D 地圖載入中</div>'
+        '<a class="campus-preview-credit" href="https://www.openstreetmap.org/copyright" '
+        'target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>'
+        '<div class="campus-location-control">'
+        '<div class="campus-location-status" role="status" hidden></div>'
+        '<button class="campus-locate" type="button" aria-label="定位到我的位置" title="定位到我的位置">⌖</button>'
+        '</div></div>'
     ),
     css=(_STATIC / "maplibre-gl-6.19.0.css").read_text(encoding="utf-8")
         + (_ASSETS / "campus_map.css").read_text(encoding="utf-8"),

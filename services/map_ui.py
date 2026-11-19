@@ -38,7 +38,7 @@ def inject_map_css() -> None:
             position: fixed;
             inset: 0;
             z-index: 1;
-            width: 100vw;
+            width: 100%;
             height: 100vh;
             height: 100dvh;
             overflow: hidden;
@@ -46,7 +46,8 @@ def inject_map_css() -> None:
         .st-key-map_canvas > div,
         .st-key-map_canvas [data-testid="stCustomComponentV2"],
         .st-key-map_canvas [data-testid="stComponentV2"] {
-            height: 100% !important;
+            height: 100vh !important;
+            height: 100dvh !important;
             min-height: 0 !important;
         }
 
@@ -179,7 +180,7 @@ def inject_map_css() -> None:
         .st-key-bottom_nav {
             position: fixed;
             z-index: 110;
-            bottom: max(14px, env(safe-area-inset-bottom));
+            bottom: calc(10px + env(safe-area-inset-bottom));
             left: 50%;
             transform: translateX(-50%);
             width: min(330px, calc(100vw - 32px));
@@ -299,6 +300,26 @@ def inject_map_css() -> None:
             color: #75897f;
             font-size: 12px;
             margin-top: 6px;
+        }
+        @media (max-width: 719px) {
+            .st-key-map_topbar {
+                top: calc(8px + env(safe-area-inset-top));
+                left: max(12px, env(safe-area-inset-left));
+                width: min(328px, calc(100vw - 24px));
+                padding: 7px 10px;
+            }
+            .st-key-map_topbar [data-testid="stPopover"] button { min-height: 44px; width: 44px; }
+            .campus-map-legend {
+                top: calc(82px + env(safe-area-inset-top));
+                left: max(12px, env(safe-area-inset-left));
+            }
+            .st-key-map_menu {
+                padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+                max-height: min(82dvh, 600px);
+                overscroll-behavior: contain;
+            }
+            .st-key-menu_tiles button { height: 72px; padding: 10px; }
+            .st-key-bottom_nav { width: min(360px, calc(100vw - 24px)); }
         }
         @media (min-width: 720px) {
             .st-key-map_topbar { top: 24px; left: 24px; }

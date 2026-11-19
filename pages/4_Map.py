@@ -5,7 +5,6 @@ import string
 import streamlit as st
 
 from datetime import datetime, timezone, timedelta
-from streamlit_autorefresh import st_autorefresh
 from supabase import create_client
 from services.campus_map_component import render_campus_map
 from services.map_ui import inject_map_css
@@ -77,8 +76,6 @@ if me is None:
 
 my_id = me["id"]
 inject_map_css()
-if st.session_state.get("share_mode") == INVISIBLE:
-    st_autorefresh(interval=UPDATE_SECONDS * 1000, key="friend_refresh")
 st.session_state.setdefault("map_menu_open", False)
 st.session_state.setdefault("map_menu_view", "main")
 
@@ -142,20 +139,15 @@ def render_presence_controls():
         st.info("隱身中：已停止定位，並移除好友地圖上的位置。")
 
     with st.expander("地圖顯示設定"):
-        gps = state.get("last_gps") if state.get("share_mode") == ONLINE else None
-        follow = st.toggle("地圖跟隨我的位置", value=True, disabled=not bool(gps))
-        if follow and gps:
-            lat, lon = gps
-        else:
-            c1, c2 = st.columns(2)
-            lat = c1.number_input("地圖中心緯度", value=24.793, format="%.5f")
-            lon = c2.number_input("地圖中心經度", value=120.994, format="%.5f")
+        c1, c2 = st.columns(2)
+        lat = c1.number_input("地圖中心緯度", value=24.793, format="%.5f")
+        lon = c2.number_input("地圖中心經度", value=120.994, format="%.5f")
         st.caption("地圖中心座標只影響瀏覽畫面，不會作為分享位置。")
         label_density = st.selectbox("建築名稱", ("精簡", "完整", "關閉"))
         style_options = ["校園柔和", "街道細節", "夜間"]
         style_choice = st.selectbox("地圖樣式", style_options)
         st.caption("校園柔和使用內建地圖，弱網路也能顯示；街道細節與夜間需要載入線上底圖。")
-    return lat, lon, bool(follow and gps), style_choice, label_density
+    return lat, lon, style_choice, label_density
 
 
 with st.container(key="map_topbar"):
@@ -168,13 +160,17 @@ with st.container(key="map_topbar"):
             unsafe_allow_html=True,
         )
     with locate:
-        with st.popover("⌖", help="位置、活動與地圖設定", width="stretch"):
-            lat, lon, follow_location, style_choice, label_density = render_presence_controls()
+        with st.popover("⚙", help="位置、活動與地圖設定", width="stretch"):
+            lat, lon, style_choice, label_density = render_presence_controls()
 
 # ---------- 好友狀態 ----------
+def fetch_friend_ids():
+    rows = db.table("friendships").select("friend_id").eq("user_id", my_id).execute().data
+    return [row["friend_id"] for row in rows]
+
+
 def fetch_people():
-    fr = db.table("friendships").select("friend_id").eq("user_id", my_id).execute().data
-    ids = [r["friend_id"] for r in fr] + [my_id]
+    ids = fetch_friend_ids() + [my_id]
     pres = db.table("presence").select("*").in_("user_id", ids).execute().data
     profs = db.table("profiles").select("id,name").in_("id", ids).execute().data
     names = {p["id"]: p["name"] for p in profs}
@@ -200,50 +196,64 @@ def fetch_people():
             "mins": mins,
             "is_me": p["user_id"] == my_id,
         })
-    return people, len(fr)
+    return people
 
 
-try:
-    people, friend_count = fetch_people()
-except Exception as e:
-    people, friend_count = [], 0
-    st.warning(f"讀取好友狀態失敗：{e}")
+@st.fragment(run_every=UPDATE_SECONDS)
+def render_live_map():
+    try:
+        people = fetch_people()
+        friend_count = sum(not person["is_me"] for person in people)
+        legend = f"{friend_count} 位好友在地圖上"
+    except Exception:
+        people = []
+        legend = "好友狀態暫時無法更新"
 
-st.markdown(
-    '<div class="campus-map-legend">'
-    '<i class="legend-dot legend-friend"></i>'
-    f'<span>{sum(not person["is_me"] for person in people)} 位好友在地圖上</span>'
-    '</div>',
-    unsafe_allow_html=True,
-)
+    st.markdown(
+        '<div class="campus-map-legend">'
+        '<i class="legend-dot legend-friend"></i>'
+        f'<span>{legend}</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    if st.session_state.get("share_mode") != ONLINE:
+        people = [person for person in people if not person["is_me"]]
+    map_data = {
+        "people": people,
+        "center": {"lat": lat, "lon": lon},
+        "style": style_choice,
+        "density": label_density,
+    }
+    with st.container(key="map_canvas"):
+        map_event = render_campus_map(map_data)
+
+    clicked_friend = getattr(map_event, "friend", None)
+    if clicked_friend:
+        st.session_state["selected_map_friend_id"] = clicked_friend
+    selected_friend = next(
+        (person for person in people if person["id"] == st.session_state.get("selected_map_friend_id") and not person["is_me"]),
+        None,
+    )
+    if selected_friend and not st.session_state["map_menu_open"]:
+        with st.container(key="friend_detail"):
+            safe_name = html.escape(str(selected_friend["name"]))
+            safe_initial = html.escape(str(selected_friend["name"])[:1] or "友")
+            safe_activity = html.escape(str(selected_friend.get("activity") or "沒有設定活動"))
+            mins = int(selected_friend.get("mins") or 0)
+            st.markdown(
+                '<div class="friend-summary">'
+                f'<div class="friend-avatar">{safe_initial}</div>'
+                '<div class="friend-copy">'
+                f'<div class="friend-name">{safe_name}</div>'
+                f'<div class="friend-activity">{safe_activity}</div>'
+                f'<div class="friend-updated">{mins} 分鐘前更新</div>'
+                '</div></div>',
+                unsafe_allow_html=True,
+            )
 
 
-# ---------- 校園地圖 ----------
-map_data = {
-    "people": people,
-    "center": {"lat": lat, "lon": lon},
-    "follow": follow_location,
-    "style": style_choice,
-    "density": label_density,
-}
-with st.container(key="map_canvas"):
-    map_event = render_campus_map(map_data)
-
-map_credit = (
-    '<a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
-    ' · <a href="https://maplibre.org/" target="_blank">MapLibre</a>'
-)
-if style_choice != "校園柔和":
-    map_credit += ' · <a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a>'
-st.markdown(f'<div class="campus-map-attribution">地圖 © {map_credit}</div>', unsafe_allow_html=True)
-
-clicked_friend = getattr(map_event, "friend", None)
-if clicked_friend:
-    st.session_state["selected_map_friend_id"] = clicked_friend
-selected_friend = next(
-    (person for person in people if person["id"] == st.session_state.get("selected_map_friend_id") and not person["is_me"]),
-    None,
-)
+render_live_map()
 
 
 def close_map_menu():
@@ -256,7 +266,7 @@ if st.session_state["map_menu_open"]:
     with st.container(key="map_menu"):
         if st.session_state["map_menu_view"] == "friends":
             st.subheader("好友設定")
-            st.caption(f"👤 {me['name']} · 已有 {friend_count} 位好友")
+            st.caption(f"👤 {me['name']}")
             st.write("你的好友代碼")
             st.code(me["friend_code"])
             code_in = st.text_input("輸入對方的好友代碼", key="friend_code_input").strip().upper()
@@ -301,22 +311,6 @@ if st.session_state["map_menu_open"]:
             with st.container(key="menu_close"):
                 st.button("返回地圖", width="stretch", on_click=close_map_menu)
 else:
-    if selected_friend:
-        with st.container(key="friend_detail"):
-            safe_name = html.escape(str(selected_friend["name"]))
-            safe_initial = html.escape(str(selected_friend["name"])[:1] or "友")
-            safe_activity = html.escape(str(selected_friend.get("activity") or "沒有設定活動"))
-            mins = int(selected_friend.get("mins") or 0)
-            st.markdown(
-                '<div class="friend-summary">'
-                f'<div class="friend-avatar">{safe_initial}</div>'
-                '<div class="friend-copy">'
-                f'<div class="friend-name">{safe_name}</div>'
-                f'<div class="friend-activity">{safe_activity}</div>'
-                f'<div class="friend-updated">{mins} 分鐘前更新</div>'
-                '</div></div>',
-                unsafe_allow_html=True,
-            )
     with st.container(key="bottom_nav"):
         nav = st.columns([1, 1.25])
         nav[0].button("◎  地圖", disabled=True, width="stretch")
