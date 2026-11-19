@@ -178,7 +178,7 @@ function addArchitecture(state) {
   const features = [];
   for (const building of state.buildingData.features) {
     const {campus, height} = building.properties;
-    if (!campus || height < 6) continue;
+    if (!campus || height < 4) continue;
     const ring = building.geometry.coordinates[0];
     const latitude = ring[0][1];
     const lonMeters = 111320 * Math.cos(latitude * Math.PI / 180);
@@ -193,8 +193,8 @@ function addArchitecture(state) {
       const dx = (end[0] - start[0]) * lonMeters;
       const dy = (end[1] - start[1]) * latMeters;
       return {start, end, dx, dy, length: Math.hypot(dx, dy)};
-    }).filter(edge => edge.length >= 8).sort((a, b) => b.length - a.length).slice(0, 2);
-    const floors = Math.min(4, Math.floor((height - 1.2) / 3.2));
+    }).filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 2);
+    const floors = Math.max(1, Math.min(4, Math.floor((height - 1.2) / 3.2)));
     for (const edge of edges) {
       const count = Math.min(8, Math.floor(edge.length / 4));
       const normalX = outward * -edge.dy / edge.length;
