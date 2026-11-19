@@ -37,7 +37,7 @@ def inject_map_css() -> None:
         .st-key-map_canvas {
             position: fixed;
             inset: 0;
-            z-index: 0;
+            z-index: 1;
             width: 100vw;
             height: 100vh;
             height: 100dvh;
