@@ -71,13 +71,14 @@ function addScenery(state) {
 
 function treePolygon(lon, lat, radius, seed) {
   const points = [];
-  for (let side = 0; side <= 7; side++) {
+  for (let side = 0; side < 7; side++) {
     const angle = side * Math.PI / 3.5 + seed * 0.41;
     const irregularity = 0.82 + 0.24 * (1 + Math.sin(seed * 13 + side * 7));
     const distance = radius * irregularity;
     points.push([lon + Math.cos(angle) * distance / (111320 * Math.cos(lat * Math.PI / 180)),
       lat + Math.sin(angle) * distance / 111320]);
   }
+  points.push(points[0]);
   return points;
 }
 
