@@ -24,7 +24,7 @@ const LANDMARKS = [
   {name: "名人堂", kind: "building", description: "清華校友與校園歷史展示空間。",
     source: "https://alumni.site.nthu.edu.tw/p/412-1346-11829.php?Lang=zh-tw"},
 ];
-const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#e4e9df"}}]};
+const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#a7b99e"}}]};
 
 function styleFor(choice) {
   return STYLES[choice] || LOCAL_STYLE;
@@ -109,11 +109,11 @@ function addTrees(state) {
   if (map.getSource("campus-trees")) return;
   const features = [];
   state.mapData.trees.forEach(([sourceLon, sourceLat], index) => {
-    const offsetX = Math.sin(index * 18.71) * 3.5;
-    const offsetY = Math.cos(index * 12.43) * 3.5;
+    const offsetX = (Math.sin(index * 18.71) + Math.sin(index * 5.37)) * 3.2;
+    const offsetY = (Math.cos(index * 12.43) + Math.sin(index * 8.91)) * 3.2;
     const lon = sourceLon + offsetX / (111320 * Math.cos(sourceLat * Math.PI / 180));
     const lat = sourceLat + offsetY / 111320;
-    const scale = 1.25 + (index % 7) * 0.12;
+    const scale = 1.55 + (0.5 + 0.5 * Math.sin(index * 7.63)) * 0.95;
     const deciduous = index % 5 !== 0;
     const canopy = ["#d7b95f", "#c9a459", "#e2c779", "#9fae73", "#b8bd79"][index % 5];
     for (const [tier, radius, base, height, color] of [
@@ -194,14 +194,14 @@ function addArchitecture(state) {
       const dy = (end[1] - start[1]) * latMeters;
       return {start, end, dx, dy, length: Math.hypot(dx, dy)};
     }).filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 2);
-    const floors = Math.max(1, Math.min(4, Math.floor((height - 1.2) / 3.2)));
+    const floors = Math.max(1, Math.min(8, Math.floor((height - 1.2) / 3.2)));
     for (const edge of edges) {
       const count = Math.min(8, Math.floor(edge.length / 4));
       const normalX = outward * -edge.dy / edge.length;
       const normalY = outward * edge.dx / edge.length;
       for (let windowIndex = 0; windowIndex < count; windowIndex++) {
         const along = (windowIndex + 0.5) / count;
-        const halfWidth = Math.min(0.24 / count, 1.05 / edge.length);
+        const halfWidth = Math.min(0.34 / count, 1.5 / edge.length);
         const corners = [
           [along - halfWidth, 0.12], [along + halfWidth, 0.12],
           [along + halfWidth, 0.32], [along - halfWidth, 0.32],
@@ -214,13 +214,13 @@ function addArchitecture(state) {
           const base = floor * 3.2 + 1.4;
           features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [corners]},
             properties: {base, top: Math.min(base + 1.45, height - 0.35),
-              color: building.properties.name === "總圖書館" ? "#496f78" : "#668584"}});
+              color: building.properties.name === "總圖書館" ? "#335d68" : "#4c706d"}});
         }
       }
     }
   }
   map.addSource("campus-architecture", {type: "geojson", data: {type: "FeatureCollection", features}});
-  map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 16.4,
+  map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 15.5,
     paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 0.92}});
 }
@@ -399,7 +399,7 @@ export default function({data, parentElement, setTriggerValue}) {
       style: styleFor(state.data.style),
       center: [state.data.center.lon, state.data.center.lat],
       zoom: 16.5,
-      pitch: 48,
+      pitch: window.matchMedia("(max-width: 719px)").matches ? 30 : 40,
       bearing: -18,
       minZoom: 14.5,
       maxZoom: 19,
