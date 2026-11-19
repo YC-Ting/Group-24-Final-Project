@@ -2,7 +2,7 @@ const STYLES = {
   "街道細節": "https://tiles.openfreemap.org/styles/liberty",
   "夜間": "https://tiles.openfreemap.org/styles/dark",
 };
-const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#e8eee9"}}]};
+const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#e4e9df"}}]};
 
 function styleFor(choice) {
   return STYLES[choice] || LOCAL_STYLE;
@@ -22,7 +22,13 @@ function updateBuildingOccupancy(state) {
   const signature = JSON.stringify(state.data.people);
   if (signature === state.occupancySignature && state.buildingData) return;
   const features = state.mapData.buildings.features.map(feature => ({
-    ...feature, properties: {...feature.properties},
+    ...feature, properties: {
+      ...feature.properties,
+      color: feature.properties.campus
+        ? (feature.properties.name.includes("圖書館") ? "#aabcb8" : "#eee9dc")
+        : "#d8ddd4",
+      roof_color: feature.properties.name.includes("圖書館") ? "#647c80" : "#d9d8cb",
+    },
   }));
   for (const person of state.data.people) {
     for (const feature of features) {
@@ -31,7 +37,7 @@ function updateBuildingOccupancy(state) {
       if (!pointInPolygon(person.lon, person.lat, feature.geometry.coordinates[0])) continue;
       const props = feature.properties;
       props.occupants = props.occupants === "無人" ? person.name : `${props.occupants}、${person.name}`;
-      if (props.campus) props.color = "#559a82";
+      if (props.campus) props.color = "#c3a37b";
       break;
     }
   }
@@ -50,17 +56,17 @@ function addScenery(state) {
   }))};
   map.addSource("campus-boundary", {type: "geojson", data: boundary});
   map.addLayer({id: "campus-floor", type: "fill", source: "campus-boundary",
-    paint: {"fill-color": "#f1f4e8", "fill-opacity": 0.8}});
+    paint: {"fill-color": "#bccbac", "fill-opacity": 0.94}});
   map.addSource("campus-ground", {type: "geojson", data: state.mapData.ground});
   map.addLayer({id: "campus-landscape", type: "fill", source: "campus-ground",
-    paint: {"fill-color": ["match", ["get", "kind"], "water", "#a9cfd3", "wood", "#a8c8a0", "grass", "#c9dfb8", "#dce9cc"], "fill-opacity": 0.86}});
+    paint: {"fill-color": ["match", ["get", "kind"], "water", "#9fb9ae", "wood", "#728b6c", "grass", "#b5c9a1", "#c1c9a7"], "fill-opacity": 0.86}});
   map.addSource("campus-roads", {type: "geojson", data: state.mapData.roads});
   map.addLayer({id: "campus-street-casing", type: "line", source: "campus-roads",
-    filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#c7d1c9", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 2, 18, 10]}});
+    filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#b8b9a8", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 2, 18, 10]}});
   map.addLayer({id: "campus-streets", type: "line", source: "campus-roads",
-    filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#f9f8f2", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1, 18, 8]}});
+    filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#e6e4d9", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1, 18, 8]}});
   map.addLayer({id: "campus-walkways", type: "line", source: "campus-roads",
-    filter: ["==", ["get", "class"], "path"], paint: {"line-color": "#f3eee0", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 3], "line-opacity": 0.88}});
+    filter: ["==", ["get", "class"], "path"], paint: {"line-color": "#e7dac3", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 3], "line-opacity": 0.88}});
 }
 
 function treePolygon(lon, lat, radius) {
@@ -79,11 +85,14 @@ function addTrees(state) {
   const features = [];
   state.mapData.trees.forEach(([lon, lat], index) => {
     const scale = 0.85 + (index % 5) * 0.08;
+    const deciduous = index % 5 !== 0;
+    const canopy = ["#d7b95f", "#c9a459", "#e2c779", "#9fae73", "#b8bd79"][index % 5];
     for (const [tier, radius, base, height, color] of [
-      ["trunk", 0.6 * scale, 0, 3.2 * scale, "#846e50"],
-      ["lower", 2.5 * scale, 2.2 * scale, 5.2 * scale, "#77a56d"],
-      ["upper", 1.6 * scale, 5.0 * scale, 7.0 * scale, "#62965e"],
-    ]) {
+      ["trunk", 0.55 * scale, 0, 3.2 * scale, "#806b53"],
+      ["lower", (deciduous ? 2.7 : 1.9) * scale, 2.2 * scale, 5.5 * scale,
+        deciduous ? canopy : "#4f7058"],
+      ["upper", (deciduous ? 1.9 : 1.2) * scale, 5.1 * scale, 7.5 * scale,
+        deciduous ? canopy : "#385c49"],    ]) {
       features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [treePolygon(lon, lat, radius)]},
         properties: {tier, base, height, color}});
     }
@@ -102,10 +111,10 @@ function addBuildings(state) {
   state.map.addSource("campus-buildings", {type: "geojson", data: state.buildingData});
   state.map.addLayer({id: "campus-buildings-flat", type: "fill", source: "campus-buildings",
     filter: ["==", ["get", "campus"], false], paint: {"fill-color": ["get", "color"],
-      "fill-outline-color": "#becbc0", "fill-opacity": 0.85}});
+      "fill-outline-color": "#a9b2a4", "fill-opacity": 0.85}});
   state.map.addLayer({id: "campus-building-footprints", type: "fill", source: "campus-buildings",
-    filter: ["==", ["get", "campus"], true], paint: {"fill-color": "#c5d8c6",
-      "fill-outline-color": "#8eaa99", "fill-opacity": 0.82}});
+    filter: ["==", ["get", "campus"], true], paint: {"fill-color": "#b6bba8",
+      "fill-outline-color": "#9fa58f", "fill-opacity": 0.82}});
   state.map.addLayer({
     id: "campus-buildings-3d",
     type: "fill-extrusion",
@@ -117,6 +126,18 @@ function addBuildings(state) {
       "fill-extrusion-base": 0,
       "fill-extrusion-opacity": 0.91,
       "fill-extrusion-vertical-gradient": true,
+    },
+  });
+  state.map.addLayer({
+    id: "campus-building-roofs",
+    type: "fill-extrusion",
+    source: "campus-buildings",
+    filter: ["==", ["get", "campus"], true],
+    paint: {
+      "fill-extrusion-color": ["get", "roof_color"],
+      "fill-extrusion-base": ["get", "height"],
+      "fill-extrusion-height": ["+", ["get", "height"], 0.65],
+      "fill-extrusion-opacity": 0.96,
     },
   });
 }
@@ -243,9 +264,9 @@ export default function({data, parentElement, setTriggerValue}) {
       container: parentElement.querySelector(".campus-map"),
       style: styleFor(state.data.style),
       center: [state.data.center.lon, state.data.center.lat],
-      zoom: 16.35,
-      pitch: 38,
-      bearing: -9,
+      zoom: 16.5,
+      pitch: 48,
+      bearing: -18,
       minZoom: 14.5,
       maxZoom: 19,
       maxBounds: [[120.981, 24.779], [121.005, 24.805]],
