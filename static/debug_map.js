@@ -1,4 +1,5 @@
-const MAPLIBRE_URL = "/app/static/maplibre-gl-6.19.0.mjs";
+const MAPLIBRE_URL = "/app/static/maplibre-gl-6.19.0.js";
+const MAPLIBRE_WORKER_URL = "/app/static/maplibre-gl-worker.js";
 const CAMPUS_DATA_URL = "/app/static/campus_map_data.json";
 const STYLES = {
   "街道細節": "https://tiles.openfreemap.org/styles/liberty",
@@ -240,6 +241,7 @@ export default function({data, parentElement, setTriggerValue}) {
   ]).then(([lib, mapData]) => {
     if (!parentElement.isConnected) return;
     state.lib = lib;
+    lib.setWorkerUrl(new URL(MAPLIBRE_WORKER_URL, window.location.origin).href);
     state.mapData = mapData;
     updateBuildingOccupancy(state);
     const map = new lib.Map({
