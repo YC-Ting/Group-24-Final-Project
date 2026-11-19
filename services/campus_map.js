@@ -251,11 +251,7 @@ export default function({data, parentElement, setTriggerValue}) {
   state = {data, setTriggerValue, map: null, lib: null, mapData: null,
     labelMarkers: [], peopleMarkers: [], styleChoice: data.style, onlineStyleFailed: false};
   parentElement.__campusMapState = state;
-  const moduleUrl = URL.createObjectURL(new Blob([MAPLIBRE_SOURCE], {type: "text/javascript"}));
-  import(moduleUrl).then(lib => {
-    URL.revokeObjectURL(moduleUrl);
-    return [lib, CAMPUS_MAP_DATA];
-  }).then(([lib, mapData]) => {
+  Promise.resolve([MAPLIBRE, CAMPUS_MAP_DATA]).then(([lib, mapData]) => {
     if (!parentElement.isConnected) return;
     state.lib = lib;
     lib.setWorkerUrl(URL.createObjectURL(new Blob([MAPLIBRE_WORKER_SOURCE], {type: "text/javascript"})));
