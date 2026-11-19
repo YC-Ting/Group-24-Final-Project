@@ -412,19 +412,114 @@ function attachBuildingPopup(state) {
   state.map.on("mouseleave", "campus-buildings-3d", () => {state.map.getCanvas().style.cursor = "";});
 }
 
+function drawCampusPreview(state) {
+  const preview = state.preview;
+  if (preview.hidden) return;
+  const canvas = preview.querySelector("canvas");
+  const {clientWidth: width, clientHeight: height} = preview;
+  if (!width || !height) return;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  const context = canvas.getContext("2d");
+  const map = state.mapData;
+  const reference = [120.994, 24.7935];
+  const scale = Math.min(width / 0.0088, height / 0.0074);
+  const project = ([lon, lat]) => [
+    width / 2 + (lon - reference[0]) * 0.908 * scale,
+    height / 2 - (lat - reference[1]) * scale,
+  ];
+  context.scale(pixelRatio, pixelRatio);
+  const trace = (points) => {
+    points.forEach((point, index) => {
+      const [x, y] = project(point);
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    });
+  };
+  const fill = (rings, color) => {
+    context.beginPath();
+    for (const ring of rings) {
+      trace(ring);
+      context.closePath();
+    }
+    context.fillStyle = color;
+    context.fill("evenodd");
+  };
+  for (const ring of map.boundary) fill([ring], "#bccbac");
+  const landscape = {water: "#83aaa0", wood: "#829973", grass: "#adc597"};
+  for (const feature of [...map.ground.features, SUCCESS_LAKE]) {
+    fill(feature.geometry.coordinates, landscape[feature.properties.kind] || "#c1c9a7");
+  }
+  for (const road of map.roads.features) {
+    context.beginPath();
+    trace(road.geometry.coordinates);
+    context.lineWidth = road.properties.class === "street" ? 2 : 1;
+    context.strokeStyle = "#f1e8d5";
+    context.stroke();
+  }
+  for (const building of state.buildingData.features) {
+    fill(building.geometry.coordinates, building.properties.color);
+  }
+  for (const [index, point] of map.trees.entries()) {
+    const [x, y] = project(point);
+    context.beginPath();
+    context.arc(x, y, 1.6 + index % 3 / 2, 0, Math.PI * 2);
+    context.fillStyle = index % 3 ? "#6e9065" : "#cfad62";
+    context.fill();
+  }
+  context.font = "600 11px system-ui";
+  context.textAlign = "center";
+  context.lineWidth = 2;
+  context.strokeStyle = "#f6f4e6";
+  context.fillStyle = "#254237";
+  for (const landmark of LANDMARKS) {
+    const place = map.labels.find(item => item.name === landmark.name) || landmark;
+    if (place.lon == null || place.lat == null) continue;
+    const [x, y] = project([place.lon, place.lat]);
+    context.strokeText(place.name, x, y);
+    context.fillText(place.name, x, y);
+  }
+  const markers = preview.querySelector(".campus-preview-people");
+  markers.replaceChildren(...state.data.people.flatMap(person => {
+    const [x, y] = project([person.lon, person.lat]);
+    if (x < 0 || x > width || y < 0 || y > height) return [];
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = `person-marker${person.is_me ? " is-me" : ""}`;
+    marker.textContent = person.is_me ? "我" : (person.name[0] || "友");
+    marker.title = person.name;
+    marker.setAttribute("aria-label", person.name);
+    marker.style.left = `${x}px`;
+    marker.style.top = `${y}px`;
+    if (!person.is_me) marker.onclick = () => state.setTriggerValue("friend", person.id);
+    return [marker];
+  }));
+}
+
+let libraryPromise;
+function loadMapLibre() {
+  if (!libraryPromise) {
+    const url = URL.createObjectURL(new Blob([MAPLIBRE_SOURCE], {type: "text/javascript"}));
+    libraryPromise = import(url).finally(() => URL.revokeObjectURL(url));
+  }
+  return libraryPromise;
+}
+
 export default function({data, parentElement, setTriggerValue}) {
   let state = parentElement.__campusMapState;
   if (state) {
     const previousCenter = state.data.center;
     state.data = data;
     state.setTriggerValue = setTriggerValue;
+    updateBuildingOccupancy(state);
+    drawCampusPreview(state);
     if (state.map) {
       if (state.styleChoice !== data.style) {
         state.styleChoice = data.style;
         state.onlineStyleFailed = false;
         state.map.setStyle(styleFor(data.style));
       }
-      updateBuildingOccupancy(state);
       updateLabels(state);
       updatePeople(state);
       if (data.follow && (previousCenter.lat !== data.center.lat || previousCenter.lon !== data.center.lon)) {
@@ -434,16 +529,30 @@ export default function({data, parentElement, setTriggerValue}) {
     }
     return;
   }
-  state = {data, setTriggerValue, map: null, lib: null, mapData: null,
+  const container = parentElement.querySelector(".campus-map");
+  const preview = parentElement.querySelector(".campus-preview");
+  const status = preview.querySelector(".campus-preview-status");
+  state = {data, setTriggerValue, map: null, lib: null, preview, mapData: CAMPUS_MAP_DATA,
     labelMarkers: [], peopleMarkers: [], styleChoice: data.style, onlineStyleFailed: false};
   parentElement.__campusMapState = state;
-  Promise.resolve([MAPLIBRE, CAMPUS_MAP_DATA]).then(([lib, mapData]) => {
+  updateBuildingOccupancy(state);
+  drawCampusPreview(state);
+  state.resizeObserver = new ResizeObserver(() => {
+    drawCampusPreview(state);
+    if (state.map) state.map.resize();
+  });
+  state.resizeObserver.observe(container);
+  const showPreview = (message) => {
+    status.textContent = message;
+    preview.hidden = false;
+    container.classList.add("is-loading");
+    drawCampusPreview(state);
+  };
+  const startupTimer = setTimeout(() => showPreview("3D 地圖載入較久 · 平面地圖"), 9000);
+  loadMapLibre().then(lib => {
     if (!parentElement.isConnected) return;
     state.lib = lib;
     lib.setWorkerUrl(URL.createObjectURL(new Blob([MAPLIBRE_WORKER_SOURCE], {type: "text/javascript"})));
-    state.mapData = mapData;
-    updateBuildingOccupancy(state);
-    const container = parentElement.querySelector(".campus-map");
     const map = new lib.Map({
       container,
       style: styleFor(state.data.style),
@@ -475,8 +584,14 @@ export default function({data, parentElement, setTriggerValue}) {
       updatePeople(state);
       map.resize();
     });
-    state.resizeObserver = new ResizeObserver(() => map.resize());
-    state.resizeObserver.observe(container);
+    map.on("render", () => {
+      if (preview.hidden || !map.getSource("campus-buildings") ||
+          !map.isSourceLoaded("campus-buildings") || !map.areTilesLoaded()) return;
+      clearTimeout(startupTimer);
+      preview.hidden = true;
+      container.classList.remove("is-loading");
+    });
+    map.on("webglcontextlost", () => showPreview("3D 地圖暫停 · 平面地圖"));
     map.on("moveend", () => layoutLabels(state));
     map.on("zoomend", () => layoutLabels(state));
     map.on("error", (event) => {
@@ -487,6 +602,7 @@ export default function({data, parentElement, setTriggerValue}) {
     });
   }).catch((error) => {
     console.error("Campus map initialization failed", error);
-    parentElement.querySelector(".campus-map-error").textContent = `校園地圖載入失敗：${error.message || "未知錯誤"}`;
+    clearTimeout(startupTimer);
+    showPreview("3D 地圖無法啟動 · 平面地圖");
   });
 }

@@ -16,15 +16,19 @@ _MAPLIBRE_SOURCE = (_STATIC / "maplibre-gl-6.19.0.js").read_text(encoding="utf-8
 _WORKER_SOURCE = (_STATIC / "maplibre-gl-worker.js").read_text(encoding="utf-8")
 _MAP_DATA = (_STATIC / "campus_map_data.json").read_text(encoding="utf-8")
 _MAP_JS = (
-    _MAPLIBRE_SOURCE + "\n"
-    + "const MAPLIBRE = {Map: PR, Marker: ZR, Popup: _z, NavigationControl: IR, setWorkerUrl: kz};\n"
+    "const MAPLIBRE_SOURCE = " + json.dumps(_MAPLIBRE_SOURCE) + ";\n"
     + "const MAPLIBRE_WORKER_SOURCE = " + json.dumps(_WORKER_SOURCE) + ";\n"
     + "const CAMPUS_MAP_DATA = " + _MAP_DATA + ";\n"
     + (_ASSETS / "campus_map.js").read_text(encoding="utf-8")
 )
 _MAP = st.components.v2.component(
     "nthu_campus_map",
-    html='<div class="campus-map-root"><div class="campus-map"></div><div class="campus-map-error" role="status"></div></div>',
+    html=(
+        '<div class="campus-map-root"><div class="campus-map is-loading"></div>'
+        '<div class="campus-preview"><canvas role="img" aria-label="清華大學校本部平面地圖"></canvas>'
+        '<div class="campus-preview-people"></div>'
+        '<div class="campus-preview-status" role="status">3D 地圖載入中</div></div></div>'
+    ),
     css=(_STATIC / "maplibre-gl-6.19.0.css").read_text(encoding="utf-8")
         + (_ASSETS / "campus_map.css").read_text(encoding="utf-8"),
     js=_MAP_JS,

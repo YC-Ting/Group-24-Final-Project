@@ -1,7 +1,5 @@
 .campus-map-root, .campus-map { width: 100%; height: 100%; min-height: 0; }
 .campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #a7b99e; }
-.campus-map-error { display: none; position: absolute; z-index: 5; top: 45%; left: 50%; transform: translate(-50%, -50%); padding: 12px 16px; border-radius: 12px; background: white; color: #385a4b; font: 13px system-ui, sans-serif; box-shadow: 0 6px 20px #243c3329; }
-.campus-map-error:not(:empty) { display: block; }
 .campus-map .maplibregl-control-container { font-family: system-ui, "Microsoft JhengHei", sans-serif; }
 .building-label { color: #f9f5e9; background: none; border: 0; padding: 0; font: 800 11px/1.35 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; white-space: nowrap; -webkit-text-stroke: 1.7px #526353; paint-order: stroke fill; text-shadow: 0 1px 2px #3d4f42b8; pointer-events: none; }
 .building-label.is-key { font-size: 12px; -webkit-text-stroke-width: 2px; }
@@ -27,3 +25,12 @@
 .campus-map .maplibregl-popup-content a { color: #176b58; }
 .landmark-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 7px; margin-top: 8px; }
 .landmark-credit { display: inline-block; margin-top: 5px; font-size: 10px; }
+
+.campus-map.is-loading { visibility: hidden; }
+.campus-preview, .campus-preview-people { position: absolute; inset: 0; }
+.campus-preview canvas { display: block; width: 100%; height: 100%; }
+.campus-preview .person-marker { position: absolute; transform: translate(-50%, -50%); }
+.campus-preview-status {
+  position: absolute; right: 12px; top: 116px; padding: 6px 10px;
+  border-radius: 12px; background: #f7f7ee; color: #385a4b; font: 12px system-ui, sans-serif;
+}
