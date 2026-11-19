@@ -1,6 +1,3 @@
-const MAPLIBRE_URL = "/app/static/maplibre-gl-6.19.0.js";
-const MAPLIBRE_WORKER_URL = "/app/static/maplibre-gl-worker.js";
-const CAMPUS_DATA_URL = "/app/static/campus_map_data.json";
 const STYLES = {
   "街道細節": "https://tiles.openfreemap.org/styles/liberty",
   "夜間": "https://tiles.openfreemap.org/styles/dark",
@@ -232,16 +229,14 @@ export default function({data, parentElement, setTriggerValue}) {
   state = {data, setTriggerValue, map: null, lib: null, mapData: null,
     labelMarkers: [], peopleMarkers: [], styleChoice: data.style, onlineStyleFailed: false};
   parentElement.__campusMapState = state;
-  Promise.all([
-    import(new URL(MAPLIBRE_URL, window.location.origin).href),
-    fetch(CAMPUS_DATA_URL).then(response => {
-      if (!response.ok) throw new Error(`Campus data: ${response.status}`);
-      return response.json();
-    }),
-  ]).then(([lib, mapData]) => {
+  const moduleUrl = URL.createObjectURL(new Blob([MAPLIBRE_SOURCE], {type: "text/javascript"}));
+  import(moduleUrl).then(lib => {
+    URL.revokeObjectURL(moduleUrl);
+    return [lib, CAMPUS_MAP_DATA];
+  }).then(([lib, mapData]) => {
     if (!parentElement.isConnected) return;
     state.lib = lib;
-    lib.setWorkerUrl(new URL(MAPLIBRE_WORKER_URL, window.location.origin).href);
+    lib.setWorkerUrl(URL.createObjectURL(new Blob([MAPLIBRE_WORKER_SOURCE], {type: "text/javascript"})));
     state.mapData = mapData;
     updateBuildingOccupancy(state);
     const map = new lib.Map({
