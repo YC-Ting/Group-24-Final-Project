@@ -14,20 +14,29 @@ def inject_map_css() -> None:
             --campus-map: #eff3ed;
             --campus-tile: #eef4ee;
         }
-        .stApp { background: var(--campus-map); }
+        .stApp { background: #e4e9df; min-height: 100dvh; overflow: hidden; }
         [data-testid="stMainBlockContainer"] {
             max-width: none !important;
             padding: 0 !important;
+            margin: 0 !important;
         }
         header[data-testid="stHeader"],
         [data-testid="stToolbar"],
         [data-testid="stSidebarCollapsedControl"] { display: none !important; }
         [data-testid="stSidebar"] { display: none; }
 
-        .st-key-map_canvas { width: 100%; height: 100dvh; overflow: hidden; }
+        .st-key-map_canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        .st-key-map_canvas > div,
         .st-key-map_canvas [data-testid="stCustomComponentV2"],
         .st-key-map_canvas [data-testid="stComponentV2"] {
-            height: 100dvh !important;
+            height: 100% !important;
             min-height: 0 !important;
         }
 
