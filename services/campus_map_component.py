@@ -25,6 +25,7 @@ _MAP = st.components.v2.component(
         '<div class="campus-map-root"><div class="campus-map is-loading"></div>'
         '<div class="campus-preview"><canvas role="img" aria-label="清華大學校本部平面地圖"></canvas>'
         '<div class="campus-preview-people"></div>'
+        '<div class="transport-preview-card" hidden></div>'
         '<div class="campus-preview-status" role="status">3D 地圖載入中</div>'
         '<a class="campus-preview-credit" href="https://www.openstreetmap.org/copyright" '
         'target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>'

@@ -2,7 +2,7 @@ import streamlit as st
 from streamlit_geolocation import streamlit_geolocation
 from streamlit_autorefresh import st_autorefresh
 
-from services.ubike import get_nthu_stations
+from services.ubike import campus_bike_stations
 from services.campus_bus import *
 from services.city_bus import load_config as load_city_bus_config, get_arrivals
 from services.ui import bottom_navigation, page_header
@@ -12,11 +12,6 @@ DEST_ICONS = {"往新竹火車站": "🚉", "往高鐵新竹站": "🚄"}
 EXPIRED_MSG = "⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認"
 
 st_autorefresh(60000) # 60s auto refresh
-
-@st.cache_data(ttl=60)
-def load_stations():
-    return get_nthu_stations()
-
 
 @st.cache_data
 def campus_data():
@@ -50,19 +45,18 @@ with tab_bike:
     if st.button("🔄 重新整理", key="refresh_bike"):
         pass # ttl is 60 is just enough for a update, no need to request again. and press button will auto rerun
 
-    stations = load_stations()
-    if not stations:
-        st.warning("暫時無法取得 YouBike 資料，請稍後再試。")
-    else:
-        for start in range(0, len(stations), 2):
-            cols = st.columns(2)
-            for col, s in zip(cols, stations[start:start + 2]):
-                detail = f"{s['can_return']} 格可還"
-                if s.get("electric"):
-                    detail += f" · ⚡{s['electric']} 輛電輔車"
-                col.metric(s["name"], f"{s['can_rent']} 輛可借", detail)
-        st.caption(f"資料更新時間：{stations[0]['updated_at']}")
-        st.caption("資料來源：交通部 TDX 運輸資料流通服務平臺")
+    stations = campus_bike_stations(wait_seconds=3)
+    for start in range(0, len(stations), 2):
+        cols = st.columns(2)
+        for col, station in zip(cols, stations[start:start + 2]):
+            if station["can_rent"] is None:
+                col.metric(station["name"], "尚無即時資料")
+                continue
+            detail = f"{station['can_return']} 格可還"
+            if station.get("electric"):
+                detail += f" · ⚡{station['electric']} 輛電輔車"
+            col.metric(station["name"], f"{station['can_rent']} 輛可借", detail)
+            col.caption(f"{station['updated_at']} · {station['source']}")
 
 # ---------- 校園公車 ----------
 with tab_bus:
@@ -99,10 +93,13 @@ with tab_bus:
         if found:
             st.success(f"離你最近：**{found[0]}**（約 {found[1]:.0f} 公尺）")
             st.session_state.setdefault("bus_stop", found[0])
-        else:
-            for b in buses:
-                label = f"{LINE_ICONS.get(b['line'], '🚌')} {b['route']}"
-                st.metric(label, b["time"].strftime("%H:%M"), b["wait_text"])
+    stop = st.selectbox("查看發車站", stop_names, key="bus_stop")
+    buses = campus_arrivals(stop, now, data)
+    if not buses:
+        st.caption("這一站目前沒有公告的後續發車班次。")
+    for b in buses:
+        label = f"{LINE_ICONS.get(b['line'], '🚌')} {b['line'] or b['route']}"
+        st.metric(label, b["time"].strftime("%H:%M"), b["wait_text"])
 
 # ---------- 南大區間車 ----------
 with tab_nanda:

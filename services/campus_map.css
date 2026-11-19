@@ -56,6 +56,22 @@ button.person-marker { cursor: pointer; }
 .campus-preview-people { pointer-events: none; }
 .campus-preview .person-marker { pointer-events: auto; }
 .campus-preview .person-marker { position: absolute; transform: translate(-50%, -50%); }
+.transport-marker {
+  display: grid; place-items: center; padding: 0; min-width: 32px; height: 32px;
+  border: 2px solid #fff; border-radius: 50%; background: #ffdf86;
+  box-shadow: 0 2px 8px #172e2766; color: #24372f; font: 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.transport-marker.bus { background: #b5e0c3; }
+.transport-marker.bus.is-red { background: #ffc1b7; }
+.transport-marker:focus-visible { outline: 3px solid #176b58; outline-offset: 2px; }
+.campus-preview .transport-marker { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; }
+.transport-preview-card {
+  position: absolute; top: calc(150px + env(safe-area-inset-top)); left: 12px; right: 12px;
+  max-width: 285px; padding: 10px 12px; border-radius: 12px; background: #fff;
+  color: #18352f; box-shadow: 0 4px 16px #183c2c30; font: 13px/1.4 system-ui, sans-serif;
+}
+.transport-preview-card button { margin-top: 6px; }
 .campus-preview-status {
   position: absolute; right: 12px; bottom: calc(97px + env(safe-area-inset-bottom)); padding: 6px 10px;
   border-radius: 12px; background: #f7f7ee; color: #385a4b; font: 12px system-ui, sans-serif;

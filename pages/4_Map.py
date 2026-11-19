@@ -8,6 +8,8 @@ from supabase import create_client
 from services import campus_profiles
 from services.profile_ui import edit_profile, render_friends, show_avatar
 from services.campus_map_component import render_campus_map
+from services.campus_bus import campus_bus_paths, estimate_campus_buses, load_campus_bus, now_tw
+from services.ubike import campus_bike_stations
 from services.map_ui import inject_map_css
 from services.ui import login_prompt, page_header
 from services.presence_runtime import INVISIBLE, ONLINE, UPDATE_SECONDS, logout_and_hide, toggle_share_mode
@@ -26,6 +28,11 @@ def get_db():
 
 
 db = get_db()
+
+
+@st.cache_data
+def map_bus_timetable():
+    return load_campus_bus()
 
 # ---------- 帳號 ----------
 def get_profile(email):
@@ -128,6 +135,7 @@ def render_presence_controls():
         style_options = ["校園柔和", "街道細節", "夜間"]
         style_choice = st.selectbox("地圖樣式", style_options)
         st.caption("校園柔和使用內建地圖，弱網路也能顯示；街道細節與夜間需要載入線上底圖。")
+        st.caption("校巴圖示按班表與道路距離推算。班表未標示路線或不在適用日期時，地圖不顯示車輛。")
     return lat, lon, style_choice, label_density
 
 
@@ -202,6 +210,8 @@ def render_live_map():
         "center": {"lat": lat, "lon": lon},
         "style": style_choice,
         "density": label_density,
+        "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
+        "buses": estimate_campus_buses(now_tw(), map_bus_timetable(), campus_bus_paths()),
     }
     with st.container(key="map_canvas"):
         map_event = render_campus_map(map_data)
