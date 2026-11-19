@@ -19,7 +19,7 @@ def inject_map_css() -> None:
         [data-testid="stMain"] {
             min-height: 100vh !important;
             min-height: 100dvh !important;
-            background: #e4e9df !important;
+            background: #a7b99e !important;
         }
         html, body { margin: 0; }
         .stApp { overflow: hidden; }
