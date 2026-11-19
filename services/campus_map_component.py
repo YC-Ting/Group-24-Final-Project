@@ -1,5 +1,6 @@
 """MapLibre renderer for the fixed NTHU campus area."""
 
+import json
 from pathlib import Path
 
 import streamlit as st
@@ -10,11 +11,21 @@ from services.map_labels import DISPLAY_NAMES, PRIORITY
 
 
 _ASSETS = Path(__file__).parent
+_STATIC = _ASSETS.parent / "static"
+_MAPLIBRE_SOURCE = (_STATIC / "maplibre-gl-6.19.0.js").read_text(encoding="utf-8")
+_WORKER_SOURCE = (_STATIC / "maplibre-gl-worker.js").read_text(encoding="utf-8")
+_MAP_DATA = (_STATIC / "campus_map_data.json").read_text(encoding="utf-8")
+_MAP_JS = (
+    "const MAPLIBRE_SOURCE = " + json.dumps(_MAPLIBRE_SOURCE) + ";\n"
+    + "const MAPLIBRE_WORKER_SOURCE = " + json.dumps(_WORKER_SOURCE) + ";\n"
+    + "const CAMPUS_MAP_DATA = " + _MAP_DATA + ";\n"
+    + (_ASSETS / "campus_map.js").read_text(encoding="utf-8")
+)
 _MAP = st.components.v2.component(
     "nthu_campus_map",
     html='<div class="campus-map-root"><div class="campus-map"></div><div class="campus-map-error" role="status"></div></div>',
     css=(_ASSETS / "campus_map.css").read_text(encoding="utf-8"),
-    js=(_ASSETS / "campus_map.js").read_text(encoding="utf-8"),
+    js=_MAP_JS,
 )
 
 
