@@ -16,7 +16,8 @@ _MAPLIBRE_SOURCE = (_STATIC / "maplibre-gl-6.19.0.js").read_text(encoding="utf-8
 _WORKER_SOURCE = (_STATIC / "maplibre-gl-worker.js").read_text(encoding="utf-8")
 _MAP_DATA = (_STATIC / "campus_map_data.json").read_text(encoding="utf-8")
 _MAP_JS = (
-    "const MAPLIBRE_SOURCE = " + json.dumps(_MAPLIBRE_SOURCE) + ";\n"
+    _MAPLIBRE_SOURCE + "\n"
+    + "const MAPLIBRE = {Map: PR, Marker: ZR, Popup: _z, NavigationControl: IR, setWorkerUrl: kz};\n"
     + "const MAPLIBRE_WORKER_SOURCE = " + json.dumps(_WORKER_SOURCE) + ";\n"
     + "const CAMPUS_MAP_DATA = " + _MAP_DATA + ";\n"
     + (_ASSETS / "campus_map.js").read_text(encoding="utf-8")
