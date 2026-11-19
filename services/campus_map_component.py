@@ -110,6 +110,6 @@ def render_campus_map(data: dict):
         key="campus_maplibre",
         data=data,
         width="stretch",
-        height=760,
+        height="stretch",
         on_friend_change=lambda: None,
     )
