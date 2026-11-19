@@ -50,6 +50,9 @@ function updateBuildingOccupancy(state) {
         ? ({"總圖書館": "#aabcb8", "台達館": "#c5d2d0", "大禮堂": "#e8d8c0", "名人堂": "#c9aa91"}[feature.properties.name] || "#eee9dc")
         : "#d8ddd4",
       roof_color: ({"總圖書館": "#647c80", "台達館": "#738b90", "大禮堂": "#b8a58e", "名人堂": "#8f7568"}[feature.properties.name] || "#d9d8cb"),
+      height: feature.properties.campus
+        ? Math.max(10.8, Math.min(36, feature.properties.height * 1.45))
+        : 0,
     },
   }));
   for (const person of state.data.people) {
@@ -193,18 +196,18 @@ function addArchitecture(state) {
       const dx = (end[0] - start[0]) * lonMeters;
       const dy = (end[1] - start[1]) * latMeters;
       return {start, end, dx, dy, length: Math.hypot(dx, dy)};
-    }).filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 2);
+    }).filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 4);
     const floors = Math.max(1, Math.min(8, Math.floor((height - 1.2) / 3.2)));
     for (const edge of edges) {
-      const count = Math.min(8, Math.floor(edge.length / 4));
+      const count = Math.max(2, Math.min(10, Math.floor(edge.length / 3.6)));
       const normalX = outward * -edge.dy / edge.length;
       const normalY = outward * edge.dx / edge.length;
       for (let windowIndex = 0; windowIndex < count; windowIndex++) {
         const along = (windowIndex + 0.5) / count;
-        const halfWidth = Math.min(0.34 / count, 1.5 / edge.length);
+        const halfWidth = Math.min(0.36 / count, 1.5 / edge.length);
         const corners = [
-          [along - halfWidth, 0.12], [along + halfWidth, 0.12],
-          [along + halfWidth, 0.32], [along - halfWidth, 0.32],
+          [along - halfWidth, 0.55], [along + halfWidth, 0.55],
+          [along + halfWidth, 1.05], [along - halfWidth, 1.05],
         ].map(([fraction, offset]) => [
           edge.start[0] + (edge.end[0] - edge.start[0]) * fraction + normalX * offset / lonMeters,
           edge.start[1] + (edge.end[1] - edge.start[1]) * fraction + normalY * offset / latMeters,
@@ -220,7 +223,7 @@ function addArchitecture(state) {
     }
   }
   map.addSource("campus-architecture", {type: "geojson", data: {type: "FeatureCollection", features}});
-  map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 15.5,
+  map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 15,
     paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 0.92}});
 }
