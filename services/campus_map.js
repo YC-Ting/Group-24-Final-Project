@@ -69,12 +69,14 @@ function addScenery(state) {
     filter: ["==", ["get", "class"], "path"], paint: {"line-color": "#e7dac3", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 3], "line-opacity": 0.88}});
 }
 
-function treePolygon(lon, lat, radius) {
+function treePolygon(lon, lat, radius, seed) {
   const points = [];
-  for (let side = 0; side <= 6; side++) {
-    const angle = side * Math.PI / 3;
-    points.push([lon + Math.cos(angle) * radius / (111320 * Math.cos(lat * Math.PI / 180)),
-      lat + Math.sin(angle) * radius / 111320]);
+  for (let side = 0; side <= 7; side++) {
+    const angle = side * Math.PI / 3.5 + seed * 0.41;
+    const irregularity = 0.82 + 0.24 * (1 + Math.sin(seed * 13 + side * 7));
+    const distance = radius * irregularity;
+    points.push([lon + Math.cos(angle) * distance / (111320 * Math.cos(lat * Math.PI / 180)),
+      lat + Math.sin(angle) * distance / 111320]);
   }
   return points;
 }
@@ -83,18 +85,22 @@ function addTrees(state) {
   const map = state.map;
   if (map.getSource("campus-trees")) return;
   const features = [];
-  state.mapData.trees.forEach(([lon, lat], index) => {
-    const scale = 0.85 + (index % 5) * 0.08;
+  state.mapData.trees.forEach(([sourceLon, sourceLat], index) => {
+    const offsetX = Math.sin(index * 18.71) * 3.5;
+    const offsetY = Math.cos(index * 12.43) * 3.5;
+    const lon = sourceLon + offsetX / (111320 * Math.cos(sourceLat * Math.PI / 180));
+    const lat = sourceLat + offsetY / 111320;
+    const scale = 1.25 + (index % 7) * 0.12;
     const deciduous = index % 5 !== 0;
     const canopy = ["#d7b95f", "#c9a459", "#e2c779", "#9fae73", "#b8bd79"][index % 5];
     for (const [tier, radius, base, height, color] of [
-      ["trunk", 0.55 * scale, 0, 3.2 * scale, "#806b53"],
-      ["lower", (deciduous ? 2.7 : 1.9) * scale, 2.2 * scale, 5.5 * scale,
+      ["trunk", 0.6 * scale, 0, 3.2 * scale, "#806b53"],
+      ["lower", (deciduous ? 2.9 : 2.1) * scale, 2.2 * scale, 5.5 * scale,
         deciduous ? canopy : "#4f7058"],
-      ["upper", (deciduous ? 1.9 : 1.2) * scale, 5.1 * scale, 7.5 * scale,
+      ["upper", (deciduous ? 2.1 : 1.4) * scale, 5.1 * scale, 7.5 * scale,
         deciduous ? canopy : "#385c49"],
     ]) {
-      features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [treePolygon(lon, lat, radius)]},
+      features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [treePolygon(lon, lat, radius, index)]},
         properties: {tier, base, height, color}});
     }
   });
