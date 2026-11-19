@@ -90,7 +90,7 @@ def map_payload(buildings: list[dict], places: list[dict], scenery: dict | None 
                 "occupants": "無人",
                 "campus": is_campus,
                 "bbox": building["bbox"],
-                "height": max(4, building["h"] * 0.7) if is_campus else 0,
+                "height": max(6, building["h"]) if is_campus else 0,
                 "color": color,
                 "roof_color": "#647c80" if kind == "library" else "#d9d8cb",
             },
