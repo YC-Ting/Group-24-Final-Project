@@ -5,13 +5,22 @@ const STYLES = {
 const LANDMARKS = [
   {name: "成功湖", lon: 120.995526, lat: 24.79355, kind: "lake",
     description: "清華代表性的湖畔景觀，設有環湖步道與進步碼頭。",
-    source: "https://www.lib.nthu.edu.tw/events/2023/scenery/"},
+    source: "https://www.lib.nthu.edu.tw/events/2023/scenery/",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Cheng_Kung_Lake_%E6%88%90%E5%8A%9F%E6%B9%96_2026-11-18.jpg/330px-Cheng_Kung_Lake_%E6%88%90%E5%8A%9F%E6%B9%96_2026-11-18.jpg",
+    photoPage: "https://commons.wikimedia.org/wiki/File:Cheng_Kung_Lake_%E6%88%90%E5%8A%9F%E6%B9%96_2026-11-18.jpg",
+    author: "T Gordon Cheng"},
   {name: "大禮堂", kind: "building", description: "清華歷史建築，校方保存外觀並規劃為君山音樂廳。",
     source: "https://www.lib.nthu.edu.tw/events/2022/architecture/concerthall.html"},
   {name: "總圖書館", kind: "building", description: "位於學習資源中心旺宏館的校本部圖書館。",
-    source: "https://www.lib.nthu.edu.tw/"},
+    source: "https://www.lib.nthu.edu.tw/",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/NTHU_Main_Library_20240406_03.jpg/330px-NTHU_Main_Library_20240406_03.jpg",
+    photoPage: "https://commons.wikimedia.org/wiki/File:NTHU_Main_Library_20240406_03.jpg",
+    author: "Yu tptw"},
   {name: "台達館", kind: "building", description: "校本部重要教學研究建築。",
-    source: "https://www.nthu.edu.tw/campusmap"},
+    source: "https://www.nthu.edu.tw/campusmap",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/%E5%9C%8B%E7%AB%8B%E6%B8%85%E8%8F%AF%E5%A4%A7%E5%AD%B8%E5%8F%B0%E9%81%94%E9%A4%A8.jpg/330px-%E5%9C%8B%E7%AB%8B%E6%B8%85%E8%8F%AF%E5%A4%A7%E5%AD%B8%E5%8F%B0%E9%81%94%E9%A4%A8.jpg",
+    photoPage: "https://commons.wikimedia.org/wiki/File:%E5%9C%8B%E7%AB%8B%E6%B8%85%E8%8F%AF%E5%A4%A7%E5%AD%B8%E5%8F%B0%E9%81%94%E9%A4%A8.jpg",
+    author: "吱吱瓜"},
   {name: "名人堂", kind: "building", description: "清華校友與校園歷史展示空間。",
     source: "https://alumni.site.nthu.edu.tw/p/412-1346-11829.php?Lang=zh-tw"},
 ];
@@ -187,7 +196,22 @@ function addLandmarks(state) {
       source.target = "_blank";
       source.rel = "noopener noreferrer";
       source.textContent = "清華官方圖片與介紹 ↗";
-      content.append(title, description, source);
+      content.append(title);
+      if (landmark.photo) {
+        const photo = document.createElement("img");
+        photo.src = landmark.photo;
+        photo.alt = `${landmark.name}照片`;
+        photo.loading = "lazy";
+        photo.className = "landmark-photo";
+        const credit = document.createElement("a");
+        credit.href = landmark.photoPage;
+        credit.target = "_blank";
+        credit.rel = "noopener noreferrer";
+        credit.className = "landmark-credit";
+        credit.textContent = `照片：${landmark.author} · CC BY-SA 4.0`;
+        content.append(photo, credit);
+      }
+      content.append(description, source);
       new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
     });
     return new state.lib.Marker({element, anchor: "bottom", pitchAlignment: "viewport"})
