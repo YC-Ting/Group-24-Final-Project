@@ -208,8 +208,14 @@ function addLandmarks(state) {
         credit.target = "_blank";
         credit.rel = "noopener noreferrer";
         credit.className = "landmark-credit";
-        credit.textContent = `照片：${landmark.author} · CC BY-SA 4.0`;
-        content.append(photo, credit);
+        credit.textContent = `照片：${landmark.author}`;
+        const license = document.createElement("a");
+        license.href = "https://creativecommons.org/licenses/by-sa/4.0/";
+        license.target = "_blank";
+        license.rel = "noopener noreferrer";
+        license.className = "landmark-credit";
+        license.textContent = "CC BY-SA 4.0";
+        content.append(photo, credit, document.createTextNode(" · "), license);
       }
       content.append(description, source);
       new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
