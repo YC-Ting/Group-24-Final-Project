@@ -21,3 +21,9 @@
 .landmark-marker { display: flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #f9f4e9; border-radius: 999px; background: #315f51; color: #fffdf5; font: 700 11px/1.2 system-ui, "Microsoft JhengHei", sans-serif; white-space: nowrap; box-shadow: 0 3px 12px #233c3266; cursor: pointer; }
 .landmark-marker:focus-visible { outline: 3px solid #e6c874; outline-offset: 2px; }
 .landmark-marker.lake { background: #5d8588; }
+.campus-map .maplibregl-popup { max-width: min(260px, calc(100vw - 36px)) !important; }
+.campus-map .maplibregl-popup-content { padding: 12px; }
+.campus-map .maplibregl-popup-content p { margin: 8px 0; }
+.campus-map .maplibregl-popup-content a { color: #176b58; }
+.landmark-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 7px; margin-top: 8px; }
+.landmark-credit { display: inline-block; margin-top: 5px; font-size: 10px; }
