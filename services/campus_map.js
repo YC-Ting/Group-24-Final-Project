@@ -92,7 +92,8 @@ function addTrees(state) {
       ["lower", (deciduous ? 2.7 : 1.9) * scale, 2.2 * scale, 5.5 * scale,
         deciduous ? canopy : "#4f7058"],
       ["upper", (deciduous ? 1.9 : 1.2) * scale, 5.1 * scale, 7.5 * scale,
-        deciduous ? canopy : "#385c49"],    ]) {
+        deciduous ? canopy : "#385c49"],
+    ]) {
       features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [treePolygon(lon, lat, radius)]},
         properties: {tier, base, height, color}});
     }
