@@ -665,8 +665,38 @@ function attachLocateButton(state, parentElement) {
   });
 }
 
+function watchMapSize(state, host) {
+  const ownerWindow = host.ownerDocument.defaultView;
+  if (!ownerWindow) return;
+  const resize = () => {
+    drawCampusPreview(state);
+    state.map?.resize();
+  };
+  ownerWindow.requestAnimationFrame(resize);
+  try {
+    const observer = new ownerWindow.ResizeObserver(resize);
+    observer.observe(host);
+    return () => observer.disconnect();
+  } catch (error) {
+    // An observer rejected by an embedded browser must not stop map rendering.
+    console.warn("Campus map resize observer unavailable", error);
+    ownerWindow.addEventListener("resize", resize);
+    return () => ownerWindow.removeEventListener("resize", resize);
+  }
+}
+
 export default function({data, parentElement, setTriggerValue}) {
+  const host = parentElement.querySelector(".campus-map-root");
+  const container = host?.querySelector(".campus-map");
+  const preview = host?.querySelector(".campus-preview");
+  const status = preview?.querySelector(".campus-preview-status");
+  if (!container || !preview || !status) return;
+
   let state = parentElement.__campusMapState;
+  if (state && state.host !== host) {
+    state.dispose();
+    state = null;
+  }
   if (state) {
     const previousCenter = state.data.center;
     state.data = data;
@@ -688,12 +718,9 @@ export default function({data, parentElement, setTriggerValue}) {
       }
       state.map.resize();
     }
-    return;
+    return state.dispose;
   }
-  const container = parentElement.querySelector(".campus-map");
-  const preview = parentElement.querySelector(".campus-preview");
-  const status = preview.querySelector(".campus-preview-status");
-  state = {data, setTriggerValue, map: null, lib: null, preview, mapData: CAMPUS_MAP_DATA,
+  state = {data, setTriggerValue, map: null, lib: null, host, preview, mapData: CAMPUS_MAP_DATA,
     compact: window.matchMedia("(max-width: 719px)").matches,
     previewCenter: [data.center.lon, data.center.lat], previewZoom: 1,
     labelMarkers: [], peopleMarkers: [], styleChoice: data.style, onlineStyleFailed: false};
@@ -702,11 +729,7 @@ export default function({data, parentElement, setTriggerValue}) {
   attachPreviewPan(state);
   updateBuildingOccupancy(state);
   drawCampusPreview(state);
-  state.resizeObserver = new ResizeObserver(() => {
-    drawCampusPreview(state);
-    if (state.map) state.map.resize();
-  });
-  state.resizeObserver.observe(container);
+  const stopWatching = watchMapSize(state, host);
   const showPreview = (message) => {
     status.textContent = message;
     preview.hidden = false;
@@ -715,7 +738,7 @@ export default function({data, parentElement, setTriggerValue}) {
   };
   const startupTimer = setTimeout(() => showPreview("3D 地圖載入較久 · 平面地圖"), 9000);
   loadMapLibre().then(lib => {
-    if (!parentElement.isConnected) return;
+    if (!host.isConnected || parentElement.__campusMapState !== state) return;
     state.lib = lib;
     lib.setWorkerUrl(new URL("maplibre-gl-worker.mjs", LOCAL_ASSETS).href);
     if (state.compact) lib.setWorkerCount(1);
@@ -770,8 +793,17 @@ export default function({data, parentElement, setTriggerValue}) {
       }
     });
   }).catch((error) => {
+    if (parentElement.__campusMapState !== state) return;
     console.error("Campus map initialization failed", error);
     clearTimeout(startupTimer);
     showPreview("3D 地圖無法啟動 · 平面地圖");
   });
+  state.dispose = () => {
+    clearTimeout(startupTimer);
+    stopWatching?.();
+    state.map?.remove();
+    state.map = null;
+    if (parentElement.__campusMapState === state) delete parentElement.__campusMapState;
+  };
+  return state.dispose;
 }
