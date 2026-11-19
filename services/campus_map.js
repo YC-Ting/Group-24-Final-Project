@@ -13,7 +13,7 @@ const LANDMARKS = [
     source: "https://www.lib.nthu.edu.tw/events/2022/architecture/concerthall.html"},
   {name: "總圖書館", kind: "building", description: "位於學習資源中心旺宏館的校本部圖書館。",
     source: "https://www.lib.nthu.edu.tw/",
-    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/NTHU_Main_Library_20240406_03.jpg/330px-NTHU_Main_Library_20240406_03.jpg",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/NTHU_Main_Library_20240406_03.jpg/960px-NTHU_Main_Library_20240406_03.jpg",
     photoPage: "https://commons.wikimedia.org/wiki/File:NTHU_Main_Library_20240406_03.jpg",
     author: "Yu tptw"},
   {name: "台達館", kind: "building", description: "校本部重要教學研究建築。",
