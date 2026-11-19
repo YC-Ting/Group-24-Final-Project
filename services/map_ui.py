@@ -14,11 +14,20 @@ def inject_map_css() -> None:
             --campus-map: #eff3ed;
             --campus-tile: #eef4ee;
         }
-        .stApp { background: #e4e9df; min-height: 100dvh; overflow: hidden; }
+        html, body, #root, .stApp,
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] {
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            background: #e4e9df !important;
+        }
+        html, body { margin: 0; }
+        .stApp { overflow: hidden; }
         [data-testid="stMainBlockContainer"] {
             max-width: none !important;
             padding: 0 !important;
             margin: 0 !important;
+            min-height: 100dvh !important;
         }
         header[data-testid="stHeader"],
         [data-testid="stToolbar"],
@@ -30,6 +39,7 @@ def inject_map_css() -> None:
             inset: 0;
             z-index: 0;
             width: 100vw;
+            height: 100vh;
             height: 100dvh;
             overflow: hidden;
         }
