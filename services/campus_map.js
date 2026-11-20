@@ -6,6 +6,9 @@ const LANDMARKS = [
   {name: "十八尖山", lon: 120.9846069, lat: 24.7925323, kind: "park",
     description: "清大校本部西側的森林公園，地圖保留公園內的山坡起伏。",
     source: "https://www.taiwan.net.tw/m1.aspx?id=10867&sno=0001109"},
+  {name: "田徑場", lon: 120.99007, lat: 24.79419, kind: "sport",
+    description: "新體育館、桌球館及游泳池前方的操場，跑道內側是足球場。",
+    source: "https://my.nthu.edu.tw/~physical/placeView.html"},
   {name: "成功湖", lon: 120.995526, lat: 24.79355, kind: "lake",
     description: "清華代表性的湖畔景觀，設有環湖步道與進步碼頭。",
     source: "https://www.nthu.edu.tw/hotNews/content/1143",
@@ -28,11 +31,12 @@ const LANDMARKS = [
   {name: "名人堂", kind: "building", description: "清華校友與校園歷史展示空間。",
     source: "https://alumni.site.nthu.edu.tw/p/412-1346-11829.php?Lang=zh-tw"},
 ];
-const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#a7b99e"}}]};
+const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#e5e2d7"}}]};
 const GROUND_COLORS = {
   campus: "#ded9c2", open: "#d3cdb3", wood: "#879c79", grass: "#bfcba1", water: "#83aaa0",
 };
-const CAMPUS_TERRAIN_EXAGGERATION = 1.6;
+const SPORTS_COLORS = {infield: "#a9b879", pitch: "#83a36c", track: "#b67261", lanes: "#f6e6ca"};
+const CAMPUS_TERRAIN_EXAGGERATION = 1.2;
 
 function styleFor(choice) {
   return STYLES[choice] || LOCAL_STYLE;
@@ -124,7 +128,7 @@ function updateBuildingOccupancy(state) {
   if (signature === state.occupancySignature && state.buildingData) return;
   const features = state.mapData.buildings.features.flatMap(feature => {
     const props = feature.properties;
-    if (props.name === CONSTRUCTION_NAME) return [];
+    if (props.name === CONSTRUCTION_NAME || (props.campus && props.name === "校園建築")) return [];
     const [wall, roof, modelHeight] = MATERIALS[props.name] || [props.color, "#d9d6c9"];
     const height = props.campus ? modelHeight ?? Math.max(10.8, Math.min(36, props.height * 1.45)) : 0;
     const properties = {...props, color: wall, roof_color: roof, height};
@@ -199,13 +203,45 @@ function addScenery(state) {
     filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#e6e4d9", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1, 18, 8]}});
   map.addLayer({id: "campus-walkways", type: "line", source: "campus-roads",
     filter: ["==", ["get", "class"], "path"], paint: {"line-color": "#e7dac3", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 3], "line-opacity": 0.88}});
+  map.addSource("campus-sports-ground", {type: "geojson", data: CAMPUS_SPORTS_GROUND});
+  for (const kind of ["infield", "pitch", "track"]) {
+    map.addLayer({id: `campus-sports-${kind}`, type: "fill", source: "campus-sports-ground",
+      filter: ["==", ["get", "kind"], kind],
+      paint: {"fill-color": SPORTS_COLORS[kind],
+        "fill-outline-color": kind === "pitch" ? "#e2ebcf" : SPORTS_COLORS[kind]}});
+  }
+  map.addLayer({id: "campus-sports-lanes", type: "line", source: "campus-sports-ground", minzoom: 15.5,
+    filter: ["==", ["get", "kind"], "lanes"],
+    paint: {"line-color": SPORTS_COLORS.lanes, "line-opacity": 0.82,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15.5, 0.55, 18, 1.25]}});
+}
+
+function addSurroundings(state) {
+  const {map, surroundings} = state;
+  if (!surroundings || !map?.getLayer("campus-floor") || map.getSource("campus-surroundings") ||
+      (STYLES[state.styleChoice] && !state.onlineStyleFailed)) return;
+  map.addSource("campus-surroundings", {type: "geojson", data: surroundings});
+  map.addLayer({id: "surrounding-parks", type: "fill", source: "campus-surroundings",
+    filter: ["in", ["get", "kind"], ["literal", ["water", "green"]]],
+    paint: {"fill-color": ["match", ["get", "kind"], "water", "#abc6c2", "#c6d3b3"]}}, "campus-floor");
+  map.addLayer({id: "surrounding-road-casing", type: "line", source: "campus-surroundings",
+    filter: ["in", ["get", "kind"], ["literal", ["main", "local"]]],
+    layout: {"line-join": "round", "line-cap": "round"},
+    paint: {"line-color": "#c8c1b2", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.3, 17, 5]}}, "campus-floor");
+  map.addLayer({id: "surrounding-streets", type: "line", source: "campus-surroundings",
+    filter: ["in", ["get", "kind"], ["literal", ["main", "local", "path", "stream"]]],
+    layout: {"line-join": "round", "line-cap": "round"},
+    paint: {"line-color": ["match", ["get", "kind"], "main", "#f8edd3", "stream", "#a0bdb9", "#fbfaf4"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17,
+        ["match", ["get", "kind"], "main", 4.1, "local", 3.2, 1.5]]}}, "campus-floor");
 }
 
 function treePolygon(lon, lat, radius, seed) {
   const points = [];
-  for (let side = 0; side < 7; side++) {
-    const angle = side * Math.PI / 3.5 + seed * 0.41;
-    const irregularity = 0.82 + 0.24 * (1 + Math.sin(seed * 13 + side * 7));
+  for (let side = 0; side < 8; side++) {
+    const angle = side * Math.PI / 4 + seed * 0.41;
+    // Opposite pairs keep all three tiers centered over the trunk on terrain.
+    const irregularity = 0.88 + 0.17 * (1 + Math.sin(seed * 13 + (side % 4) * 7));
     const distance = radius * irregularity;
     points.push([lon + Math.cos(angle) * distance / (111320 * Math.cos(lat * Math.PI / 180)),
       lat + Math.sin(angle) * distance / 111320]);
@@ -227,7 +263,7 @@ function addTrees(state) {
     const deciduous = index % 5 !== 0;
     const canopy = ["#d7b95f", "#c9a459", "#e2c779", "#9fae73", "#b8bd79"][index % 5];
     for (const [tier, radius, base, height, color] of [
-      ["trunk", 0.6 * scale, 0, 3.2 * scale, "#806b53"],
+      ["trunk", 0.76 * scale, 0, 3.45 * scale, "#806b53"],
       ["lower", (deciduous ? 3.85 : 2.8) * scale, 2.2 * scale, 5.5 * scale,
         deciduous ? canopy : "#4f7058"],
       ["upper", (deciduous ? 2.95 : 1.9) * scale, 5.1 * scale, 7.5 * scale,
@@ -289,10 +325,32 @@ function extrusionAnchor(ring) {
   return sum.map(value => value / points.length);
 }
 
+function foundationSegments(edges, outward, lonMeters, wallAnchor) {
+  const foundations = [];
+  for (const edge of edges) {
+    const count = Math.ceil(edge.length / 7);
+    const nx = outward * -edge.dy / edge.length / lonMeters;
+    const ny = outward * edge.dx / edge.length / 111320;
+    const point = (t, inset) => [
+      edge.start[0] + (edge.end[0] - edge.start[0]) * t + nx * inset,
+      edge.start[1] + (edge.end[1] - edge.start[1]) * t + ny * inset,
+    ];
+    for (let i = 0; i < count; i++) {
+      const a = i / count, b = (i + 1) / count;
+      const ring = [point(a, -0.7), point(b, -0.7), point(b, 0.05), point(a, 0.05)];
+      ring.push(ring[0]);
+      foundations.push({wallAnchor, anchor: extrusionAnchor(ring),
+        geometry: {type: "Polygon", coordinates: [ring]}});
+    }
+  }
+  return foundations;
+}
+
 function addArchitecture(state) {
   const map = state.map;
   if (map.getSource("campus-architecture")) return;
   const columns = [];
+  const foundations = [];
   // OSM way 257800405 follows the concrete bridge to the island pavilion.
   const [a, b] = [[120.9948653,24.7934226],[120.9950781,24.793557]];
   const dx = (b[0] - a[0]) * 101060;
@@ -326,10 +384,11 @@ function addArchitecture(state) {
       const dx = (end[0] - start[0]) * lonMeters;
       const dy = (end[1] - start[1]) * latMeters;
       return {start, end, dx, dy, length: Math.hypot(dx, dy)};
-    }).filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 4);
+    }).filter(edge => edge.length > 0);
+    foundations.push(...foundationSegments(edges, outward, lonMeters, wallAnchor));
     const floors = Math.max(1, Math.min(9, Math.floor((height - 1.2) / 3.2)));
     const visibleFloors = Math.min(floors, maxFloors);
-    for (const edge of edges) {
+    for (const edge of edges.filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 4)) {
       const count = Math.max(2, Math.min(maxWindowsPerFloor, Math.floor(edge.length / 3.6)));
       const normalX = outward * -edge.dy / edge.length;
       const normalY = outward * edge.dx / edge.length;
@@ -355,30 +414,44 @@ function addArchitecture(state) {
       }
     }
   }
-  state.architecture = {bridge, columns};
+  state.architecture = {bridge, columns, foundations};
   map.addSource("campus-architecture", {type: "geojson", data: {type: "FeatureCollection", features: [bridge]}});
+  map.addLayer({id: "campus-foundations", type: "fill-extrusion", source: "campus-architecture",
+    filter: ["==", ["get", "foundation"], true],
+    paint: {"fill-extrusion-color": "#8d8b7f", "fill-extrusion-base": 0,
+      "fill-extrusion-height": ["get", "top"]}}, "campus-buildings-3d");
   map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 15,
+    filter: ["!", ["has", "foundation"]],
     paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 0.92}});
 }
 
-function alignWindowsToWalls(state) {
+function alignArchitecture(state) {
   const source = state.map.getSource("campus-architecture");
   const architecture = state.architecture;
-  if (!source || !architecture || state.map.getZoom() < 15) return;
+  if (!source || !architecture) return;
 
   // Each small window polygon gets its own terrain offset in MapLibre.
   // Compensate for the difference so its floors line up with the parent wall.
   const elevation = (point) => state.map.queryTerrainElevation(point) ?? 0;
   const wallElevations = new Map();
-  const offsets = architecture.columns.map(({wallAnchor, windowAnchor}) => {
+  const offsetAt = (wallAnchor, point) => {
     if (!wallElevations.has(wallAnchor)) wallElevations.set(wallAnchor, elevation(wallAnchor));
-    return Math.round((wallElevations.get(wallAnchor) - elevation(windowAnchor)) * 10) / 10;
-  });
-  if (architecture.offsets && offsets.every((offset, index) => offset === architecture.offsets[index])) return;
+    return Math.round((wallElevations.get(wallAnchor) - elevation(point)) * 10) / 10;
+  };
+  const offsets = architecture.columns.map(({wallAnchor, windowAnchor}) => offsetAt(wallAnchor, windowAnchor));
+  // MapLibre's walls extend 10 m below their anchor. Extend their footings on steeper sides.
+  const footings = architecture.foundations.map(({wallAnchor, anchor}) => Math.max(0, offsetAt(wallAnchor, anchor) - 7));
+  if (architecture.offsets && offsets.every((offset, index) => offset === architecture.offsets[index]) &&
+      footings.every((height, index) => height === architecture.footings[index])) return;
   architecture.offsets = offsets;
+  architecture.footings = footings;
 
   const features = [architecture.bridge];
+  architecture.foundations.forEach(({geometry}, index) => {
+    if (footings[index] > 0) features.push({type: "Feature", geometry,
+      properties: {foundation: true, top: footings[index]}});
+  });
   architecture.columns.forEach(({geometry, rows, color}, index) => {
     const offset = offsets[index];
     for (const row of rows) {
@@ -418,8 +491,73 @@ function addCampusTerrain(map) {
 function transportItems(state) {
   return [
     ...(state.data.bikes || []).map(bike => ({...bike, id: bike.station_no, type: "bike"})),
-    ...(state.data.buses || []).map(bus => ({...bus, type: "bus"})),
+    ...state.movingBuses,
+    ...(state.data.bus_stops || []).map(stop => ({...stop, type: "stop"})),
   ];
+}
+
+function compileBusLeg(leg) {
+  let distance = 0;
+  const segments = [];
+  for (let i = 1; i < leg.points.length; i++) {
+    const [a, b] = [leg.points[i - 1], leg.points[i]];
+    const east = (b[0] - a[0]) * 101060;
+    const north = (b[1] - a[1]) * 111320;
+    const length = Math.hypot(east, north);
+    if (!length) continue;
+    segments.push({a, b, length, start: distance, heading: Math.atan2(east, north) * 180 / Math.PI});
+    distance += length;
+  }
+  return {...leg, segments, distance};
+}
+
+const BUS_ROUTES = Object.fromEntries(
+  Object.entries(CAMPUS_BUS_ROUTES).map(([line, legs]) => [line, legs.map(compileBusLeg)]),
+);
+
+function positionScheduledBus(trip, nowMs) {
+  const elapsed = (nowMs - trip.departure_ms) / 1000;
+  if (elapsed < 0) return null;
+  const routePosition = elapsed + trip.start_seconds;
+  const leg = BUS_ROUTES[trip.line]?.find(item => item.start <= routePosition && routePosition < item.end);
+  if (!leg?.distance) return null;
+  const along = (routePosition - leg.start) / (leg.end - leg.start) * leg.distance;
+  const segment = leg.segments.find(item => along < item.start + item.length) || leg.segments.at(-1);
+  const t = Math.min(1, (along - segment.start) / segment.length);
+  return {...trip, type: "bus", heading: segment.heading, next_stop: leg.next_stop,
+    lng: segment.a[0] + (segment.b[0] - segment.a[0]) * t,
+    lat: segment.a[1] + (segment.b[1] - segment.a[1]) * t};
+}
+
+function refreshBusAnimation(state) {
+  const time = performance.now();
+  const serverMs = state.data.server_time_ms;
+  // Use a monotonic clock between server updates so delayed refreshes do not move buses backward.
+  if (!state.busClock || (serverMs && Math.abs(serverMs - (state.busClock.server + time - state.busClock.client)) > 5000)) {
+    state.busClock = {server: serverMs || Date.now(), client: time};
+  }
+  if (!state.data.bus_trips?.length) {
+    clearInterval(state.busTimer);
+    state.busTimer = null;
+    state.movingBuses = [];
+    return;
+  }
+  if (state.busTimer) return;
+  const tick = () => {
+    const now = performance.now();
+    const scheduleTime = state.busClock.server + now - state.busClock.client;
+    const buses = state.data.bus_trips.map(trip => positionScheduledBus(trip, scheduleTime)).filter(Boolean);
+    if (!buses.length && !state.movingBuses.length) return;
+    state.movingBuses = buses;
+    if (state.preview.hidden) {
+      if (state.map?.getSource("campus-moving-buses")) updateTransport(state);
+    } else if (now - (state.lastBusPreview || 0) >= 200) {
+      state.lastBusPreview = now;
+      drawCampusPreview(state);
+    }
+  };
+  tick();
+  state.busTimer = setInterval(tick, 80);
 }
 
 function transportBox(item, [x, y, width, length, base, top, color]) {
@@ -440,6 +578,10 @@ function transportModels(items) {
       [-4, -2, 8, 4, 0, 0.2, "#b5b7a5"],
       [-4, -0.8, 1, 1.6, 0.2, 1.55, "#f4bb45"],
       ...[-2.5, -1.1, 0.3, 1.7, 3.1].map(x => [x, -1.1, 0.35, 2.2, 0.2, 1.1, "#c7892d"]),
+    ] : item.type === "stop" ? [
+      [-0.28, -0.28, 0.56, 0.56, 0, 3.3, "#4a565e"],
+      [-0.6, -0.32, 1.2, 0.64, 2.35, 3.35, "#477b91"],
+      [-0.4, -0.38, 0.8, 0.76, 2.6, 2.94, "#eaf4f0"],
     ] : [
       [-1.35, -4.4, 2.7, 8.8, 0.2, 1.7, item.line === "紅線" ? "#c6524b" : "#278065"],
       [-1.30, -4.15, 2.6, 8.3, 1.7, 2.7, "#3e5055"],
@@ -450,23 +592,47 @@ function transportModels(items) {
   return {type: "FeatureCollection", features};
 }
 
-function addTransportModels(state) {
-  const {map} = state;
-  if (map.getSource("campus-transport")) return;
-  map.addSource("campus-transport", {type: "geojson", data: transportModels(transportItems(state))});
-  map.addLayer({id: "campus-transport", type: "fill-extrusion", source: "campus-transport",
+function addCampusSignal(map) {
+  if (map.getSource("campus-signal")) return;
+  // Put the pole at the curb beside the four-way road junction.
+  const signal = {id: "campus-signal", lng: 120.992753, lat: 24.793408, heading: 37};
+  const parts = [
+    [-0.19, -0.19, 0.38, 0.38, 0, 4.05, "#526166"],
+    [-0.4, -0.31, 0.8, 0.62, 2.95, 4.64, "#343c3d"],
+    [-0.26, -0.43, 0.52, 0.86, 4.05, 4.45, "#d45446"],
+    [-0.26, -0.43, 0.52, 0.86, 3.59, 3.97, "#efb543"],
+    [-0.26, -0.43, 0.52, 0.86, 3.12, 3.5, "#58a876"],
+  ];
+  map.addSource("campus-signal", {type: "geojson", data: {
+    type: "FeatureCollection", features: parts.map(part => transportBox(signal, part.map((value, i) => i < 6 ? value * 1.45 : value))),
+  }});
+  map.addLayer({id: "campus-signal", type: "fill-extrusion", source: "campus-signal", minzoom: 16,
     paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "top"]}});
-  if (!state.transportClickAttached) {
-    map.on("click", "campus-transport", event => {
-      const item = event.features?.[0]?.properties.itemId;
-      if (item) openTransportPopup(state, item);
-    });
-    state.transportClickAttached = true;
+}
+
+function addTransportModels(state) {
+  const {map} = state;
+  const items = transportItems(state);
+  for (const [id, moving] of [["campus-transport", false], ["campus-moving-buses", true]]) {
+    if (map.getSource(id)) continue;
+    const models = transportModels(items.filter(item => (item.type === "bus") === moving));
+    map.addSource(id, {type: "geojson", data: models});
+    map.addLayer({id, type: "fill-extrusion", source: id,
+      paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-height": ["get", "top"]}});
+    if (!state.transportClickAttached) {
+      map.on("click", id, event => {
+        const item = event.features?.[0]?.properties.itemId;
+        if (item) openTransportPopup(state, item);
+      });
+    }
   }
+  state.transportClickAttached = true;
 }
 
 function transportTitle(item) {
+  if (item.type === "stop") return `校巴站牌 · ${item.name}${item.line ? `（${item.line}）` : ""}`;
   return item.type === "bike" ? `YouBike · ${item.name}` : `校巴${item.line} · 估計位置`;
 }
 
@@ -480,7 +646,9 @@ function transportDetails(item) {
       ? ["暫無即時站況"]
       : [`${item.can_rent} 輛可借 · ${item.can_return} 格可還`,
         `${item.updated_at} · ${item.source}`]
-    : [`${item.departure} 自${item.origin}發車 · 下一站 ${item.next_stop}`, "依班表與道路距離推算，非 GPS 即時位置"];
+    : item.type === "stop"
+      ? ["校園公車停靠站。發車資訊可到通勤頁查看。"]
+      : [`${item.departure} 自${item.origin}發車 · 下一站 ${item.next_stop}`, "依班表與道路距離推算，非 GPS 即時位置"];
   for (const text of details) {
     const row = document.createElement("div");
     row.textContent = text;
@@ -493,7 +661,7 @@ function transportButton(item, onClick) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `transport-marker ${item.type}${item.line === "紅線" ? " is-red" : ""}`;
-  button.textContent = item.type === "bike" ? "🚲" : "🚌";
+  button.textContent = item.type === "bike" ? "🚲" : item.type === "stop" ? "站" : "🚌";
   button.setAttribute("aria-label", transportTitle(item));
   button.addEventListener("click", event => {
     event.stopPropagation();
@@ -509,6 +677,11 @@ function openTransportPopup(state, id) {
   state.transportPopup = new state.lib.Popup({offset: 25})
     .setLngLat([item.lng, item.lat]).setDOMContent(transportDetails(item)).addTo(state.map);
   state.transportSelection = id;
+  state.transportDetailsSignature = transportDetailsSignature(item);
+}
+
+function transportDetailsSignature(item) {
+  return JSON.stringify([item.id, item.next_stop, item.can_rent, item.can_return, item.updated_at]);
 }
 
 function updateTransport(state) {
@@ -516,7 +689,13 @@ function updateTransport(state) {
   const signature = JSON.stringify(items);
   if (state.transportSignature === signature) return;
   state.transportSignature = signature;
-  state.map.getSource("campus-transport")?.setData(transportModels(items));
+  const stationary = items.filter(item => item.type !== "bus");
+  const staticSignature = JSON.stringify(stationary);
+  if (state.staticTransportSignature !== staticSignature) {
+    state.staticTransportSignature = staticSignature;
+    state.map.getSource("campus-transport")?.setData(transportModels(stationary));
+  }
+  state.map.getSource("campus-moving-buses")?.setData(transportModels(state.movingBuses));
   const existing = state.transportMarkers;
   const ids = new Set(items.map(item => item.id));
   for (const [id, marker] of existing) {
@@ -531,13 +710,20 @@ function updateTransport(state) {
       existing.set(item.id, new state.lib.Marker({element: button, anchor: "bottom", offset: [0, -4]})
         .setLngLat([item.lng, item.lat]).addTo(state.map));
     } else {
-      existing.get(item.id).setLngLat([item.lng, item.lat]);
+      const marker = existing.get(item.id);
+      const current = marker.getLngLat();
+      if (current.lng !== item.lng || current.lat !== item.lat) marker.setLngLat([item.lng, item.lat]);
     }
   }
   if (state.transportPopup?.isOpen()) {
     const selected = items.find(item => item.id === state.transportSelection);
     if (selected) {
-      state.transportPopup.setLngLat([selected.lng, selected.lat]).setDOMContent(transportDetails(selected));
+      state.transportPopup.setLngLat([selected.lng, selected.lat]);
+      const detailsSignature = transportDetailsSignature(selected);
+      if (state.transportDetailsSignature !== detailsSignature) {
+        state.transportDetailsSignature = detailsSignature;
+        state.transportPopup.setDOMContent(transportDetails(selected));
+      }
     } else {
       state.transportPopup.remove();
     }
@@ -738,6 +924,22 @@ function drawCampusPreview(state) {
     context.fillStyle = color;
     context.fill("evenodd");
   };
+  for (const feature of state.surroundings?.features || []) {
+    if (feature.geometry.type === "MultiPolygon") {
+      for (const polygon of feature.geometry.coordinates) {
+        fill(polygon, feature.properties.kind === "water" ? "#abc6c2" : "#c6d3b3");
+      }
+    }
+  }
+  for (const feature of state.surroundings?.features || []) {
+    if (feature.geometry.type !== "MultiLineString") continue;
+    const main = feature.properties.kind === "main";
+    context.beginPath();
+    for (const line of feature.geometry.coordinates) trace(line);
+    context.strokeStyle = feature.properties.kind === "stream" ? "#a0bdb9" : main ? "#f8edd3" : "#fbfaf4";
+    context.lineWidth = main ? 2 : 0.85;
+    context.stroke();
+  }
   for (const ring of map.boundary) fill([ring], GROUND_COLORS.campus);
   for (const feature of [...map.ground.features, SUCCESS_LAKE]) {
     fill(feature.geometry.coordinates, GROUND_COLORS[feature.properties.kind] || GROUND_COLORS.open);
@@ -748,6 +950,17 @@ function drawCampusPreview(state) {
     context.lineWidth = road.properties.class === "street" ? 2 : 1;
     context.strokeStyle = "#f1e8d5";
     context.stroke();
+  }
+  for (const {geometry, properties: {kind}} of CAMPUS_SPORTS_GROUND.features) {
+    if (geometry.type === "Polygon") {
+      fill(geometry.coordinates, SPORTS_COLORS[kind]);
+    } else {
+      context.beginPath();
+      for (const lane of geometry.coordinates) trace(lane);
+      context.strokeStyle = SPORTS_COLORS[kind];
+      context.lineWidth = 0.65;
+      context.stroke();
+    }
   }
   for (const building of state.buildingData.features) {
     fill(building.geometry.coordinates, building.properties.color);
@@ -824,9 +1037,17 @@ function drawCampusPreview(state) {
   }
 }
 
-const CAMPUS_BOUNDS = [[120.974, 24.779], [121.005, 24.805]];
+const MAP_BOUNDS = [[120.967, 24.774], [121.017, 24.813]];
+const CAMPUS_CENTER = [120.994, 24.793];
 const LOCAL_ASSETS = new URL("app/static/", window.location.href);
 let libraryPromise;
+let surroundingsPromise;
+
+function loadSurroundings() {
+  surroundingsPromise ??= fetch(new URL("campus_surroundings.json", LOCAL_ASSETS))
+    .then(response => response.ok ? response.json() : null).catch(() => null);
+  return surroundingsPromise;
+}
 function loadMapLibre() {
   if (!libraryPromise) {
     libraryPromise = import(new URL("maplibre-gl-6.19.0.mjs", LOCAL_ASSETS).href);
@@ -850,6 +1071,16 @@ function syncLocationDot(state) {
   state.locationMarker.setLngLat(state.localPosition);
 }
 
+function resetToCampus(state) {
+  state.localPosition = null;
+  state.locationMarker?.remove();
+  state.locationMarker = null;
+  state.previewCenter = CAMPUS_CENTER;
+  state.previewZoom = 1;
+  drawCampusPreview(state);
+  state.map?.easeTo({center: CAMPUS_CENTER, zoom: 16.5, duration: 400});
+}
+
 function attachPreviewPan(state) {
   const canvas = state.preview.querySelector("canvas");
   let drag;
@@ -860,8 +1091,9 @@ function attachPreviewPan(state) {
   });
   canvas.addEventListener("pointermove", event => {
     if (drag?.id !== event.pointerId) return;
+    state.manualMapView = true;
     const scale = previewScale(state, canvas.clientWidth, canvas.clientHeight);
-    const [[west, south], [east, north]] = CAMPUS_BOUNDS;
+    const [[west, south], [east, north]] = MAP_BOUNDS;
     const lon = drag.center[0] - (event.clientX - drag.x) / (scale * 0.908);
     const lat = drag.center[1] + (event.clientY - drag.y) / scale;
     state.previewCenter = [Math.max(west, Math.min(east, lon)), Math.max(south, Math.min(north, lat))];
@@ -881,18 +1113,29 @@ function attachLocateButton(state, parentElement) {
     if (temporary) messageTimer = setTimeout(() => { status.hidden = true; }, 5000);
   };
   button.addEventListener("click", () => {
+    state.manualMapView = true;
+    if (state.data.online === false) {
+      resetToCampus(state);
+      return;
+    }
     if (!navigator.geolocation || !window.isSecureContext) {
       showMessage("請用 HTTPS 開啟網站以使用定位");
+      resetToCampus(state);
       return;
     }
     button.disabled = true;
     showMessage("正在取得位置…", false);
     navigator.geolocation.getCurrentPosition(({coords}) => {
       button.disabled = false;
+      if (state.data.online === false) {
+        status.hidden = true;
+        resetToCampus(state);
+        return;
+      }
       const {longitude: lon, latitude: lat} = coords;
-      const [[west, south], [east, north]] = CAMPUS_BOUNDS;
+      const [[west, south], [east, north]] = MAP_BOUNDS;
       if (lon < west || lon > east || lat < south || lat > north) {
-        showMessage("你目前在校園地圖範圍外");
+        showMessage("你目前在地圖範圍外");
         return;
       }
       status.hidden = true;
@@ -906,6 +1149,7 @@ function attachLocateButton(state, parentElement) {
       }
     }, error => {
       button.disabled = false;
+      if (error.code === 1) resetToCampus(state);
       showMessage(error.code === 1 ? "請允許瀏覽器使用位置" : "目前無法取得位置，請再試一次");
     }, {maximumAge: 15000, timeout: 10000});
   });
@@ -914,10 +1158,8 @@ function attachLocateButton(state, parentElement) {
 function watchMapSize(state, host) {
   const ownerWindow = host.ownerDocument.defaultView;
   if (!ownerWindow) return;
-  const resize = () => {
-    drawCampusPreview(state);
-    state.map?.resize();
-  };
+  // MapLibre watches its own canvas size. This observer is only for the flat preview.
+  const resize = () => drawCampusPreview(state);
   ownerWindow.requestAnimationFrame(resize);
   try {
     const observer = new ownerWindow.ResizeObserver(resize);
@@ -944,11 +1186,18 @@ export default function({data, parentElement, setTriggerValue}) {
     state = null;
   }
   if (state) {
-    const previousCenter = state.data.center;
+    const previousMode = state.data.center_mode;
+    const wasOnline = state.data.online;
     state.data = data;
     state.setTriggerValue = setTriggerValue;
-    const centerChanged = previousCenter.lat !== data.center.lat || previousCenter.lon !== data.center.lon;
-    if (centerChanged) state.previewCenter = [data.center.lon, data.center.lat];
+    refreshBusAnimation(state);
+    const modeChanged = previousMode !== data.center_mode;
+    if ((modeChanged && data.center_mode === "campus") || (wasOnline !== false && data.online === false)) {
+      resetToCampus(state);
+    } else if (modeChanged && data.center_mode === "device" && !state.manualMapView) {
+      state.previewCenter = [data.center.lon, data.center.lat];
+      state.map?.easeTo({center: state.previewCenter, duration: 400});
+    }
     updateBuildingOccupancy(state);
     drawCampusPreview(state);
     if (state.map) {
@@ -960,22 +1209,25 @@ export default function({data, parentElement, setTriggerValue}) {
       updateLabels(state);
       updatePeople(state);
       updateTransport(state);
-      if (centerChanged) {
-        state.map.easeTo({center: [data.center.lon, data.center.lat], duration: 450});
-      }
-      state.map.resize();
     }
     return state.dispose;
   }
   state = {data, setTriggerValue, map: null, lib: null, host, preview, mapData: CAMPUS_MAP_DATA,
     compact: window.matchMedia("(max-width: 719px)").matches,
     previewCenter: [data.center.lon, data.center.lat], previewZoom: 1,
-    labelMarkers: [], peopleMarkers: [], transportMarkers: new Map(), styleChoice: data.style, onlineStyleFailed: false};
+    labelMarkers: [], peopleMarkers: [], transportMarkers: new Map(), movingBuses: [], styleChoice: data.style, onlineStyleFailed: false};
   parentElement.__campusMapState = state;
   attachLocateButton(state, parentElement);
   attachPreviewPan(state);
   updateBuildingOccupancy(state);
+  refreshBusAnimation(state);
   drawCampusPreview(state);
+  loadSurroundings().then(surroundings => {
+    if (!surroundings || parentElement.__campusMapState !== state) return;
+    state.surroundings = surroundings;
+    addSurroundings(state);
+    drawCampusPreview(state);
+  });
   const stopWatching = watchMapSize(state, host);
   const showPreview = (message) => {
     status.textContent = message;
@@ -997,20 +1249,27 @@ export default function({data, parentElement, setTriggerValue}) {
       pitch: state.compact ? 37 : 48,
       pixelRatio: state.compact ? Math.min(window.devicePixelRatio || 1, 1.5) : undefined,
       bearing: -18,
-      minZoom: 14.5,
+      minZoom: 13.5,
       maxZoom: 19,
-      maxBounds: CAMPUS_BOUNDS,
+      maxBounds: MAP_BOUNDS,
       attributionControl: {compact: true},
     });
     state.map = map;
-    map.addControl(new lib.NavigationControl({showCompass: true}), "top-right");
+    map.on("dragstart", () => { state.manualMapView = true; });
+    map.on("zoomstart", event => { if (event.originalEvent) state.manualMapView = true; });
+    map.addControl(new lib.NavigationControl({showCompass: true, showZoom: !state.compact}), "top-right");
     map.on("style.load", () => {
+      for (const layer of map.getStyle().layers) {
+        if (layer.type === "fill-extrusion" && !layer.id.startsWith("campus-")) map.removeLayer(layer.id);
+      }
       addScenery(state);
+      addSurroundings(state);
       addBuildings(state);
       addArchitecture(state);
       addTrees(state);
       addConstructionSite(state);
       addTransportModels(state);
+      addCampusSignal(map);
       addCampusTerrain(map);
       if (!state.popupAttached) {
         attachBuildingPopup(state);
@@ -1034,7 +1293,7 @@ export default function({data, parentElement, setTriggerValue}) {
       container.classList.remove("is-loading");
     });
     map.on("webglcontextlost", () => showPreview("3D 地圖暫停 · 平面地圖"));
-    map.on("idle", () => alignWindowsToWalls(state));
+    map.on("idle", () => alignArchitecture(state));
     map.on("moveend", () => layoutLabels(state));
     map.on("zoomend", () => layoutLabels(state));
     map.on("error", (event) => {
@@ -1050,6 +1309,7 @@ export default function({data, parentElement, setTriggerValue}) {
     showPreview("3D 地圖無法啟動 · 平面地圖");
   });
   state.dispose = () => {
+    clearInterval(state.busTimer);
     clearTimeout(startupTimer);
     stopWatching?.();
     state.map?.remove();

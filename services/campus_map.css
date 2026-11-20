@@ -1,5 +1,5 @@
 .campus-map-root, .campus-map { width: 100%; height: 100%; min-height: 0; }
-.campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #a7b99e; isolation: isolate; }
+.campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #e5e2d7; isolation: isolate; }
 .campus-map .maplibregl-control-container { font-family: system-ui, "Microsoft JhengHei", sans-serif; }
 .building-label { color: #f9f5e9; background: none; border: 0; padding: 0; font: 800 11px/1.35 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; white-space: nowrap; -webkit-text-stroke: 1.7px #526353; paint-order: stroke fill; text-shadow: 0 1px 2px #3d4f42b8; pointer-events: none; }
 .building-label.is-key { font-size: 12px; -webkit-text-stroke-width: 2px; }
@@ -25,6 +25,7 @@ button.person-marker { cursor: pointer; }
   .building-label { font-size: 10px; }
   .building-label.is-key { font-size: 11px; }
   .campus-map .maplibregl-ctrl-top-right { top: calc(84px + env(safe-area-inset-top)); }
+  .campus-map .maplibregl-ctrl-zoom-in, .campus-map .maplibregl-ctrl-zoom-out { display: none; }
   .campus-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
   .campus-map .maplibregl-ctrl-bottom-right { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
@@ -32,6 +33,7 @@ button.person-marker { cursor: pointer; }
 .landmark-marker { display: flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #f9f4e9; border-radius: 999px; background: #315f51; color: #fffdf5; font: 700 11px/1.2 system-ui, "Microsoft JhengHei", sans-serif; white-space: nowrap; box-shadow: 0 3px 12px #233c3266; cursor: pointer; }
 .landmark-marker:focus-visible { outline: 3px solid #e6c874; outline-offset: 2px; }
 .landmark-marker.lake { background: #5d8588; }
+.landmark-marker.sport { background: #825044; }
 .campus-map .maplibregl-popup { max-width: min(260px, calc(100vw - 36px)) !important; }
 .campus-map .maplibregl-popup-content { padding: 12px; }
 .campus-map .maplibregl-popup-content p { margin: 8px 0; }
@@ -47,7 +49,10 @@ button.person-marker { cursor: pointer; }
   box-shadow: 0 3px 12px #32253d60;
 }
 .construction-sign img { width: 27px; height: 27px; object-fit: contain; border-radius: 50%; }
-.construction-sign strong { font-size: 13px; }
+.construction-sign strong { font-size: 11px; }
+@media (max-width: 719px) {
+  .construction-sign strong { font-size: 10px; }
+}
 .campus-preview .construction-sign { position: absolute; transform: translate(-50%, -100%); }
 
 .campus-map.is-loading { visibility: hidden; }
@@ -64,6 +69,10 @@ button.person-marker { cursor: pointer; }
 }
 .transport-marker.bus { background: #b5e0c3; }
 .transport-marker.bus.is-red { background: #ffc1b7; }
+.transport-marker.stop {
+  min-width: 25px; height: 25px; background: #e8f3f7; color: #194d63;
+  font: 800 10px/1 system-ui, sans-serif;
+}
 .transport-marker:focus-visible { outline: 3px solid #176b58; outline-offset: 2px; }
 .campus-preview .transport-marker { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; }
 .transport-preview-card {

@@ -8,7 +8,7 @@ from supabase import create_client
 from services import campus_profiles
 from services.profile_ui import edit_profile, render_friends, show_avatar
 from services.campus_map_component import render_campus_map
-from services.campus_bus import campus_bus_paths, estimate_campus_buses, load_campus_bus, now_tw
+from services.campus_bus import campus_bus_paths, campus_bus_stop_markers, load_campus_bus, now_tw, scheduled_campus_trips
 from services.ubike import campus_bike_stations
 from services.map_ui import inject_map_css
 from services.ui import login_prompt, page_header
@@ -80,77 +80,53 @@ def _save_custom_activity():
     st.session_state["custom_activity"] = st.session_state["_custom_activity_control"]
 
 
-def _save_match_radius():
-    st.session_state["match_radius_m"] = st.session_state["_match_radius_control"]
-
-
-def render_presence_controls():
+def render_map_settings():
     state = st.session_state
-    st.subheader("我的位置與狀態")
-    state.setdefault("_share_mode_control", state.get("share_mode", ONLINE))
-    st.radio(
-        "分享狀態", (ONLINE, INVISIBLE), key="_share_mode_control",
-        horizontal=True, on_change=_save_share_mode,
-    )
-    if state.get("share_mode") == ONLINE:
-        gps = state.get("last_gps")
-        if state.get("gps_error"):
-            st.warning(f"定位失敗：{state['gps_error']}")
-        elif gps:
-            accuracy = state.get("last_gps_accuracy")
-            detail = f" · 誤差約 {accuracy:.0f} 公尺" if accuracy is not None else ""
-            st.success(f"目前位置已分享{detail}")
-            st.caption(f"好友看到：{state.get('visible_activity', ONLINE)}")
+    with st.container(key="map_settings"):
+        st.markdown("#### 位置分享")
+        state["_share_mode_control"] = state.get("share_mode", ONLINE)
+        st.radio("分享狀態", (ONLINE, INVISIBLE), key="_share_mode_control",
+                 horizontal=True, on_change=_save_share_mode)
+        if state.get("share_mode", ONLINE) == ONLINE:
+            if state.get("gps_error"):
+                st.caption("目前無法取得位置，地圖以清大為中心。")
+            elif state.get("last_gps"):
+                st.caption(f"位置每 15 秒更新 · 好友看到：{state.get('visible_activity', ONLINE)}")
+            else:
+                st.caption("等待定位權限，地圖先顯示清大。")
+            state.setdefault("_activity_choice_control", state.get("activity_choice", "自動判斷"))
+            st.selectbox(
+                "好友看到的狀態", ("自動判斷", "只顯示在線", "自訂文字"),
+                key="_activity_choice_control", on_change=_save_activity_choice,
+            )
+            if state.get("activity_choice") == "自訂文字":
+                state.setdefault("_custom_activity_control", state.get("custom_activity", ""))
+                st.text_input(
+                    "自訂狀態", key="_custom_activity_control", max_chars=30,
+                    on_change=_save_custom_activity,
+                )
         else:
-            st.info("正在取得位置，請允許瀏覽器使用 GPS。")
-        st.caption("保持網頁開啟時約每 15 秒更新；切到本站其他頁面仍會繼續。手機鎖屏後可能暫停。")
+            st.caption("已暫停位置分享，地圖以清大為中心。")
 
-        state.setdefault("_activity_choice_control", state.get("activity_choice", "自動判斷"))
-        st.selectbox(
-            "在線狀態文字", ("自動判斷", "只顯示在線", "自訂文字"),
-            key="_activity_choice_control", on_change=_save_activity_choice,
-        )
-        if state.get("activity_choice") == "自訂文字":
-            state.setdefault("_custom_activity_control", state.get("custom_activity", ""))
-            st.text_input(
-                "自訂狀態", key="_custom_activity_control", max_chars=30,
-                on_change=_save_custom_activity,
-            )
-        elif state.get("activity_choice") == "自動判斷":
-            state.setdefault("_match_radius_control", state.get("match_radius_m", 80))
-            st.slider(
-                "位置比對容許距離（公尺）", 30, 150, step=10,
-                key="_match_radius_control", on_change=_save_match_radius,
-            )
-            st.caption("只在課程時間與教室位置都吻合時顯示課名；圖書館與宿舍也依位置判斷。")
-    else:
-        st.info("隱身中：已停止定位，並移除好友地圖上的位置。")
-
-    with st.expander("地圖顯示設定"):
-        c1, c2 = st.columns(2)
-        lat = c1.number_input("地圖中心緯度", value=24.793, format="%.5f")
-        lon = c2.number_input("地圖中心經度", value=120.994, format="%.5f")
-        st.caption("地圖中心座標只影響瀏覽畫面，不會作為分享位置。")
-        label_density = st.selectbox("建築名稱", ("精簡", "完整", "關閉"))
-        style_options = ["校園柔和", "街道細節", "夜間"]
-        style_choice = st.selectbox("地圖樣式", style_options)
-        st.caption("校園柔和使用內建地圖，弱網路也能顯示；街道細節與夜間需要載入線上底圖。")
-        st.caption("校巴圖示按班表與道路距離推算。班表未標示路線或不在適用日期時，地圖不顯示車輛。")
-    return lat, lon, style_choice, label_density
+        st.divider()
+        st.markdown("#### 地圖顯示")
+        style = st.selectbox("底圖樣式", ("校園柔和", "街道細節", "夜間"))
+        density = st.selectbox("建築名稱", ("精簡", "完整", "關閉"))
+        return style, density
 
 
 with st.container(key="map_topbar"):
     heading, locate = st.columns([4, 1], vertical_alignment="center")
     with heading:
         st.markdown(
-            '<div class="campus-heading"><div class="campus-eyebrow">NTHU CAMPUS</div>'
+            '<div class="campus-heading"><div class="campus-eyebrow">NTHU FRIENDS</div>'
             '<div class="campus-title">好友地圖</div>'
             f'<div class="campus-subtitle">{"● 在線 · 15 秒更新" if st.session_state.get("share_mode", ONLINE) == ONLINE else "○ 隱身中"}</div></div>',
             unsafe_allow_html=True,
         )
     with locate:
         with st.popover("設定", icon=":material/settings:", help="位置、活動與地圖設定", width="stretch"):
-            lat, lon, style_choice, label_density = render_presence_controls()
+            style_choice, label_density = render_map_settings()
 
 # ---------- 好友狀態 ----------
 def fetch_people():
@@ -203,15 +179,29 @@ def render_live_map():
         unsafe_allow_html=True,
     )
 
-    if st.session_state.get("share_mode") != ONLINE:
+    online = st.session_state.get("share_mode", ONLINE) == ONLINE
+    if not online:
         people = [person for person in people if not person["is_me"]]
+    timetable = map_bus_timetable()
+    sample_time = now_tw()
+    gps = st.session_state.get("last_gps") if online and not st.session_state.get("gps_error") else None
+    if gps and 24.774 <= gps[0] <= 24.813 and 120.967 <= gps[1] <= 121.017:
+        center = {"lat": gps[0], "lon": gps[1]}
+        center_mode = "device"
+    else:
+        center = {"lat": 24.793, "lon": 120.994}
+        center_mode = "campus"
     map_data = {
         "people": people,
-        "center": {"lat": lat, "lon": lon},
+        "center": center,
+        "center_mode": center_mode,
+        "online": online,
         "style": style_choice,
         "density": label_density,
         "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
-        "buses": estimate_campus_buses(now_tw(), map_bus_timetable(), campus_bus_paths()),
+        "bus_trips": scheduled_campus_trips(sample_time, timetable, campus_bus_paths(), horizon_seconds=120),
+        "server_time_ms": int(sample_time.timestamp() * 1000),
+        "bus_stops": campus_bus_stop_markers(timetable),
     }
     with st.container(key="map_canvas"):
         map_event = render_campus_map(map_data)
@@ -252,7 +242,8 @@ def close_map_menu():
 
 
 if st.session_state["map_menu_open"]:
-    st.markdown('<div class="campus-map-scrim"></div>', unsafe_allow_html=True)
+    with st.container(key="map_menu_backdrop"):
+        st.button("關閉功能選單", key="dismiss_map_menu", on_click=close_map_menu)
     with st.container(key="map_menu"):
         view = st.session_state["map_menu_view"]
         if view in {"friends", "profile"}:
@@ -304,8 +295,6 @@ if st.session_state["map_menu_open"]:
                 st.button("返回地圖", width="stretch", on_click=close_map_menu)
 else:
     with st.container(key="bottom_nav"):
-        nav = st.columns([1, 1.25])
-        nav[0].button("◎  地圖", disabled=True, width="stretch")
-        if nav[1].button("▦  功能選單", width="stretch"):
+        if st.button("NTHU Friends 功能選單", width="stretch", key="open_friends_menu"):
             st.session_state["map_menu_open"] = True
             st.rerun()

@@ -11,8 +11,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TIMETABLE = ROOT / "data/campus_bus.json"
 SCENERY = ROOT / "data/campus_scenery.json"
 OUTPUT = ROOT / "data/campus_bus_paths.json"
-# 校方公告：紅線下山方向改停竹師教育學院大樓前。
-RED_SOUTH_STOP = (120.9904981, 24.7857687)
 
 
 def metres(a, b):
@@ -51,9 +49,8 @@ def build_paths(timetable, roads):
     paths = {}
     for line, route in timetable["routes"].items():
         stops = [entry["stop"] for entry in route["sequence"]]
-        points = [(timetable["stops"][stop]["lng"], timetable["stops"][stop]["lat"]) for stop in stops]
-        if line == "紅線":
-            points[stops.index("南門停車場")] = RED_SOUTH_STOP
+        positions = {**timetable["stops"], **timetable.get("route_stop_positions", {}).get(line, {})}
+        points = [(positions[stop]["lng"], positions[stop]["lat"]) for stop in stops]
         nodes = [min(graph, key=lambda point: metres(stop, point)) for stop in points]
         paths[line] = [shortest_path(graph, a, b) for a, b in zip(nodes, nodes[1:])]
     return paths

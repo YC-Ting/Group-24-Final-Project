@@ -8,10 +8,14 @@ They cover the NTHU main campus and nearby map edges. Source template:
 Generate them with `python scripts/refresh_campus_terrain.py`. The script keeps
 the bundled campus boundary and the
 [Shibajianshan park boundary](https://www.openstreetmap.org/way/220025982),
-then blends toward level ground from within the edges. Outside those areas,
-the ground is flat. The heights are relative to a 60 m reference so that
+then blends toward level ground across a narrow margin extending roughly
+70 m outside the edges. The rest of the surroundings remain flat.
+The heights are relative to a 60 m reference so that
 land beyond the tiles also meets the surrounding plane.
 
+The running track and its infield use a level surface to remove height
+variation from the coarse DEM. The surrounding terrain blends into the track.
+
 The RGB channels encode the relative heights as
-`red * 256 + green + blue / 256 - 32768`. The map draws slopes at a 1.6×
+`red * 256 + green + blue / 256 - 32768`. The map draws slopes at a 1.2×
 vertical scale with hillshade.

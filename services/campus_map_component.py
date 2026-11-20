@@ -1,10 +1,12 @@
 """MapLibre renderer for the fixed NTHU campus area."""
 
 import base64
+import json
 from pathlib import Path
 
 import streamlit as st
 
+from services.campus_bus import campus_bus_paths, campus_bus_route_plan, load_campus_bus
 from services.campus_places import point_in_polygon
 from services.campus_scenery import load_scenery
 from services.map_labels import DISPLAY_NAMES, PRIORITY
@@ -15,6 +17,11 @@ _STATIC = _ASSETS.parent / "static"
 _MAP_DATA = (_STATIC / "campus_map_data.json").read_text(encoding="utf-8")
 _MAP_JS = (
     "const CAMPUS_MAP_DATA = " + _MAP_DATA + ";\n"
+    + "const CAMPUS_BUS_ROUTES = "
+    + json.dumps(campus_bus_route_plan(load_campus_bus(), campus_bus_paths()), ensure_ascii=False,
+                 separators=(",", ":")) + ";\n"
+    + "const CAMPUS_SPORTS_GROUND = "
+    + (_ASSETS.parent / "data" / "campus_sports_ground.geojson").read_text(encoding="utf-8") + ";\n"
     + "const NTHU_EMBLEM_URL = \"data:image/jpeg;base64,"
     + base64.b64encode((_STATIC / "nthu-emblem.jpg").read_bytes()).decode("ascii") + "\";\n"
     + (_ASSETS / "campus_map.js").read_text(encoding="utf-8")

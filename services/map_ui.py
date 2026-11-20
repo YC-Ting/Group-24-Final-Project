@@ -117,13 +117,42 @@ def inject_map_css() -> None:
             font-size: 13px;
         }
         .st-key-map_topbar button[data-testid="stPopoverButton"] > svg { flex-shrink: 0; width: 13px; }
+        [data-testid="stPopoverBody"]:has(.st-key-map_settings) {
+            width: min(340px, calc(100vw - 24px)) !important;
+            max-height: min(64dvh, 480px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border-radius: 18px;
+        }
+        .st-key-map_settings { gap: 10px !important; }
+        .st-key-map_settings h4 { margin: 0; padding: 0; color: var(--campus-ink); font-size: 15px; }
+        .st-key-map_settings [data-testid="stMarkdown"]:has(h4) { min-height: 23px; }
+        .st-key-map_settings hr { margin: 3px 0; }
+        .st-key-map_settings [data-baseweb="select"] { min-height: 42px; }
+        .st-key-map_settings [role="radiogroup"] { gap: 16px; }
 
-        .campus-map-scrim {
+        .st-key-map_menu_backdrop {
             position: fixed;
             inset: 0;
             z-index: 105;
+        }
+        .st-key-map_menu_backdrop button,
+        .st-key-map_menu_backdrop button:is(:hover, :active, :focus) {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
             background: rgba(13, 38, 40, .32);
-            pointer-events: none;
+        }
+        .st-key-map_menu_backdrop button > div {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
         }
         .campus-map-legend {
             position: fixed;
@@ -191,40 +220,68 @@ def inject_map_css() -> None:
             bottom: calc(10px + env(safe-area-inset-bottom));
             left: 50%;
             transform: translateX(-50%);
-            width: min(330px, calc(100vw - 32px));
+            width: 62px;
             padding: 0;
             background: transparent;
         }
-        .st-key-bottom_nav [data-testid="stHorizontalBlock"],
         .st-key-menu_tiles [data-testid="stHorizontalBlock"] {
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             gap: 10px;
         }
-        .st-key-bottom_nav [data-testid="stColumn"],
         .st-key-menu_tiles [data-testid="stColumn"] {
             flex: 1 1 0 !important;
             width: 0 !important;
             min-width: 0 !important;
         }
         .st-key-bottom_nav button {
-            border: 1px solid rgba(215, 229, 218, .9);
-            border-radius: 999px;
-            background: rgba(255, 255, 255, .96);
-            min-height: 50px;
-            color: var(--campus-ink);
-            font-size: 13px;
-            font-weight: 750;
-            box-shadow: 0 7px 22px rgba(30, 55, 42, .14);
+            position: relative;
+            width: 62px !important;
+            height: 62px;
+            min-height: 62px;
+            padding: 0;
+            border: 2px solid #f0f8f1;
+            border-radius: 50%;
+            background: #176b58;
+            color: #f8f5e9;
+            box-shadow: 0 7px 22px #173f3359;
         }
-        .st-key-bottom_nav button:disabled {
-            color: var(--campus-green);
-            opacity: 1;
+        .st-key-bottom_nav button:hover { background: #115a49; color: #fff; border-color: #fff; }
+        .st-key-bottom_nav button:focus-visible { outline: 3px solid #dfb66a; outline-offset: 3px; }
+        .st-key-bottom_nav button > div {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
         }
-        .st-key-bottom_nav [data-testid="stColumn"]:last-child button {
-            border-color: #146b54;
-            background: #19735b;
-            color: white;
+        /* NTHU Friends: two friends and the NTHU initial. */
+        .st-key-bottom_nav button::before {
+            content: "";
+            position: absolute;
+            width: 34px;
+            height: 28px;
+            top: 9px;
+            left: 12px;
+            background:
+                radial-gradient(circle at 10px 7px, #fff6df 4px, transparent 4.6px),
+                radial-gradient(circle at 23px 9px, #d0e9d6 3.5px, transparent 4.1px),
+                radial-gradient(ellipse 8px 6px at 10px 20px, #fff6df 95%, transparent 100%),
+                radial-gradient(ellipse 7px 5px at 23px 21px, #d0e9d6 95%, transparent 100%);
+        }
+        .st-key-bottom_nav button::after {
+            content: "";
+            position: absolute;
+            bottom: 7px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background:
+                linear-gradient(#fff6df, #fff6df) left / 2px 100% no-repeat,
+                linear-gradient(#fff6df, #fff6df) right / 2px 100% no-repeat,
+                linear-gradient(56deg, transparent 42%, #fff6df 43% 57%, transparent 58%);
         }
 
         .st-key-map_menu {
@@ -271,7 +328,7 @@ def inject_map_css() -> None:
         }
 
         .st-key-friend_detail {
-            bottom: calc(76px + env(safe-area-inset-bottom));
+            bottom: calc(86px + env(safe-area-inset-bottom));
             width: min(398px, calc(100vw - 32px));
             padding: 16px;
             border-radius: 22px;
@@ -347,19 +404,19 @@ def inject_map_css() -> None:
                 overscroll-behavior: contain;
             }
             .st-key-menu_tiles button { height: 72px; padding: 10px; }
-            .st-key-bottom_nav { width: min(360px, calc(100vw - 24px)); }
         }
         @media (min-width: 720px) {
             .st-key-map_topbar { top: 24px; left: 24px; }
             .campus-map-legend { top: 116px; left: 24px; }
             .campus-building-status { top: 156px; left: 24px; }
             .campus-map-attribution { bottom: 12px; right: 14px; }
-            .st-key-bottom_nav, .st-key-map_menu {
-                bottom: 24px;
-                left: 24px;
-                transform: none;
+            .st-key-map_menu {
+                top: 50%;
+                bottom: auto;
+                transform: translate(-50%, -50%);
+                width: min(430px, calc(100vw - 48px));
+                border-radius: 24px;
             }
-            .st-key-map_menu { border-radius: 24px; }
             .st-key-friend_detail {
                 bottom: 92px;
                 left: 24px;
