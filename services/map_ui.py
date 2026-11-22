@@ -3,6 +3,7 @@
 import base64
 import html
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import streamlit as st
 
@@ -11,6 +12,43 @@ from services.i18n import tr
 
 _PREVIEW_PATH = Path(__file__).resolve().parent.parent / "static" / "campus-preview.webp"
 _PREVIEW_URL = "data:image/webp;base64," + base64.b64encode(_PREVIEW_PATH.read_bytes()).decode("ascii")
+
+
+def fullscreen_map_url() -> str | None:
+    address = urlsplit(st.context.url or "")
+    if address.scheme == "https" and (address.hostname or "").endswith(".streamlit.app"):
+        return f"https://{address.hostname}/~/+/"
+    return None
+
+
+def open_fullscreen_map() -> None:
+    if fullscreen_map_url() is None:
+        return
+    st.html(
+        """
+        <script>
+        (() => {
+          const destination = new URL('/~/+/', window.location.origin);
+          const attempt = 'nthu-friends-fullscreen-attempt';
+          try {
+            const topWindow = window.top;
+            let topPath = null;
+            try { topPath = topWindow.location.pathname; } catch { /* Cross-origin frame. */ }
+            if (topPath === destination.pathname) {
+              window.sessionStorage.removeItem(attempt);
+              return;
+            }
+            if (window.sessionStorage.getItem(attempt)) return;
+            window.sessionStorage.setItem(attempt, '1');
+            topWindow.location.replace(destination.href);
+          } catch {
+            // Cross-origin or sandboxed frames may require the link in map settings.
+          }
+        })();
+        </script>
+        """,
+        unsafe_allow_javascript=True,
+    )
 
 
 def inject_map_css() -> None:

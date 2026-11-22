@@ -33,22 +33,5 @@ if "language_onboarding" in st.session_state:
     st.stop()
 
 track_presence()
-if st.user.is_logged_in:
-    # Use Streamlit's compact display mode on Cloud when opened on a phone.
-    st.html(
-        """
-        <script>
-        (() => {
-          if (!window.location.hostname.endsWith(".streamlit.app") ||
-              !window.matchMedia("(max-width: 719px)").matches) return;
-          const url = new URL(window.location.href);
-          if (url.searchParams.get("embed") === "true") return;
-          url.searchParams.set("embed", "true");
-          window.location.replace(url.href);
-        })();
-        </script>
-        """,
-        unsafe_allow_javascript=True,
-    )
 bottom_navigation(pages, current_page)
 current_page.run()

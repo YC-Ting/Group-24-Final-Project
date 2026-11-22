@@ -10,7 +10,7 @@ from services.profile_ui import edit_profile, load_current_profile, profile_sche
 from services.campus_map_component import render_campus_map
 from services.campus_bus import campus_bus_paths, campus_bus_stop_markers, load_campus_bus, now_tw, scheduled_campus_trips
 from services.ubike import campus_bike_stations
-from services.map_ui import inject_map_css
+from services.map_ui import fullscreen_map_url, inject_map_css, open_fullscreen_map
 from services.ui import login_prompt, page_header
 from services.presence_runtime import INVISIBLE, ONLINE, UPDATE_SECONDS
 
@@ -38,6 +38,7 @@ if me is None:
 my_id = me["id"]
 profile_ready = profile_schema_ready(me)
 inject_map_css()
+open_fullscreen_map()
 
 # ---------- 我的位置與狀態 ----------
 def _save_share_mode():
@@ -86,6 +87,8 @@ def render_map_settings():
         style = st.selectbox(tr("底圖樣式"), ("校園柔和", "街道細節", "夜間"), format_func=label, key="map_style")
         density = st.selectbox(tr("建築名稱"), ("精簡", "完整", "關閉"), format_func=label, key="map_label_density")
         st.page_link("views/3_Commute.py", label=tr("通勤資訊"), icon=":material/directions_bus:")
+        if fullscreen_url := fullscreen_map_url():
+            st.link_button(tr("全螢幕開啟地圖"), fullscreen_url, icon=":material/fullscreen:")
         return style, density
 
 
