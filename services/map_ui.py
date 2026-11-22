@@ -1,6 +1,16 @@
 """Presentation helpers for the map-first Streamlit page."""
 
+import base64
+import html
+from pathlib import Path
+
 import streamlit as st
+
+from services.i18n import tr
+
+
+_PREVIEW_PATH = Path(__file__).resolve().parent.parent / "static" / "campus-preview.webp"
+_PREVIEW_URL = "data:image/webp;base64," + base64.b64encode(_PREVIEW_PATH.read_bytes()).decode("ascii")
 
 
 def inject_map_css() -> None:
@@ -15,19 +25,36 @@ def inject_map_css() -> None:
             background-color: #eef0d3 !important;
         }
         html, body { margin: 0; }
-        .stApp { overflow: hidden; }
-        .stApp::before {
-            content: "";
+        .stApp { position: fixed; inset: 0; overflow: hidden; }
+        .campus-map-fallback {
             position: fixed;
             inset: 0;
+            z-index: 1;
+            overflow: hidden;
             pointer-events: none;
-            background: #eef0d3 url("app/static/campus-preview.webp") center / cover no-repeat;
+            background: #eef0d3;
+        }
+        .campus-map-fallback img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .campus-map-fallback-label {
+            position: absolute;
+            right: 12px;
+            bottom: calc(90px + env(safe-area-inset-bottom));
+            padding: 6px 9px;
+            border-radius: 9px;
+            background: var(--campus-surface);
+            color: var(--campus-ink);
+            font-size: 12px;
         }
         [data-testid="stMainBlockContainer"] {
             max-width: none !important;
             padding: 0 !important;
             margin: 0 !important;
-            min-height: 100dvh !important;
+            min-height: 100% !important;
         }
         header[data-testid="stHeader"],
         [data-testid="stToolbar"],
@@ -37,15 +64,15 @@ def inject_map_css() -> None:
         .st-key-map_canvas {
             position: fixed;
             inset: 0;
-            z-index: 1;
+            z-index: 2;
             width: 100%;
             overflow: hidden;
         }
+        .st-key-map_canvas,
         .st-key-map_canvas > div,
         .st-key-map_canvas [data-testid="stCustomComponentV2"],
         .st-key-map_canvas [data-testid="stComponentV2"] {
-            height: 100vh !important;
-            height: 100dvh !important;
+            height: 100% !important;
             min-height: 0 !important;
         }
 
@@ -203,6 +230,10 @@ def inject_map_css() -> None:
             }
         }
         </style>
-        """,
+        """
+        '<div class="campus-map-fallback">'
+        f'<img src="{_PREVIEW_URL}" alt="{html.escape(tr("清華大學校園平面地圖"), quote=True)}">'
+        f'<span class="campus-map-fallback-label">{html.escape(tr("2D 校園地圖"))} · © OpenStreetMap</span>'
+        '</div>',
         unsafe_allow_html=True,
     )
