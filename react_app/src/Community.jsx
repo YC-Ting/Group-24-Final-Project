@@ -30,7 +30,7 @@ function Ledger({id, token, revision, act, t}) {
   return <div className="ledger">
     <h2>{data.activity.name}</h2>
     <InviteForm names={data.invitees} t={t} submit={ids => act('activity-invite', {id, ids})}/>
-    <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出')}</summary>
+    <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
       <form onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -68,7 +68,7 @@ export function Expenses({token, revision, act, t}) {
   const list = useData('activities', token, revision);
   const [id, setId] = useState('');
   const [joined, pending] = list.data || [[], []];
-  return <section className="card"><h1>{t('活動分帳')}</h1>
+  return <section className="card">
     {list.error && <p role="alert">{t(list.error)}</p>}
     <form className="inline" onSubmit={async event => {
       event.preventDefault();
@@ -88,11 +88,12 @@ export function Transport({token, t}) {
   const [tab, setTab] = useState('bikes');
   const [stop, setStop] = useState('');
   const titles = {bikes:'YouBike', campus:'校園公車', shuttle:'🏫 南大區間車', city:'🚉 對外公車'};
+  const label = key => t(key).replace(/^[🏫🚉🔄]\s*/u, '');
   const stops = Object.keys(tab !== 'bikes' ? data?.[tab] || {} : {});
   const activeStop = stops.includes(stop) ? stop : stops[0];
-  return <section className="card"><h1>{t('通勤資訊')}</h1>
-    <div className="tabs">{Object.entries(titles).map(([key,title]) => <button key={key} className={tab === key ? '' : 'secondary'} onClick={() => {setStop(''); setTab(key);}}>{t(title)}</button>)}</div>
-    <button className="secondary" onClick={() => setRevision(value => value + 1)}>{t('🔄 重新整理')}</button>
+  return <section className="card">
+    <div className="tabs">{Object.entries(titles).map(([key,title]) => <button key={key} className={tab === key ? '' : 'secondary'} onClick={() => {setStop(''); setTab(key);}}>{label(title)}</button>)}</div>
+    <button className="secondary" onClick={() => setRevision(value => value + 1)}>{label('🔄 重新整理')}</button>
     {error && <p role="alert">{t(error)}</p>}
     {data?.expired && (tab === 'campus' || tab === 'shuttle') && <p>{t('⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認')}</p>}
     {tab === 'bikes' ? <ul className="entries">{(data?.bikes || []).map(station => <li key={station.uid || station.name}><b>{t(station.name)}</b>

@@ -205,7 +205,8 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         events = calendar.events(week)
         courses = selected_courses(db, email)[2]
         days = [week + timedelta(days=n) for n in range(7)]
-        return {"days": {day.isoformat(): [asdict(block) for block in (*class_blocks(day, courses), *event_blocks(day, events))]
+        return {"days": {day.isoformat(): [asdict(block) for block in (
+                            *class_blocks(day, courses, merge_consecutive=True), *event_blocks(day, events))]
                          for day in days}, "events": events}
     if action == "groups":
         return calendar.groups()

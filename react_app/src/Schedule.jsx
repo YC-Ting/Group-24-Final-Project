@@ -3,6 +3,12 @@ import {query, useData} from './api';
 
 const days = ['一','二','三','四','五','六','日'];
 const periods = ['1','2','3','4','n','5','6','7','8','9','a','b','c','d'];
+// Same bell schedule as PERIOD_TIMES in services/schedule.py.
+const periodTimes = [
+  '08:00–08:50', '09:00–09:50', '10:10–11:00', '11:10–12:00', '12:10–13:00',
+  '13:20–14:10', '14:20–15:10', '15:30–16:20', '16:30–17:20', '17:30–18:20',
+  '18:30–19:20', '19:30–20:20', '20:30–21:20', '21:30–22:20',
+];
 const clock = value => [Math.floor(value / 60), value % 60].map(x => String(x).padStart(2, '0')).join(':');
 const minutes = value => value.split(':').map(Number).reduce((h, m) => h * 60 + m);
 const localDate = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
@@ -13,12 +19,33 @@ const monday = () => {
 };
 
 function WeekPicker({week, setWeek, t}) {
+  const currentWeek = monday();
   return <div className="week-picker">
     <button aria-label={t('上一週')} onClick={() => setWeek(addDays(week, -7))}>‹</button>
     <strong>{week} – {addDays(week, 6)}</strong>
-    <button className="secondary" onClick={() => setWeek(monday())}>{t('今天')}</button>
     <button aria-label={t('下一週')} onClick={() => setWeek(addDays(week, 7))}>›</button>
+    {week !== currentWeek && <button className="secondary week-today" onClick={() => setWeek(currentWeek)}>{t('回到今天')}</button>}
   </div>;
+}
+
+function mergeAgendaCourses(blocks) {
+  const startsByPreviousEnd = new Map(periodTimes.slice(1).map((range, index) =>
+    [minutes(range.split('–')[0]), minutes(periodTimes[index].split('–')[1])]));
+  const items = [...blocks].sort((a, b) => a.start - b.start);
+  const merged = [];
+  for (const block of items) {
+    const previousEnd = startsByPreviousEnd.get(block.start);
+    const matches = candidate => candidate.kind === 'course' && candidate.title === block.title &&
+      candidate.detail === block.detail;
+    const previous = block.kind === 'course' ? merged.filter(candidate =>
+      matches(candidate) && candidate.end === previousEnd) : [];
+    if (previous.length === 1 && items.filter(candidate => matches(candidate) && candidate.start === block.start).length === 1) {
+      previous[0].end = block.end;
+    } else {
+      merged.push({...block});
+    }
+  }
+  return merged;
 }
 
 function timeLanes(blocks) {
@@ -59,7 +86,7 @@ function WeekGrid({data, week, t, available = false}) {
       </div>)}</>}
       <div className="time-axis" style={{height: hours * 48}}>{Array.from({length: hours}, (_, i) => <span key={i}>{clock(start + i * 60)}</span>)}</div>
       {dates.map(date => <div className="time-day" key={date} style={{height: hours * 48}}>
-        {timeLanes((data?.[date] || []).filter(block => (available || block.start !== 0 || block.end !== 1440) && block.start < finish && block.end > start)
+        {timeLanes((available ? data?.[date] || [] : mergeAgendaCourses(data?.[date] || [])).filter(block => (available || block.start !== 0 || block.end !== 1440) && block.start < finish && block.end > start)
           .map(block => ({...block, start: Math.max(start, block.start), end: Math.min(finish, block.end)}))).map((block, i) => {
             const title = available ? t('大家都有空') : block.title;
             const time = clock(block.start) + '–' + clock(block.end);
@@ -94,38 +121,72 @@ export function Agenda({token, revision, act, t}) {
       <label>{t('重複截止日（選填）')}<input name="repeat_until" type="date"/></label><button>{t('儲存行程')}</button>
     </form></details>
     <WeekGrid data={data?.days} {...{week, t}}/>
-    <details><summary>{t('管理本週行程')}</summary>{(data?.events || []).map(event => <div className="row" key={event.id}>
+    <details><summary>{t('管理本週自訂行程')}</summary>
+      {!data ? <p role="status">{t(error || '載入中')}</p> : data.events.length === 0 ?
+        <p>{t('本週沒有可管理的自訂行程。')}</p> : data.events.map(event => <div className="row" key={event.id}>
       <span>{event.title} · {event.event_date}</span><button className="secondary" onClick={() => {
         if (confirm(t('刪除行程或整個循環'))) act('event-remove', {id: event.id});
       }}>{t('刪除行程或整個循環')}</button></div>)}</details>
   </section>;
 }
 
+function courseTimeRanges(slots) {
+  const selected = new Set(slots.map(slot => String(slot).toLowerCase()));
+  const runs = [];
+  for (const [index, period] of periods.entries()) {
+    if (!selected.has(period)) continue;
+    const previous = runs.at(-1);
+    if (previous?.end === index - 1) previous.end = index;
+    else runs.push({start: index, end: index});
+  }
+  return runs.map(({start, end}) =>
+    periodTimes[start].split('–')[0] + '–' + periodTimes[end].split('–')[1]);
+}
+
 function CourseRows({courses, action, t}) {
   return <ul className="entries">{courses.map(course => <li key={course.course_id}>
     <div><strong>{course.course_english_name && document.documentElement.lang !== 'zh-TW' ? course.course_english_name : course.course_name}</strong>
-      <small>{Object.entries(course.course_time || {}).map(([day, slots]) => t('星期' + day) + ' ' + slots.join(',')).join(' · ')} {course.course_classroom}</small></div>
+      <small>{[course.course_teacher_name, course.course_classroom].filter(Boolean).join(' · ')}</small>
+      {days.flatMap(day => courseTimeRanges(course.course_time?.[day] || []).map(range =>
+        <small key={day + range}>{t('星期' + day)} {range}</small>))}
+    </div>
     {action && action(course)}
   </li>)}</ul>;
 }
 
+function TimetableGrid({courses, showWeekend, t}) {
+  const visibleDays = showWeekend ? days : days.slice(0, 5);
+  return <div className="grid-scroll"><table className="timetable">
+    <colgroup><col className="timetable-period"/>{visibleDays.map(day => <col key={day}/>)}</colgroup>
+    <thead><tr><th scope="col">{t('節次')}</th>{visibleDays.map(day => <th scope="col" key={day}>{t('星期' + day)}</th>)}</tr></thead>
+    <tbody>{periods.map((period, index) => <tr key={period}>
+      <th scope="row">{period}<small>{periodTimes[index]}</small></th>
+      {visibleDays.map(day => <td key={day}>
+        {courses.filter(course => course.course_time?.[day]?.includes(period)).map(course =>
+          <div key={course.course_id}>{course.course_name}</div>)}
+      </td>)}
+    </tr>)}</tbody>
+  </table></div>;
+}
+
 export function Timetable({token, revision, act, courses, error, t}) {
+  const [view, setView] = useState('mine');
+  const [showWeekend, setShowWeekend] = useState(false);
   const [search, setSearch] = useState('');
   const saved = useData(token ? 'schedule' : '', token, revision);
   const results = useData(search.trim() && token ? query('courses', {q: search}) : '', token);
   const friends = useData(token ? 'friends' : '', token, revision);
   const [id, setId] = useState('');
-  const friend = useData(id && query('friend-schedule', {id}), token, revision);
-  const shown = token ? saved.data : courses;
-  const errorText = error || saved.error;
-  const hasSlots = shown?.some(course => Object.values(course.course_time || {}).some(slots => slots.length));
-  return <section className={token ? 'card' : ''}><h2>{t('每週課表')}</h2>
-    {errorText && <p role="alert">{t(errorText)}</p>}
-    {shown === null && <p>{t('這位好友尚未開放課表。')}</p>}
-    {hasSlots && <div className="grid-scroll"><table className="timetable"><thead><tr><th>{t('課表')}</th>{days.map(day => <th key={day}>{t('星期' + day)}</th>)}</tr></thead>
-      <tbody>{periods.map(period => <tr key={period}><th>{period}</th>{days.map(day => <td key={day}>{shown.filter(course => course.course_time?.[day]?.includes(period)).map(course => <div key={course.course_id}>{course.course_name}</div>)}</td>)}</tr>)}</tbody></table></div>}
-    <CourseRows courses={shown || []} t={t} action={token && (course => <button className="secondary" onClick={() => act('course-remove', {id: course.course_id})}>{t('移除')}</button>)}/>
-    {token && <>
+  const friend = useData(view === 'friend' && id && query('friend-schedule', {id}), token, revision);
+  const ownView = !!token && view === 'mine';
+  const shown = token ? (ownView ? saved.data : friend.data) : courses;
+  const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
+  return <section className={token ? 'card' : ''}>
+    {token && <div className="tabs" role="group" aria-label={t('課表')}>
+      <button className={ownView ? '' : 'secondary'} aria-pressed={ownView} onClick={() => setView('mine')}>{t('我的課表')}</button>
+      <button className={ownView ? 'secondary' : ''} aria-pressed={!ownView} onClick={() => setView('friend')}>{t('好友課表')}</button>
+    </div>}
+    {ownView && <>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
         <CourseRows courses={results.data || []} t={t} action={course => <button disabled={!!shown?.some(item => item.course_id === course.course_id)} onClick={() => act('course-add', {id: course.course_id})}>{t('加入課表')}</button>}/></details>
       <details><summary>{t('加入自訂課程')}</summary><form onSubmit={async event => {
@@ -143,9 +204,23 @@ export function Timetable({token, revision, act, courses, error, t}) {
         </details>)}</fieldset>
         <button>{t('加入自訂課程')}</button>
       </form></details>
-      <details><summary>{t('好友課表')}</summary>{(friends.data?.friends || []).map(person => <button key={person.id} className="secondary" onClick={() => setId(person.id)}>{person.name}</button>)}
-        {id && <Timetable courses={friend.data} error={friend.error} t={t}/>}</details>
     </>}
+    {token && !ownView && <label>{t('好友課表')}
+      <select value={id} onChange={event => setId(event.target.value)}>
+        <option value="">{t('選擇好友')}</option>
+        {(friends.data?.friends || []).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+      </select>
+    </label>}
+    <div className="row">
+      <h2>{t('每週課表')}</h2>
+      {Array.isArray(shown) && <label><input type="checkbox" checked={showWeekend}
+        onChange={event => setShowWeekend(event.target.checked)}/> {t('顯示週末')}</label>}
+    </div>
+    {errorText && <p role="alert">{t(errorText)}</p>}
+    {shown === null && <p>{t('這位好友尚未公開課表。')}</p>}
+    {Array.isArray(shown) && <TimetableGrid courses={shown} {...{showWeekend, t}}/>}
+    <CourseRows courses={shown || []} t={t} action={ownView && (course => <button className="secondary"
+      onClick={() => act('course-remove', {id: course.course_id})}>{t('移除')}</button>)}/>
   </section>;
 }
 
@@ -160,23 +235,36 @@ export function InviteForm({names, submit, t}) {
 
 export function CalendarGroups({token, revision, act, t}) {
   const [id, setId] = useState('');
+  const [creating, setCreating] = useState(false);
   const [week, setWeek] = useState(monday);
   const groups = useData('groups', token, revision);
   const free = useData(id && query('availability', {id, week}), token, revision);
   const [joined, pending] = groups.data || [[], []];
   return <section className="card"><h2>{t('揪團')}</h2>
     {(groups.error || free.error) && <p role="alert">{t(groups.error || free.error)}</p>}
-    <form className="inline" onSubmit={async event => {
+    <div className="tabs group-menu" role="group" aria-label={t('揪團')}>
+        {joined.map(group => <button className={!creating && id === group.id ? '' : 'secondary'}
+          aria-pressed={!creating && id === group.id} key={group.id} onClick={() => {
+            setId(group.id);
+            setCreating(false);
+          }}>{group.name}</button>)}
+      <button className="group-add" type="button" aria-expanded={creating} onClick={() => setCreating(open => !open)}>
+        {t('新增群組')}
+      </button>
+    </div>
+    {creating && <form className="inline" onSubmit={async event => {
       event.preventDefault();
       const result = await act('group-create', {name: new FormData(event.currentTarget).get('name')});
-      if (result) setId(result.id);
-    }}><input required maxLength={60} name="name" placeholder={t('群組名稱')}/><button>{t('建立群組')}</button></form>
+      if (result) {
+        setId(result.id);
+        setCreating(false);
+      }
+    }}><input required maxLength={60} name="name" aria-label={t('群組名稱')} placeholder={t('群組名稱')}/><button>{t('建立群組')}</button></form>}
     {pending.map(group => <div className="row" key={group.id}><b>{group.name}</b>
       <button onClick={() => act('group-respond', {id: group.id, accept: true})}>{t('接受')}</button>
       <button className="secondary" onClick={() => act('group-respond', {id: group.id, accept: false})}>{t('婉拒')}</button>
     </div>)}
-    {joined.map(group => <button className={id === group.id ? '' : 'secondary'} key={group.id} onClick={() => setId(group.id)}>{group.name}</button>)}
-    {id && <><InviteForm names={free.data?.invitees} t={t} submit={ids => act('group-invite', {id, ids})}/>
+    {id && !creating && <><InviteForm names={free.data?.invitees} t={t} submit={ids => act('group-invite', {id, ids})}/>
       <WeekPicker {...{week, setWeek, t}}/>
       {free.data && <p>{Object.values(free.data.members).join(' · ')}</p>}
       {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available data={free.data.days} {...{week, t}}/> : free.data && <p>{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
