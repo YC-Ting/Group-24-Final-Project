@@ -8,6 +8,8 @@ import re
 from zoneinfo import ZoneInfo
 
 import streamlit as st
+
+from services.i18n import option_labeler, tr
 from postgrest.exceptions import APIError
 from supabase import create_client
 
@@ -15,7 +17,7 @@ from services.expense_math import (
     MAX_WEIGHT, allocate_shares, calculate_balances, minimize_transfers, parse_money,
 )
 from services.expense_store import ExpenseStore
-from services.ui import bottom_navigation, login_prompt, page_header
+from services.ui import login_prompt, page_header
 
 
 @st.cache_resource
@@ -47,33 +49,33 @@ def notify(message):
 def show_activities(store):
     activities, invites = store.activities()
     if invites:
-        st.subheader("待回覆邀請")
+        st.subheader(tr("待回覆邀請"))
         hosts = store.profiles({activity["owner_id"] for activity in invites})
         for activity in invites:
             aid = activity["id"]
             with st.container(border=True):
                 st.text(activity["name"])
-                st.caption(f"來自 {plain_label(hosts.get(activity['owner_id'], {}).get('name', '好友'))}")
+                st.caption(tr("來自 {0}", plain_label(hosts.get(activity["owner_id"], {}).get("name") or tr("好友"))))
                 yes, no = st.columns(2)
-                if yes.button("接受並開啟", key=f"accept_{aid}", type="primary", width="stretch"):
+                if yes.button(tr("接受並開啟"), key=f"accept_{aid}", type="primary", width="stretch"):
                     store.respond(aid, True)
                     st.session_state["expense_activity"] = aid
-                    notify("已加入活動")
-                if no.button("婉拒", key=f"decline_{aid}", width="stretch"):
+                    notify(tr("已加入活動"))
+                if no.button(tr("婉拒"), key=f"decline_{aid}", width="stretch"):
                     store.respond(aid, False)
-                    notify("已婉拒邀請")
+                    notify(tr("已婉拒邀請"))
 
-    st.subheader("我的活動")
-    with st.expander("＋ 建立活動", expanded=not bool(activities)):
+    st.subheader(tr("我的活動"))
+    with st.expander(tr("＋ 建立活動"), expanded=not bool(activities)):
         with st.form("create_expense_activity", border=False):
-            name = st.text_input("活動名稱", max_chars=60, placeholder="例如：週末聚餐")
-            if st.form_submit_button("建立活動", type="primary", width="stretch"):
+            name = st.text_input(tr("活動名稱"), max_chars=60, placeholder=tr("例如：週末聚餐"))
+            if st.form_submit_button(tr("建立活動"), type="primary", width="stretch"):
                 try:
                     st.session_state["expense_activity"] = store.create_activity(name)
                 except ValueError as exc:
-                    st.error(str(exc))
+                    st.error(tr(str(exc)))
                 else:
-                    notify("已建立活動")
+                    notify(tr("已建立活動"))
 
     for activity in activities:
         if st.button(plain_label(activity["name"]), icon=":material/receipt_long:",
@@ -89,71 +91,71 @@ def entry_form(store, activity_id, labels, entry=None):
     current = entry or {}
     cents = current.get("amount_cents", 0)
     with st.form(form_key, border=False):
-        title = st.text_input("項目名稱", value=current.get("title", ""), max_chars=60)
-        amount = st.text_input("金額（新台幣）", value=f"{cents // 100}.{cents % 100:02d}" if entry else "",
-                               placeholder="例如：480 或 480.50", max_chars=14)
+        title = st.text_input(tr("項目名稱"), value=current.get("title", ""), max_chars=60)
+        amount = st.text_input(tr("金額（新台幣）"), value=f"{cents // 100}.{cents % 100:02d}" if entry else "",
+                               placeholder=tr("例如：480 或 480.50"), max_chars=14)
         payer = current.get("payer_id", store.actor_id)
-        payer_id = st.selectbox("付款人", names, index=names.index(payer),
+        payer_id = st.selectbox(tr("付款人"), names, index=names.index(payer),
                                 format_func=lambda person: labels[person])
         today = datetime.now(ZoneInfo("Asia/Taipei")).date()
-        occurred = st.date_input("支出日期", value=date.fromisoformat(current["occurred_on"]) if entry else today,
+        occurred = st.date_input(tr("支出日期"), value=date.fromisoformat(current["occurred_on"]) if entry else today,
                                  min_value=date(1900, 1, 1), max_value=today)
-        st.markdown("**分攤權重**")
-        st.caption("1 是一份、2 是兩份、0 不分攤。全部設 1 就是平均分。")
+        st.markdown(tr("**分攤權重**"))
+        st.caption(tr("1 是一份、2 是兩份、0 不分攤。全部設 1 就是平均分。"))
         weights = {
             person: st.number_input(labels[person], min_value=0, max_value=MAX_WEIGHT, step=1,
                                     value=current["weights"].get(person, 0) if entry else 1,
                                     key=f"{form_key}_weight_{person}")
             for person in names
         }
-        note = st.text_area("備註（選填）", value=current.get("note", ""), max_chars=300)
-        if st.form_submit_button("儲存支出", type="primary", width="stretch"):
+        note = st.text_area(tr("備註（選填）"), value=current.get("note", ""), max_chars=300)
+        if st.form_submit_button(tr("儲存支出"), type="primary", width="stretch"):
             try:
                 store.save_entry(activity_id, title, payer_id, parse_money(amount), weights, occurred, note, entry)
             except ValueError as exc:
-                st.error(str(exc))
+                st.error(tr(str(exc)))
             else:
                 st.session_state.pop("expense_edit_entry", None)
                 st.session_state["expense_form_revision"] = token + 1
-                notify("已儲存支出")
+                notify(tr("已儲存支出"))
 
 
 def show_entries(store, activity_id, labels, entries):
     editing = st.session_state.get("expense_edit_entry")
     entry = next((row for row in entries if editing == (row["id"], row["updated_at"])), None)
     if editing and entry is None:
-        st.warning("這筆支出已經變更，請重新開啟編輯。")
+        st.warning(tr("這筆支出已經變更，請重新開啟編輯。"))
         st.session_state.pop("expense_edit_entry", None)
     if entry:
-        st.subheader("編輯支出")
-        if st.button("取消編輯"):
+        st.subheader(tr("編輯支出"))
+        if st.button(tr("取消編輯")):
             st.session_state.pop("expense_edit_entry", None)
             st.rerun()
         entry_form(store, activity_id, labels, entry)
     else:
-        with st.expander("＋ 新增支出", expanded=not bool(entries)):
+        with st.expander(tr("＋ 新增支出"), expanded=not bool(entries)):
             entry_form(store, activity_id, labels)
 
     if not entries:
-        st.caption("還沒有支出。")
+        st.caption(tr("還沒有支出。"))
     for item in entries:
         title = f"{item['title']} · {money(item['amount_cents'])}"
         with st.expander(plain_label(title)):
-            st.text(f"{item['occurred_on']} · {labels[item['payer_id']]} 付款")
+            st.text(tr("{0} · {1} 付款", item['occurred_on'], labels[item['payer_id']]))
             if item["note"]:
                 st.text(item["note"])
             shares = allocate_shares(item["amount_cents"], item["weights"])
             for person, weight in item["weights"].items():
-                st.text(f"{labels[person]}　權重 {weight} · {money(shares[person])}")
+                st.text(tr("{0}　權重 {1} · {2}", labels[person], weight, money(shares[person])))
             if item["created_by"] == store.actor_id:
-                if st.button("編輯", key=f"edit_{item['id']}"):
+                if st.button(tr("編輯"), key=f"edit_{item['id']}"):
                     st.session_state["expense_edit_entry"] = (item["id"], item["updated_at"])
                     st.rerun()
-                with st.popover("作廢", key=f"void_options_{item['id']}"):
-                    st.caption("作廢後，這筆支出會從活動的帳目和結算移除。")
-                    if st.button("確認作廢", key=f"void_{item['id']}"):
+                with st.popover(tr("作廢"), key=f"void_options_{item['id']}"):
+                    st.caption(tr("作廢後，這筆支出會從活動的帳目和結算移除。"))
+                    if st.button(tr("確認作廢"), key=f"void_{item['id']}"):
                         store.void_entry(activity_id, item)
-                        notify("已作廢支出")
+                        notify(tr("已作廢支出"))
 
 
 def transfer_csv(transfers, labels):
@@ -162,7 +164,7 @@ def transfer_csv(transfers, labels):
 
     content = StringIO()
     writer = csv.writer(content)
-    writer.writerow(["付款人", "收款人", "金額（TWD）"])
+    writer.writerow([tr("付款人"), tr("收款人"), tr("金額（TWD）")])
     for transfer in transfers:
         writer.writerow([spreadsheet_text(labels[transfer.sender]), spreadsheet_text(labels[transfer.recipient]),
                          f"{transfer.cents // 100}.{transfer.cents % 100:02d}"])
@@ -173,50 +175,50 @@ def show_settlement(labels, entries):
     balances = calculate_balances(labels, entries)
     settlement = minimize_transfers(balances)
     if not settlement.transfers:
-        st.success("目前沒有需要轉帳的款項。")
+        st.success(tr("目前沒有需要轉帳的款項。"))
         return
     count = len(settlement.transfers)
     if settlement.is_minimum:
-        st.subheader(f"最少需要 {count} 筆轉帳")
+        st.subheader(tr("最少需要 {0} 筆轉帳", count))
     else:
-        st.subheader(f"建議轉帳 {count} 筆")
-        st.caption("這個活動待結算人數較多，清單已合併帳款，仍可能有更少筆的組合。")
+        st.subheader(tr("建議轉帳 {0} 筆", count))
+        st.caption(tr("這個活動待結算人數較多，清單已合併帳款，仍可能有更少筆的組合。"))
     for transfer in settlement.transfers:
         with st.container(border=True):
             st.text(f"{labels[transfer.sender]} → {labels[transfer.recipient]}")
             st.markdown(f"**{money(transfer.cents)}**")
-    with st.expander("每人結算餘額"):
+    with st.expander(tr("每人結算餘額")):
         for person, cents in balances.items():
-            label = "應收" if cents > 0 else "應付" if cents < 0 else "已平衡"
+            label = tr("應收") if cents > 0 else tr("應付") if cents < 0 else tr("已平衡")
             st.text(f"{labels[person]}　{label} {money(abs(cents))}")
-    st.download_button("下載轉帳清單", transfer_csv(settlement.transfers, labels),
-                       file_name="活動轉帳清單.csv", mime="text/csv", on_click="ignore", width="stretch")
+    st.download_button(tr("下載轉帳清單"), transfer_csv(settlement.transfers, labels),
+                       file_name=tr("活動轉帳清單.csv"), mime="text/csv", on_click="ignore", width="stretch")
 
 
 def show_members(store, activity, memberships, labels):
-    st.text(f"{labels[activity['owner_id']]} · 建立者")
-    status_names = {"accepted": "已加入", "pending": "等待接受", "declined": "已婉拒"}
+    st.text(tr("{0} · 建立者", labels[activity['owner_id']]))
+    status_names = {"accepted": tr("已加入"), "pending": tr("等待接受"), "declined": tr("已婉拒")}
     for row in memberships:
         st.text(f"{labels[row['profile_id']]} · {status_names[row['status']]}")
     if activity["owner_id"] != store.actor_id:
         return
     friends = member_labels(store.invited_friends(activity["id"]))
     if not friends:
-        st.caption("沒有可邀請的新好友。")
+        st.caption(tr("沒有可邀請的新好友。"))
         return
     with st.form(f"invite_activity_{activity['id']}", border=False):
-        selected = st.multiselect("邀請好友", sorted(friends, key=friends.get), format_func=friends.__getitem__)
-        if st.form_submit_button("送出邀請", type="primary", width="stretch"):
+        selected = st.multiselect(tr("邀請好友"), sorted(friends, key=friends.get), format_func=friends.__getitem__)
+        if st.form_submit_button(tr("送出邀請"), type="primary", width="stretch"):
             try:
                 store.invite(activity["id"], selected)
             except ValueError as exc:
-                st.error(str(exc))
+                st.error(tr(str(exc)))
             else:
-                notify("已送出活動邀請")
+                notify(tr("已送出活動邀請"))
 
 
 def show_activity(store, activity_id):
-    if st.button("← 所有活動", key="back_to_expense_activities"):
+    if st.button(tr("← 所有活動"), key="back_to_expense_activities"):
         st.session_state.pop("expense_activity", None)
         st.session_state.pop("expense_edit_entry", None)
         st.rerun()
@@ -225,13 +227,13 @@ def show_activity(store, activity_id):
     people = {activity["owner_id"]} | {row["profile_id"] for row in memberships}
     labels = member_labels(store.profiles(people))
     for uid in people - labels.keys():
-        labels[uid] = "未命名成員"
+        labels[uid] = tr("未命名成員")
     accepted = {activity["owner_id"]} | {row["profile_id"] for row in memberships if row["status"] == "accepted"}
     active_labels = {person: labels[person] for person in sorted(accepted)}
-    st.caption(f"{len(accepted)} 位成員 · {len(entries)} 筆支出")
-    st.metric("活動總支出", money(sum(item["amount_cents"] for item in entries)))
-    view = st.segmented_control("活動頁籤", ["帳目", "結算", "成員"], default="帳目", width="stretch",
-                                label_visibility="collapsed", key=f"expense_view_{activity_id}")
+    st.caption(tr("{0} 位成員 · {1} 筆支出", len(accepted), len(entries)))
+    st.metric(tr("活動總支出"), money(sum(item["amount_cents"] for item in entries)))
+    view = st.segmented_control(tr("活動頁籤"), ["帳目", "結算", "成員"], default="帳目", width="stretch",
+                                format_func=option_labeler(), label_visibility="collapsed", key=f"expense_view_{activity_id}")
     if view == "結算":
         show_settlement(active_labels, entries)
     elif view == "成員":
@@ -241,7 +243,6 @@ def show_activity(store, activity_id):
 
 
 page_header("SHARED EXPENSES", "活動分帳", "各自記帳，最後看誰需要轉給誰")
-bottom_navigation("expense")
 if not st.user.is_logged_in:
     login_prompt("登入後開始分帳", "登入後可以建立活動、邀請好友並查看結算。")
     st.stop()
@@ -250,23 +251,23 @@ try:
     db = expense_db()
     profile = db.table("profiles").select("id").eq("email", st.user.email.lower()).limit(1).execute().data
     if not profile:
-        st.info("請先建立校園個人檔案。")
-        if st.button("前往建立個人檔案", type="primary"):
-            st.switch_page("pages/4_Map.py")
+        st.info(tr("請先建立校園個人檔案。"))
+        if st.button(tr("前往建立個人檔案"), type="primary"):
+            st.switch_page("views/Profile.py")
         st.stop()
     store = ExpenseStore(db, profile[0]["id"])
     if notice := st.session_state.pop("expense_notice", None):
-        st.success(notice)
+        st.success(tr(notice))
     if activity_id := st.session_state.get("expense_activity"):
         show_activity(store, activity_id)
     else:
         show_activities(store)
 except ValueError as exc:
-    st.error(str(exc))
+    st.error(tr(str(exc)))
 except APIError as exc:
     if exc.code in {"PGRST205", "42P01"}:
-        st.info("分帳功能正在等候資料庫初始化。")
+        st.info(tr("分帳功能正在等候資料庫初始化。"))
     elif exc.code == "42501":
-        st.error("分帳資料庫尚未開放伺服器存取。")
+        st.error(tr("分帳資料庫尚未開放伺服器存取。"))
     else:
-        st.error("分帳資料暫時無法讀取或儲存，請稍後再試。")
+        st.error(tr("分帳資料暫時無法讀取或儲存，請稍後再試。"))

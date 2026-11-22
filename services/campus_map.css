@@ -1,5 +1,5 @@
 .campus-map-root, .campus-map { width: 100%; height: 100%; min-height: 0; }
-.campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #e5e2d7; isolation: isolate; }
+.campus-map-root { height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #eef0d3; isolation: isolate; }
 .campus-map .maplibregl-control-container { font-family: system-ui, "Microsoft JhengHei", sans-serif; }
 .building-label { color: #f9f5e9; background: none; border: 0; padding: 0; font: 800 11px/1.35 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; white-space: nowrap; -webkit-text-stroke: 1.7px #526353; paint-order: stroke fill; text-shadow: 0 1px 2px #3d4f42b8; pointer-events: none; }
 .building-label.is-key { font-size: 12px; -webkit-text-stroke-width: 2px; }
@@ -12,10 +12,10 @@
 button.person-marker { cursor: pointer; }
 .person-avatar {
   position: relative; flex: 0 0 27px; width: 27px; height: 27px; display: grid; place-items: center;
-  border-radius: 50%; overflow: hidden; background: #19735b; color: #fff;
+  border-radius: 50%; overflow: hidden; background: var(--campus-mint, #96caa4); color: #253b30;
 }
 .person-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.person-marker.is-me .person-avatar { background: #3071dc; }
+.person-marker.is-me .person-avatar { background: var(--campus-aqua, #96cfc1); }
 .person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .person-marker:focus-visible { outline: 3px solid #f4b849; outline-offset: 2px; }
 .campus-map .maplibregl-popup-content { border-radius: 10px; color: #244337; font: 12px/1.4 system-ui, "Microsoft JhengHei", sans-serif; box-shadow: 0 5px 18px #183c2c2b; }
@@ -27,7 +27,7 @@ button.person-marker { cursor: pointer; }
   .campus-map .maplibregl-ctrl-top-right { top: calc(84px + env(safe-area-inset-top)); }
   .campus-map .maplibregl-ctrl-zoom-in, .campus-map .maplibregl-ctrl-zoom-out { display: none; }
   .campus-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
-  .campus-map .maplibregl-ctrl-bottom-right { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .campus-map .maplibregl-ctrl-bottom-right { bottom: calc(91px + env(safe-area-inset-bottom)); }
 }
 
 .landmark-marker { display: flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #f9f4e9; border-radius: 999px; background: #315f51; color: #fffdf5; font: 700 11px/1.2 system-ui, "Microsoft JhengHei", sans-serif; white-space: nowrap; box-shadow: 0 3px 12px #233c3266; cursor: pointer; }
@@ -57,6 +57,8 @@ button.person-marker { cursor: pointer; }
 
 .campus-map.is-loading { visibility: hidden; }
 .campus-preview, .campus-preview-people { position: absolute; inset: 0; }
+.campus-preview { background: #eef0d3 url("app/static/campus-preview.webp") center / cover no-repeat; }
+.campus-preview[hidden] { display: none; }
 .campus-preview canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .campus-preview-people { pointer-events: none; }
 .campus-preview .person-marker { pointer-events: auto; }
@@ -64,17 +66,17 @@ button.person-marker { cursor: pointer; }
 .transport-marker {
   box-sizing: border-box; padding: 0; width: 34px; height: 34px;
   border: 2px solid #fff; border-radius: 50%;
-  background-color: #788263;
   background-image: url("app/static/campus-transport-icons.png");
+  background-blend-mode: luminosity;
   background-size: 236%;
   background-repeat: no-repeat;
   box-shadow: 0 2px 8px #172e2766;
   cursor: pointer;
 }
-.transport-marker.bus { background-position: 11.1% 12.2%; border-color: #b5e0c3; }
-.transport-marker.bus.is-red { border-color: #ffc1b7; }
-.transport-marker.stop { width: 28px; height: 28px; background-position: 89.1% 12.2%; }
-.transport-marker.bike { background-position: 11.1% 89.2%; }
+.transport-marker.bus { background-color: var(--campus-mint, #96caa4); background-position: 11.1% 12.2%; border-color: #e2f0df; }
+.transport-marker.bus.is-red { background-color: var(--campus-lime, #c3dc89); border-color: #718849; }
+.transport-marker.stop { width: 28px; height: 28px; background-color: var(--campus-aqua, #96cfc1); background-position: 89.1% 12.2%; }
+.transport-marker.bike { background-color: var(--campus-lemon, #e3e17c); background-position: 11.1% 89.2%; }
 .transport-marker:focus-visible { outline: 3px solid #176b58; outline-offset: 2px; }
 .campus-preview .transport-marker { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; }
 .transport-preview-card {
@@ -108,6 +110,6 @@ button.person-marker { cursor: pointer; }
 }
 .campus-location-dot {
   width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%;
-  background: #3071dc; box-shadow: 0 0 0 5px #3071dc40; pointer-events: none;
+  background: #4f8b81; box-shadow: 0 0 0 5px #96cfc180; pointer-events: none;
 }
 .campus-preview .campus-location-dot { position: absolute; transform: translate(-50%, -50%); }

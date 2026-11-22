@@ -1,0 +1,416 @@
+zh-TW	en	my	id
+行事曆	Calendar	ပြက္ခဒိန်	Kalender
+活動分帳	Shared Expenses	စရိတ်ခွဲဝေမှု	Patungan Acara
+分帳	Expenses	စရိတ်ခွဲ	Patungan
+地圖	Map	မြေပုံ	Peta
+好友	Friends	သူငယ်ချင်းများ	Teman
+個人檔案	Profile	ကိုယ်ရေးအချက်အလက်	Profil
+通勤資訊	Transport	သွားလာရေး	Transportasi
+CAMPUS LIFE	CAMPUS LIFE	ကျောင်းဝင်းဘဝ	KEHIDUPAN KAMPUS
+FRIEND MAP	FRIEND MAP	သူငယ်ချင်းမြေပုံ	PETA TEMAN
+SCHEDULE	SCHEDULE	အချိန်ဇယား	JADWAL
+SHARED EXPENSES	SHARED EXPENSES	စရိတ်ခွဲဝေမှု	PATUNGAN
+MOBILITY	MOBILITY	သွားလာရေး	TRANSPORTASI
+FRIENDS	FRIENDS	သူငယ်ချင်းများ	TEMAN
+PROFILE	PROFILE	ကိုယ်ရေးအချက်အလက်	PROFIL
+使用 Google 登入	Sign in with Google	Google ဖြင့် ဝင်ရန်	Masuk dengan Google
+登出	Sign out	ထွက်ရန်	Keluar
+管理好友邀請，查看好友分享的課表	Manage friend requests and view shared timetables	သူငယ်ချင်းတောင်းဆိုမှုများနှင့် မျှဝေထားသော အတန်းဇယားများကို ကြည့်ပါ	Kelola permintaan pertemanan dan lihat jadwal yang dibagikan
+登入後即可新增好友與查看好友課表。	Sign in to add friends and view their timetables.	သူငယ်ချင်းထည့်ရန်နှင့် အတန်းဇယားကြည့်ရန် ဝင်ပါ။	Masuk untuk menambah teman dan melihat jadwal mereka.
+登入查看好友	Sign in to view friends	သူငယ်ချင်းများကို ကြည့်ရန် ဝင်ပါ	Masuk untuk melihat teman
+編輯你的校園名片與課表分享設定	Edit your campus profile and timetable sharing settings	ကျောင်းဝင်းပရိုဖိုင်နှင့် အတန်းဇယား မျှဝေမှုကို ပြင်ပါ	Edit profil kampus dan pengaturan berbagi jadwal
+登入個人檔案	Sign in to your profile	ပရိုဖိုင်ကို ဝင်ရန်	Masuk ke profil
+登入後即可建立與編輯個人檔案。	Sign in to create or edit your profile.	ပရိုဖိုင် ဖန်တီးရန် သို့မဟုတ် ပြင်ရန် ဝင်ပါ။	Masuk untuk membuat atau mengedit profil Anda.
+個人檔案功能正在等待資料庫更新。	Profiles are waiting for a database update.	ပရိုဖိုင်အတွက် ဒေတာဘေ့စ် အပ်ဒိတ် စောင့်နေသည်။	Profil sedang menunggu pembaruan basis data.
+建立個人檔案	Create a profile	ပရိုဖိုင် ဖန်တီးရန်	Buat profil
+偏好語言	Preferred language	နှစ်သက်ရာ ဘာသာစကား	Bahasa pilihan
+儲存語言偏好	Save language preference	ဘာသာစကား ရွေးချယ်မှု သိမ်းရန်	Simpan pilihan bahasa
+已儲存語言偏好	Language preference saved	ဘာသာစကား ရွေးချယ်မှု သိမ်းပြီးပါပြီ	Pilihan bahasa tersimpan
+無法儲存語言偏好，請稍後再試。	Could not save the language preference. Try again later.	ဘာသာစကား ရွေးချယ်မှု မသိမ်းနိုင်ပါ။ နောက်မှ ထပ်စမ်းပါ။	Pilihan bahasa tidak dapat disimpan. Coba lagi nanti.
+系所	Department or program	ဌာန သို့မဟုတ် သင်တန်း	Jurusan atau program
+搜尋或選擇系所	Search or select a department	ဌာနကို ရှာပါ သို့မဟုတ် ရွေးပါ	Cari atau pilih jurusan
+可輸入中文或英文搜尋清大系所。	Search NTHU academic units in Chinese or English.	NTHU ဌာနများကို တရုတ် သို့မဟုတ် အင်္ဂလိပ်ဖြင့် ရှာနိုင်သည်။	Cari unit akademik NTHU dalam bahasa Mandarin atau Inggris.
+暱稱	Nickname	အမည်ပြောင်	Nama panggilan
+好友 ID	Friend ID	သူငယ်ချင်း ID	ID teman
+3 到 20 個英文字母、數字或底線，不分大小寫。	Use 3–20 letters, digits, or underscores. Case is ignored.	အက္ခရာ၊ ဂဏန်း၊ အောက်မျဉ်း ၃ မှ ၂၀ လုံး။ စာလုံးအကြီးအသေး မခွဲပါ။	Gunakan 3–20 huruf, angka, atau garis bawah. Huruf besar dan kecil dianggap sama.
+上傳頭像	Upload a profile photo	ပရိုဖိုင်ဓာတ်ပုံ တင်ရန်	Unggah foto profil
+更換頭像	Change your profile photo	ပရိုဖိုင်ဓာတ်ပုံ ပြောင်းရန်	Ganti foto profil
+移除目前的頭像	Remove the current photo	လက်ရှိဓာတ်ပုံ ဖယ်ရန်	Hapus foto saat ini
+讓已確認的好友查看我的課表	Let confirmed friends view my timetable	အတည်ပြုထားသော သူငယ်ချင်းများကို အတန်းဇယား ကြည့်ခွင့်ပြုရန်	Izinkan teman yang dikonfirmasi melihat jadwal saya
+儲存變更	Save changes	ပြောင်းလဲမှုများ သိမ်းရန်	Simpan perubahan
+已儲存個人檔案	Profile saved	ပရိုဖိုင် သိမ်းပြီးပါပြီ	Profil tersimpan
+這個好友 ID 已被使用。	This friend ID is already taken.	ဤသူငယ်ချင်း ID ကို အသုံးပြုထားပြီးဖြစ်သည်။	ID teman ini sudah digunakan.
+資料庫尚未完成個人檔案更新，暫時無法儲存。	The database needs an update before this profile can be saved.	ပရိုဖိုင် သိမ်းရန် ဒေတာဘေ့စ် အပ်ဒိတ် လိုအပ်သည်။	Basis data perlu diperbarui sebelum profil dapat disimpan.
+無法儲存個人檔案，請稍後再試。	Could not save the profile. Try again later.	ပရိုဖိုင် မသိမ်းနိုင်ပါ။ နောက်မှ ထပ်စမ်းပါ။	Profil tidak dapat disimpan. Coba lagi nanti.
+找不到 SUPABASE_URL / SUPABASE_KEY，請檢查 .streamlit/secrets.toml 並重啟 Streamlit。	Database configuration is missing. Check the Streamlit secrets and restart the app.	ဒေတာဘေ့စ် ဆက်တင် မတွေ့ပါ။ Streamlit secrets ကို စစ်ပြီး အက်ပ်ကို ပြန်စပါ။	Konfigurasi basis data tidak ditemukan. Periksa secrets Streamlit lalu mulai ulang aplikasi.
+讀取帳號失敗：{0}	Could not load the account: {0}	အကောင့် ဖွင့်မရပါ။ {0}	Akun tidak dapat dimuat: {0}
+好友 ID 需為 3 到 20 個英文字母、數字或底線。	Friend IDs must contain 3–20 letters, digits, or underscores.	သူငယ်ချင်း ID တွင် အက္ခရာ၊ ဂဏန်း သို့မဟုတ် အောက်မျဉ်း ၃ မှ ၂၀ လုံး ပါရမည်။	ID teman harus berisi 3–20 huruf, angka, atau garis bawah.
+請填寫暱稱（最多 20 字）與系所（最多 40 字）。	Enter a nickname (up to 20 characters) and select a department.	အမည်ပြောင် (အများဆုံး စာလုံး ၂၀) ဖြည့်ပြီး ဌာနကို ရွေးပါ။	Masukkan nama panggilan (maksimal 20 karakter) dan pilih jurusan.
+請上傳 5 MB 以下的照片。	Upload a photo no larger than 5 MB.	5 MB ထက် မကြီးသော ဓာတ်ပုံ တင်ပါ။	Unggah foto berukuran maksimal 5 MB.
+照片解析度太高，請縮小後再上傳。	The photo resolution is too high. Resize it and upload it again.	ဓာတ်ပုံ အရွယ်အစား ကြီးလွန်းသည်။ သေးအောင်လုပ်ပြီး ပြန်တင်ပါ။	Resolusi foto terlalu tinggi. Perkecil lalu unggah kembali.
+無法讀取這張照片，請使用 JPG、PNG 或 WebP。	Could not read this photo. Use JPG, PNG, or WebP.	ဓာတ်ပုံ ဖတ်မရပါ။ JPG၊ PNG သို့မဟုတ် WebP သုံးပါ။	Foto tidak dapat dibaca. Gunakan JPG, PNG, atau WebP.
+找不到這個好友 ID。	This friend ID was not found.	ဤသူငယ်ချင်း ID ကို မတွေ့ပါ။	ID teman ini tidak ditemukan.
+無法加入自己的好友 ID。	You cannot add your own friend ID.	မိမိ၏ သူငယ်ချင်း ID ကို ထည့်၍မရပါ။	Anda tidak dapat menambahkan ID teman milik sendiri.
+這個好友邀請已不存在。	This friend request no longer exists.	ဤသူငယ်ချင်းတောင်းဆိုမှု မရှိတော့ပါ။	Permintaan pertemanan ini sudah tidak ada.
+暫時無法載入好友。	Friends could not be loaded.	သူငယ်ချင်းများကို ယခု ဖွင့်မရပါ။	Daftar teman belum dapat dimuat.
+← 好友列表	← Friends list	← သူငယ်ချင်းစာရင်း	← Daftar teman
+系所　{0}	Department · {0}	ဌာန · {0}	Jurusan · {0}
+尚未填寫	Not provided	မဖြည့်ရသေးပါ	Belum diisi
+課表	Timetable	အတန်းဇယား	Jadwal kuliah
+課表暫時無法載入。	The timetable could not be loaded.	အတန်းဇယား ဖွင့်မရပါ။	Jadwal tidak dapat dimuat.
+這位好友尚未開放課表。	This friend has not shared their timetable.	ဤသူငယ်ချင်းသည် အတန်းဇယား မမျှဝေရသေးပါ။	Teman ini belum membagikan jadwalnya.
+目前沒有課程。	No classes yet.	အတန်း မရှိသေးပါ။	Belum ada kelas.
+還沒有好友。	No friends yet.	သူငယ်ချင်း မရှိသေးပါ။	Belum ada teman.
+**好友邀請**	**Friend requests**	**သူငယ်ချင်းတောင်းဆိုမှုများ**	**Permintaan pertemanan**
+接受 {0} 的邀請	Accept {0}'s request	{0} ၏ တောင်းဆိုမှုကို လက်ခံရန်	Terima permintaan {0}
+無法接受邀請，請稍後再試。	Could not accept the request. Try again later.	တောင်းဆိုမှု လက်ခံမရပါ။ နောက်မှ ထပ်စမ်းပါ။	Permintaan tidak dapat diterima. Coba lagi nanti.
+{0} 份邀請等待對方確認	Pending outgoing requests: {0}	စောင့်ဆိုင်းနေသော တောင်းဆိုမှု: {0}	Permintaan terkirim yang menunggu: {0}
+加入好友	Add a friend	သူငယ်ချင်း ထည့်ရန်	Tambah teman
+我的好友 ID　{0}	My friend ID · {0}	ကျွန်ုပ်၏ သူငယ်ချင်း ID · {0}	ID teman saya · {0}
+對方的好友 ID	Their friend ID	သူတို့၏ သူငယ်ချင်း ID	ID teman mereka
+送出邀請	Send invitation	ဖိတ်ကြားချက် ပို့ရန်	Kirim undangan
+邀請無法送出，請稍後再試。	Could not send the request. Try again later.	တောင်းဆိုမှု ပို့မရပါ။ နောက်မှ ထပ်စမ်းပါ။	Permintaan tidak dapat dikirim. Coba lagi nanti.
+已送出好友邀請。	Friend request sent.	သူငယ်ချင်းတောင်းဆိုမှု ပို့ပြီးပါပြီ။	Permintaan pertemanan terkirim.
+第 {0} 節　{1}	Period {0} · {1}	အချိန်ပိုင်း {0} · {1}	Jam ke-{0} · {1}
+星期一	Monday	တနင်္လာ	Senin
+星期二	Tuesday	အင်္ဂါ	Selasa
+星期三	Wednesday	ဗုဒ္ဓဟူး	Rabu
+星期四	Thursday	ကြာသပတေး	Kamis
+星期五	Friday	သောကြာ	Jumat
+星期六	Saturday	စနေ	Sabtu
+星期日	Sunday	တနင်္ဂနွေ	Minggu
+請輸入課名	Enter a course name	ဘာသာရပ်အမည် ရိုက်ပါ	Masukkan nama mata kuliah
+已加入「{0}」，但與以下課程衝堂：	Added “{0}” with the following timetable conflicts:	“{0}” ကို ထည့်ပြီးပါပြီ။ အောက်ပါ အတန်းများနှင့် အချိန်တိုက်နေသည်။	“{0}” ditambahkan, tetapi bentrok dengan kelas berikut:
+已加入「{0}」	Added “{0}”	“{0}” ကို ထည့်ပြီးပါပြီ	“{0}” ditambahkan
+第一次使用，更新資料可能比較久	The first course data update may take a while	ဘာသာရပ်ဒေတာကို ပထမဆုံး အပ်ဒိတ်လုပ်ရာတွင် အချိန်ကြာနိုင်သည်	Pembaruan data kuliah pertama mungkin memerlukan waktu
+找不到課程資料：{0}	Course data not found: {0}	ဘာသာရပ်ဒေတာ မတွေ့ပါ။ {0}	Data mata kuliah tidak ditemukan: {0}
+我的課表	My timetable	ကျွန်ုပ်၏ အတန်းဇယား	Jadwal saya
+登入後查看你的課程與每週安排	Sign in to view your courses and weekly schedule	ဘာသာရပ်များနှင့် အပတ်စဉ်ဇယားကို ကြည့်ရန် ဝင်ပါ	Masuk untuk melihat mata kuliah dan jadwal mingguan Anda
+把課程排得剛剛好	Plan your classes	အတန်းချိန် စီစဉ်ရန်	Susun jadwal kuliah
+登入後即可儲存課表、搜尋課程並加入自訂活動。	Sign in to save your timetable, search courses, and add custom activities.	အတန်းဇယား သိမ်းရန်၊ အတန်းရှာရန်နှင့် ကိုယ်ပိုင်အစီအစဉ် ထည့်ရန် ဝင်ပါ။	Masuk untuk menyimpan jadwal, mencari mata kuliah, dan menambah kegiatan sendiri.
+從每週安排開始，快速搜尋與管理課程	Search and manage courses in your weekly timetable	အပတ်စဉ်ဇယားအတွက် ဘာသာရပ်များကို ရှာပြီး စီမံပါ	Cari dan kelola mata kuliah dalam jadwal mingguan Anda
+{0} 門	{0} courses	ဘာသာရပ် {0} ခု	{0} mata kuliah
+{0:g} 學分	{0:g} credits	ခရက်ဒစ် {0:g}	{0:g} SKS
+已選課程	Selected courses	ရွေးထားသော ဘာသာရပ်များ	Mata kuliah terpilih
+本學期學分	Credits this semester	ယခုစာသင်နှစ်ဝက် ခရက်ဒစ်	SKS semester ini
+帳號：{0}	Account: {0}	အကောင့်: {0}	Akun: {0}
+{0} 筆課程資料欄位不完整，已補上預設值。	Missing fields were filled in for {0} courses.	ဘာသာရပ် {0} ခု၏ လိုအပ်နေသော အချက်အလက်များကို ဖြည့်ထားသည်။	Kolom yang kosong diisi dengan nilai bawaan untuk {0} mata kuliah.
+搜尋課程	Find courses	ဘာသာရပ် ရှာရန်	Cari mata kuliah
+每週課表	Weekly timetable	အပတ်စဉ် အတန်းဇယား	Jadwal mingguan
+自訂課程	Custom course	ကိုယ်ပိုင် ဘာသာရပ်	Mata kuliah kustom
+輸入課名（中文或英文）	Enter a course name in Chinese or English	ဘာသာရပ်အမည်ကို တရုတ် သို့မဟုတ် အင်္ဂလိပ်ဖြင့် ရိုက်ပါ	Masukkan nama mata kuliah dalam bahasa Mandarin atau Inggris
+找到 {0} 筆課程	Found {0} courses	ဘာသာရပ် {0} ခု တွေ့သည်	Ditemukan {0} mata kuliah
+顯示 {0} 到 {1} 筆資料	Showing entries {0}–{1}	ရလဒ် {0} မှ {1} အထိ	Menampilkan hasil {0}–{1}
+無固定上課時間	No fixed class time	အတန်းချိန် သတ်မှတ်မထားပါ	Waktu kuliah belum ditetapkan
+{0}｜{1}｜{2} 學分｜{3}｜{4}	{0} · {1} · {2} credits · {3} · {4}	{0} · {1} · ခရက်ဒစ် {2} · {3} · {4}	{0} · {1} · {2} SKS · {3} · {4}
+無教室	No classroom	စာသင်ခန်း မသတ်မှတ်ရသေးပါ	Ruang belum ditentukan
+已加入	Added	ထည့်ပြီးပါပြီ	Sudah ditambahkan
+與以下課程衝堂：	Conflicts with these courses:	ဤအတန်းများနှင့် အချိန်တိုက်နေသည်။	Bentrok dengan mata kuliah berikut:
+仍要加入	Add anyway	မည်သို့ပင်ဖြစ်စေ ထည့်ရန်	Tetap tambahkan
+加入課表	Add to timetable	အတန်းဇယားတွင် ထည့်ရန်	Tambahkan ke jadwal
+下一頁	Next page	နောက်စာမျက်နှာ	Halaman berikutnya
+上一頁	Previous page	ရှေ့စာမျက်နှာ	Halaman sebelumnya
+還沒有加入任何課程，先去搜尋吧。	No courses added yet. Search to get started.	ဘာသာရပ် မထည့်ရသေးပါ။ ထည့်ရန် ရှာပါ။	Belum ada mata kuliah. Cari untuk mulai menambahkan.
+已選 {0} 門課，共 {1:g} 學分	{0} courses selected · {1:g} credits total	ဘာသာရပ် {0} ခု · စုစုပေါင်း ခရက်ဒစ် {1:g}	{0} mata kuliah dipilih · total {1:g} SKS
+（自訂）	 (custom)	 (ကိုယ်ပိုင်)	 (kustom)
+無老師	No instructor	ဆရာ မသတ်မှတ်ရသေးပါ	Pengajar belum ditentukan
+移除	Remove	ဖယ်ရှားရန်	Hapus
+自行新增不在課程資料裡的課程（例如社團、打工、補習），會直接加入我的課表。	Add classes or activities, such as clubs and part-time work, directly to your timetable.	ကျောင်းအသင်း၊ အချိန်ပိုင်းအလုပ် စသည့် လှုပ်ရှားမှုများကို အတန်းဇယားထဲ တိုက်ရိုက် ထည့်ပါ။	Tambahkan kelas atau kegiatan seperti organisasi dan kerja paruh waktu langsung ke jadwal Anda.
+課名	Course name	ဘာသာရပ်အမည်	Nama mata kuliah
+老師（選填）	Instructor (optional)	ဆရာ (မဖြည့်လည်းရသည်)	Pengajar (opsional)
+教室（選填）	Classroom (optional)	စာသင်ခန်း (မဖြည့်လည်းရသည်)	Ruang kuliah (opsional)
+學分	Credits	ခရက်ဒစ်	SKS
+上課星期（選填）	Class days (optional)	အတန်းတက်ရက် (မဖြည့်လည်းရသည်)	Hari kuliah (opsional)
+第{0}節 ({1})	Period {0} ({1})	အချိန်ပိုင်း {0} ({1})	Jam ke-{0} ({1})
+第{0}節	Period {0}	အချိန်ပိုင်း {0}	Jam ke-{0}
+加入自訂課程	Add custom course	ကိုယ်ပိုင် ဘာသာရပ် ထည့်ရန်	Tambahkan mata kuliah kustom
+這天沒有課程	No classes on this day	ဤနေ့တွင် အတန်းမရှိပါ	Tidak ada kelas pada hari ini
+{0} 門課	{0} courses	ဘာသာရပ် {0} ခု	{0} mata kuliah
+待回覆邀請	Pending invitations	စောင့်ဆိုင်းဆဲ ဖိတ်ကြားချက်များ	Undangan tertunda
+來自 {0}	From {0}	{0} ထံမှ	Dari {0}
+接受並開啟	Accept and open	လက်ခံပြီး ဖွင့်ရန်	Terima dan buka
+已加入活動	Joined the activity	အစီအစဉ်တွင် ပါဝင်ပြီးပါပြီ	Berhasil bergabung dengan acara
+婉拒	Decline	ငြင်းရန်	Tolak
+已婉拒邀請	Invitation declined	ဖိတ်ကြားချက် ငြင်းပြီးပါပြီ	Undangan ditolak
+我的活動	My activities	ကျွန်ုပ်၏ အစီအစဉ်များ	Acara saya
+＋ 建立活動	＋ Create an activity	＋ အစီအစဉ် ဖန်တီးရန်	＋ Buat acara
+例如：週末聚餐	Example: weekend dinner	ဥပမာ: ပိတ်ရက် ညစာ	Contoh: makan malam akhir pekan
+活動名稱	Activity name	အစီအစဉ်အမည်	Nama acara
+建立活動	Create activity	အစီအစဉ် ဖန်တီးရန်	Buat acara
+已建立活動	Activity created	အစီအစဉ် ဖန်တီးပြီးပါပြီ	Acara dibuat
+項目名稱	Item name	အသုံးစရိတ် အမည်	Nama pengeluaran
+金額（新台幣）	Amount (New Taiwan dollars)	ငွေပမာဏ (ထိုင်ဝမ်ဒေါ်လာ)	Jumlah (dolar Taiwan)
+例如：480 或 480.50	Example: 480 or 480.50	ဥပမာ: 480 သို့မဟုတ် 480.50	Contoh: 480 atau 480.50
+付款人	Payer	ငွေပေးသူ	Pembayar
+支出日期	Expense date	အသုံးစရိတ်ရက်စွဲ	Tanggal pengeluaran
+**分攤權重**	**Share weights**	**ခွဲဝေဝေစုများ**	**Bobot pembagian**
+1 是一份、2 是兩份、0 不分攤。全部設 1 就是平均分。	1 is one share, 2 is two shares, and 0 is no share. Set all to 1 to split equally.	၁ သည် တစ်စု၊ ၂ သည် နှစ်စု၊ ၀ သည် မပါဝင်ပါ။ ညီမျှစွာ ခွဲရန် အားလုံးကို ၁ ထားပါ။	1 berarti satu bagian, 2 dua bagian, dan 0 tidak ikut. Atur semua ke 1 untuk membagi rata.
+備註（選填）	Note (optional)	မှတ်ချက် (မဖြည့်လည်းရသည်)	Catatan (opsional)
+儲存支出	Save expense	အသုံးစရိတ် သိမ်းရန်	Simpan pengeluaran
+已儲存支出	Expense saved	အသုံးစရိတ် သိမ်းပြီးပါပြီ	Pengeluaran tersimpan
+這筆支出已經變更，請重新開啟編輯。	This expense has changed. Reopen it to edit.	ဤအသုံးစရိတ် ပြောင်းထားသည်။ ပြင်ရန် ပြန်ဖွင့်ပါ။	Pengeluaran ini telah berubah. Buka kembali untuk mengedit.
+編輯支出	Edit expense	အသုံးစရိတ် ပြင်ရန်	Edit pengeluaran
+取消編輯	Cancel editing	ပြင်ဆင်မှု ပယ်ဖျက်ရန်	Batalkan pengeditan
+＋ 新增支出	＋ Add expense	＋ အသုံးစရိတ် ထည့်ရန်	＋ Tambah pengeluaran
+還沒有支出。	No expenses yet.	အသုံးစရိတ် မရှိသေးပါ။	Belum ada pengeluaran.
+{0} · {1} 付款	{0} · paid by {1}	{0} · {1} ပေးချေခဲ့သည်	{0} · dibayar oleh {1}
+{0}　權重 {1} · {2}	{0} · weight {1} · {2}	{0} · ဝေစု {1} · {2}	{0} · bobot {1} · {2}
+編輯	Edit	ပြင်ရန်	Edit
+作廢	Void	ပယ်ဖျက်ရန်	Batalkan
+作廢後，這筆支出會從活動的帳目和結算移除。	Voiding this expense removes it from the ledger and settlement.	ပယ်ဖျက်ပြီးလျှင် ဤအသုံးစရိတ်ကို စာရင်းနှင့် ရှင်းတမ်းမှ ဖယ်ရှားမည်။	Pembatalan akan menghapus pengeluaran ini dari catatan dan penyelesaian.
+確認作廢	Confirm void	ပယ်ဖျက်မှု အတည်ပြုရန်	Konfirmasi pembatalan
+已作廢支出	Expense voided	အသုံးစရိတ် ပယ်ဖျက်ပြီးပါပြီ	Pengeluaran dibatalkan
+收款人	Recipient	ငွေလက်ခံသူ	Penerima
+金額（TWD）	Amount (TWD)	ငွေပမာဏ (TWD)	Jumlah (TWD)
+目前沒有需要轉帳的款項。	No transfers are needed.	ငွေလွှဲရန် မလိုပါ။	Tidak ada transfer yang diperlukan.
+最少需要 {0} 筆轉帳	Minimum transfers: {0}	အနည်းဆုံး ငွေလွှဲမှု: {0}	Transfer minimum: {0}
+建議轉帳 {0} 筆	Suggested transfers: {0}	အကြံပြု ငွေလွှဲမှု: {0}	Transfer yang disarankan: {0}
+這個活動待結算人數較多，清單已合併帳款，仍可能有更少筆的組合。	This activity has many participants. Balances have been combined, but fewer transfers may be possible.	ပါဝင်သူများစွာ ရှိသည်။ လက်ကျန်များကို စုစည်းထားပြီး ငွေလွှဲမှု ပိုနည်းသော နည်းလမ်း ရှိနိုင်သည်။	Acara ini memiliki banyak peserta. Saldo telah digabung, tetapi mungkin masih bisa diselesaikan dengan lebih sedikit transfer.
+每人結算餘額	Balance per person	တစ်ဦးချင်း လက်ကျန်	Saldo per orang
+已平衡	Settled	ရှင်းပြီးပါပြီ	Lunas
+應付	To pay	ပေးရန်	Harus membayar
+應收	To receive	လက်ခံရန်	Akan menerima
+下載轉帳清單	Download transfer list	ငွေလွှဲစာရင်း ဒေါင်းလုဒ်ရန်	Unduh daftar transfer
+活動轉帳清單.csv	activity-transfers.csv	ငွေလွှဲစာရင်း.csv	daftar-transfer.csv
+{0} · 建立者	{0} · host	{0} · ဖန်တီးသူ	{0} · tuan rumah
+已婉拒	Declined	ငြင်းထားသည်	Ditolak
+等待接受	Pending	စောင့်ဆိုင်းဆဲ	Menunggu
+沒有可邀請的新好友。	No new friends to invite.	ဖိတ်ရန် သူငယ်ချင်းအသစ် မရှိပါ။	Tidak ada teman baru untuk diundang.
+邀請好友	Invite friends	သူငယ်ချင်းများ ဖိတ်ရန်	Undang teman
+已送出活動邀請	Activity invitations sent	အစီအစဉ် ဖိတ်ကြားချက်များ ပို့ပြီးပါပြီ	Undangan acara terkirim
+← 所有活動	← All activities	← အစီအစဉ်အားလုံး	← Semua acara
+未命名成員	Unnamed member	အမည်မဲ့ အဖွဲ့ဝင်	Anggota tanpa nama
+{0} 位成員 · {1} 筆支出	{0} members · {1} expenses	အဖွဲ့ဝင် {0} ဦး · အသုံးစရိတ် {1} ခု	{0} anggota · {1} pengeluaran
+活動總支出	Total activity expenses	စုစုပေါင်း အသုံးစရိတ်	Total pengeluaran acara
+帳目	Ledger	ငွေစာရင်း	Catatan
+成員	Members	အဖွဲ့ဝင်များ	Anggota
+活動頁籤	Activity tabs	အစီအစဉ် တက်ဘ်များ	Tab acara
+結算	Settlement	ရှင်းတမ်း	Penyelesaian
+各自記帳，最後看誰需要轉給誰	Track expenses and see who needs to pay whom	အသုံးစရိတ် မှတ်ပြီး မည်သူက မည်သူ့ထံ ပေးရမည်ကို ကြည့်ပါ	Catat pengeluaran dan lihat siapa membayar siapa
+登入後可以建立活動、邀請好友並查看結算。	Sign in to create activities, invite friends, and view settlements.	အစီအစဉ် ဖန်တီးရန်၊ သူငယ်ချင်း ဖိတ်ရန်နှင့် ရှင်းတမ်း ကြည့်ရန် ဝင်ပါ။	Masuk untuk membuat acara, mengundang teman, dan melihat penyelesaian.
+登入後開始分帳	Sign in to split expenses	စရိတ်ခွဲဝေရန် ဝင်ပါ	Masuk untuk mulai patungan
+請先建立校園個人檔案。	Create your campus profile first.	ကျောင်းဝင်းပရိုဖိုင်ကို အရင် ဖန်တီးပါ။	Buat profil kampus terlebih dahulu.
+前往建立個人檔案	Go to profile setup	ပရိုဖိုင် ဖန်တီးရန် သွားပါ	Buka pengaturan profil
+分帳功能正在等候資料庫初始化。	Expenses are waiting for database setup.	အသုံးစရိတ်အတွက် ဒေတာဘေ့စ် ပြင်ဆင်နေသည်။	Fitur patungan menunggu penyiapan basis data.
+分帳資料庫尚未開放伺服器存取。	The server cannot access the expense database yet.	ဆာဗာမှ အသုံးစရိတ် ဒေတာဘေ့စ်ကို ဝင်မရသေးပါ။	Server belum dapat mengakses basis data patungan.
+分帳資料暫時無法讀取或儲存，請稍後再試。	Could not load or save expenses. Try again later.	အသုံးစရိတ် ဖွင့်ရန် သို့မဟုတ် သိမ်းရန် မရပါ။ နောက်မှ ထပ်စမ်းပါ။	Pengeluaran tidak dapat dimuat atau disimpan. Coba lagi nanti.
+請輸入有效的金額，最多兩位小數。	Enter a valid amount with up to two decimal places.	ဒသမ နှစ်နေရာအထိ ငွေပမာဏ မှန်မှန် ဖြည့်ပါ။	Masukkan jumlah yang valid dengan maksimal dua angka desimal.
+金額須介於 NT$0.01 至 NT$1,000,000。	The amount must be between NT$0.01 and NT$1,000,000.	ငွေပမာဏသည် NT$0.01 မှ NT$1,000,000 ကြား ဖြစ်ရမည်။	Jumlah harus antara NT$0,01 dan NT$1.000.000.
+分攤金額超出範圍。	The split amount is out of range.	ခွဲဝေပမာဏ သတ်မှတ်ချက် ကျော်နေသည်။	Jumlah pembagian di luar rentang.
+至少一位成員的權重必須大於 0。	At least one member must have a weight above 0.	အနည်းဆုံး အဖွဲ့ဝင်တစ်ဦးတွင် ဝေစု ၀ ထက် ကြီးရမည်။	Setidaknya satu anggota harus memiliki bobot di atas 0.
+分帳餘額不平衡。	The expense balances do not add up.	အသုံးစရိတ် လက်ကျန်များ မကိုက်ညီပါ။	Saldo patungan tidak seimbang.
+活動名稱需為 1 到 60 字。	Use 1–60 characters for the activity name.	အစီအစဉ်အမည် စာလုံး ၁ မှ ၆၀ ထိ ဖြည့်ပါ။	Nama acara harus terdiri dari 1–60 karakter.
+這份邀請已處理或不存在。	This invitation has already been handled or no longer exists.	ဤဖိတ်ကြားချက်ကို ဖြေကြားပြီး သို့မဟုတ် မရှိတော့ပါ။	Undangan sudah ditanggapi atau tidak ada lagi.
+你沒有這個活動的存取權限。	You do not have access to this activity.	ဤအစီအစဉ်ကို ကြည့်ခွင့် မရှိပါ။	Anda tidak memiliki akses ke acara ini.
+請選擇尚未受邀的好友。	Choose friends who have not been invited.	မဖိတ်ရသေးသော သူငယ်ချင်းများကို ရွေးပါ။	Pilih teman yang belum diundang.
+付款人和分攤成員都必須已加入活動。	The payer and everyone splitting the cost must have joined the activity.	ငွေပေးသူနှင့် စရိတ်ခွဲသူများ အစီအစဉ်တွင် ပါဝင်ရမည်။	Pembayar dan semua yang ikut patungan harus sudah bergabung.
+請確認項目名稱、日期與備註的格式。	Check the item name, date, and note format.	အသုံးစရိတ်အမည်၊ ရက်စွဲနှင့် မှတ်ချက် ပုံစံကို စစ်ပါ။	Periksa format nama pengeluaran, tanggal, dan catatan.
+無法變更這筆帳目。請重新整理，確認它仍是你建立且未作廢的帳目。	Could not change the entry. Refresh and check that you created it and it is still active.	စာရင်းကို ပြင်မရပါ။ ပြန်ဖွင့်ပြီး မိမိဖန်တီးထား၍ မပယ်ဖျက်ရသေးကြောင်း စစ်ပါ။	Catatan tidak dapat diubah. Muat ulang dan pastikan Anda yang membuatnya dan catatan masih aktif.
+紅線	Red line	အနီလိုင်း	Jalur merah
+綠線	Green line	အစိမ်းလိုင်း	Jalur hijau
+紅線/綠線	Red / Green lines	အနီ / အစိမ်းလိုင်း	Jalur merah / hijau
+往新竹火車站	To Hsinchu Railway Station	ရှင်းကျူး မီးရထားဘူတာသို့	Ke Stasiun Kereta Hsinchu
+往高鐵新竹站	To HSR Hsinchu Station	ရှင်းကျူး အမြန်ရထားဘူတာသို့	Ke Stasiun HSR Hsinchu
+⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認	⚠️ This timetable has expired. Check the General Affairs website for current departures.	⚠️ ဇယား သက်တမ်းကုန်ပြီ။ လက်ရှိ ထွက်ခွာချိန်ကို အထွေထွေရေးရာ ဝက်ဘ်ဆိုက်တွင် စစ်ပါ။	⚠️ Jadwal ini telah kedaluwarsa. Periksa keberangkatan terkini di situs Urusan Umum.
+單車、校車與市區公車，出門前先看下一班	Check bikes, campus shuttles, and city buses before you leave	မထွက်မီ စက်ဘီး၊ ကျောင်းဝင်းဘတ်စ်နှင့် မြို့တွင်းဘတ်စ်များကို စစ်ပါ	Periksa sepeda, bus kampus, dan bus kota sebelum berangkat
+校園通勤	Campus transport	ကျောင်းဝင်း သွားလာရေး	Transportasi kampus
+🏫 南大區間車	🏫 Nanda shuttle	🏫 နန်တာ ကျောင်းဝင်းဘတ်စ်	🏫 Bus antar-jemput Nanda
+🚉 對外公車	🚉 City buses	🚉 မြို့တွင်းဘတ်စ်များ	🚉 Bus kota
+🚌 校園公車	🚌 Campus bus	🚌 ကျောင်းဝင်းဘတ်စ်	🚌 Bus kampus
+🔄 重新整理	🔄 Refresh	🔄 ပြန်တင်ရန်	🔄 Muat ulang
+尚無即時資料	Live data unavailable	တိုက်ရိုက် ဒေတာ မရသေးပါ	Data langsung belum tersedia
+{0} 格可還	{0} docks available	ပြန်အပ်ရန် နေရာ {0} ခု	{0} tempat pengembalian tersedia
+ · ⚡{0} 輛電輔車	 · ⚡{0} e-bikes	 · ⚡လျှပ်စစ်စက်ဘီး {0} စီး	 · ⚡{0} sepeda listrik
+{0} 輛可借	{0} bikes available	ငှားရန် စက်ဘီး {0} စီး	{0} sepeda tersedia
+讀不到 data/campus_bus.json	Campus bus timetable could not be loaded.	ကျောင်းဝင်းဘတ်စ် အချိန်ဇယား ဖွင့်မရပါ။	Jadwal bus kampus tidak dapat dimuat.
+時刻表適用期間：{0} ~ {1}	Timetable valid: {0}–{1}	ဇယား သက်တမ်း: {0}–{1}	Jadwal berlaku: {0}–{1}
+定位到最近的站	Find the nearest stop	အနီးဆုံး မှတ်တိုင် ရှာရန်	Cari halte terdekat
+或手動重設	Or reset manually	သို့မဟုတ် ကိုယ်တိုင် ပြန်သတ်မှတ်ပါ	Atau setel ulang secara manual
+離你最近：**{0}**（約 {1:.0f} 公尺）	Nearest stop: **{0}** (about {1:.0f} m)	အနီးဆုံး: **{0}** (ခန့်မှန်း {1:.0f} မီတာ)	Halte terdekat: **{0}** (sekitar {1:.0f} m)
+查看發車站	Select departure stop	ထွက်ခွာမှတ်တိုင် ရွေးရန်	Pilih halte keberangkatan
+這一站目前沒有公告的後續發車班次。	No upcoming departures are listed for this stop.	ဤမှတ်တိုင်မှ နောက်ထပ် ထွက်ခွာချိန် မကြေညာထားပါ။	Belum ada keberangkatan berikutnya untuk halte ini.
+讀不到 data/nanda_shuttle.json	Nanda shuttle timetable could not be loaded.	နန်တာဘတ်စ် အချိန်ဇယား ဖွင့်မရပါ။	Jadwal bus antar-jemput Nanda tidak dapat dimuat.
+方向	Direction	သွားမည့်ဘက်	Arah
+今天這個方向已經沒有班次了。	No more departures in this direction today.	ယနေ့ ဤဘက်သို့ ထွက်မည့် ဘတ်စ် မရှိတော့ပါ။	Tidak ada keberangkatan lagi ke arah ini hari ini.
+ · 付費市區公車 83 號	 · Paid city bus 83	 · အခပေး မြို့တွင်းဘတ်စ် ၈၃	 · Bus kota berbayar 83
+讀不到 data/city_bus.json	City bus data could not be loaded.	မြို့တွင်းဘတ်စ် ဒေတာ ဖွင့်မရပါ။	Data bus kota tidak dapat dimuat.
+從「{0}」站（光復路上）出發	Departing from “{0}” (Guangfu Road)	ကွမ်ဖုလမ်းရှိ “{0}” မှ ထွက်ခွာသည်	Berangkat dari “{0}” (Jalan Guangfu)
+暫時無法取得公車動態，請稍後再試。	Live bus arrivals are unavailable. Try again later.	ဘတ်စ်ရောက်ချိန် ဒေတာ မရပါ။ နောက်မှ ထပ်စမ်းပါ။	Perkiraan kedatangan bus tidak tersedia. Coba lagi nanti.
+目前沒有班次資訊	No service information available	ဘတ်စ် အချိန်အချက်အလက် မရှိပါ	Informasi layanan belum tersedia
+ · 末班車	 · Last bus	 · နောက်ဆုံးဘတ်စ်	 · Bus terakhir
+目前沒有行駛中的班次	No buses currently in service	လက်ရှိ ပြေးဆွဲနေသော ဘတ်စ် မရှိပါ	Tidak ada bus yang sedang beroperasi
+其他 {0} 條路線	Other routes ({0})	အခြား လမ်းကြောင်း ({0})	Rute lain ({0})
+資料來源：交通部 TDX 運輸資料流通服務平臺	Source: Ministry of Transportation TDX platform	အရင်းအမြစ်: သယ်ယူပို့ဆောင်ရေး ဝန်ကြီးဌာန TDX	Sumber: platform TDX Kementerian Transportasi
+即將發車	Departing soon	မကြာမီ ထွက်ခွာမည်	Segera berangkat
+{0} 分鐘後	In {0} min	{0} မိနစ်အတွင်း	Dalam {0} menit
+{0} 小時 {1} 分後	In {0} h {1} min	{0} နာရီ {1} မိနစ်အတွင်း	Dalam {0} jam {1} menit
+{0} 小時後	In {0} h	{0} နာရီအတွင်း	Dalam {0} jam
+校園公車	Campus bus	ကျောင်းဝင်းဘတ်စ်	Bus kampus
+今天是週日，校園公車停駛。	Campus buses do not run on Sundays.	တနင်္ဂနွေနေ့တွင် ကျောင်းဝင်းဘတ်စ် မပြေးဆွဲပါ။	Bus kampus tidak beroperasi pada hari Minggu.
+今天是週六，全天僅四班（PDF 未標示路線）。	Saturday service has four departures. The timetable does not specify routes.	စနေနေ့တွင် လေးကြိမ်သာ ထွက်သည်။ ဇယားတွင် လမ်းကြောင်း မဖော်ပြပါ။	Pada hari Sabtu hanya ada empat keberangkatan. Rute tidak tercantum pada jadwal.
+尚未發車	Not yet departed	မထွက်ခွာသေးပါ	Belum berangkat
+交管不停靠	Stop skipped due to traffic restrictions	ယာဉ်ထိန်းချုပ်မှုကြောင့် ဤမှတ်တိုင်တွင် မရပ်ပါ	Halte dilewati karena pembatasan lalu lintas
+末班車已過	Last bus has departed	နောက်ဆုံးဘတ်စ် ထွက်ခွာပြီးပါပြီ	Bus terakhir telah berangkat
+今日未營運	No service today	ယနေ့ မပြေးဆွဲပါ	Tidak beroperasi hari ini
+無班次資訊	No service information	အချိန်အချက်အလက် မရှိပါ	Tidak ada informasi layanan
+即將進站	Arriving soon	မကြာမီ ရောက်မည်	Segera tiba
+校園生活，從地圖開始	Explore campus from the map	မြေပုံဖြင့် ကျောင်းဝင်းကို လေ့လာပါ	Jelajahi kampus lewat peta
+看見朋友在哪裡，也找到今天要去的地方	See where your friends are and find your next destination	သူငယ်ချင်းများနှင့် မိမိသွားမည့် နေရာကို ရှာပါ	Lihat lokasi teman dan temukan tujuan Anda
+一起探索清大	Explore NTHU together	NTHU ကို အတူ လေ့လာကြမယ်	Jelajahi NTHU bersama
+登入後即可查看好友位置與校園 3D 地圖。	Sign in to view friend locations and the 3D campus map.	သူငယ်ချင်းများ၏ တည်နေရာနှင့် 3D ကျောင်းဝင်းမြေပုံ ကြည့်ရန် ဝင်ပါ။	Masuk untuk melihat lokasi teman dan peta kampus 3D.
+建立你的校園名片	Create your campus profile	ကျောင်းဝင်းပရိုဖိုင် ဖန်တီးပါ	Buat profil kampus Anda
+朋友會在地圖上看到這個暱稱	Friends will see this nickname on the map	မြေပုံပေါ်တွင် သူငယ်ချင်းများက ဤအမည်ပြောင်ကို မြင်မည်	Teman akan melihat nama panggilan ini di peta
+#### 位置分享	#### Location sharing	#### တည်နေရာ မျှဝေခြင်း	#### Berbagi lokasi
+分享狀態	Sharing status	မျှဝေမှု အခြေအနေ	Status berbagi
+在線	Online	အွန်လိုင်း	Online
+隱身	Invisible	မမြင်ရအောင် ဖျောက်ထား	Tersembunyi
+目前無法取得位置，地圖以清大為中心。	Location is unavailable. The map is centered on NTHU.	တည်နေရာ မရပါ။ မြေပုံကို NTHU တွင် ဗဟိုပြုထားသည်။	Lokasi tidak tersedia. Peta dipusatkan di NTHU.
+位置每 15 秒更新 · 好友看到：{0}	Location updates every 15 seconds · Friends see: {0}	တည်နေရာကို ၁၅ စက္ကန့်တိုင်း အပ်ဒိတ်လုပ်သည် · သူငယ်ချင်းများ မြင်သည်: {0}	Lokasi diperbarui setiap 15 detik · Teman melihat: {0}
+等待定位權限，地圖先顯示清大。	Waiting for location permission. The map shows NTHU for now.	တည်နေရာခွင့်ပြုချက် စောင့်နေသည်။ မြေပုံတွင် NTHU ကို ပြထားသည်။	Menunggu izin lokasi. Peta sementara menampilkan NTHU.
+自動判斷	Detect automatically	အလိုအလျောက် သတ်မှတ်ရန်	Deteksi otomatis
+只顯示在線	Show only online	အွန်လိုင်း ဟုသာ ပြရန်	Tampilkan status online saja
+好友看到的狀態	Status shown to friends	သူငယ်ချင်းများ မြင်ရမည့် အခြေအနေ	Status yang dilihat teman
+自訂文字	Custom text	ကိုယ်ပိုင် စာသား	Teks kustom
+自訂狀態	Custom status	ကိုယ်ပိုင် အခြေအနေ	Status kustom
+已暫停位置分享，地圖以清大為中心。	Location sharing is paused. The map is centered on NTHU.	တည်နေရာ မျှဝေမှု ခေတ္တရပ်ထားသည်။ မြေပုံကို NTHU တွင် ဗဟိုပြုထားသည်။	Berbagi lokasi dijeda. Peta dipusatkan di NTHU.
+#### 地圖顯示	#### Map display	#### မြေပုံပြသမှု	#### Tampilan peta
+夜間	Night	ညပိုင်း	Malam
+底圖樣式	Map style	မြေပုံပုံစံ	Gaya peta
+校園柔和	Soft campus	ကျောင်းဝင်း အရောင်ဖျော့	Kampus lembut
+街道細節	Street detail	လမ်း အသေးစိတ်	Detail jalan
+完整	All	အားလုံး	Semua
+建築名稱	Building labels	အဆောက်အအုံအမည်များ	Nama gedung
+精簡	Key buildings	အဓိက အဆောက်အအုံများ	Gedung utama
+關閉	Close	ပိတ်ရန်	Tutup
+位置、活動與地圖設定	Location, activity, and map settings	တည်နေရာ၊ လှုပ်ရှားမှုနှင့် မြေပုံ ဆက်တင်	Pengaturan lokasi, aktivitas, dan peta
+設定	Settings	ဆက်တင်	Pengaturan
+{0} 位好友在地圖上	{0} friends on the map	မြေပုံပေါ်တွင် သူငယ်ချင်း {0} ဦး	{0} teman di peta
+好友狀態暫時無法更新	Friend status could not be refreshed	သူငယ်ချင်း အခြေအနေကို ယခု အပ်ဒိတ်မရပါ	Status teman tidak dapat diperbarui
+沒有設定活動	No activity set	လှုပ်ရှားမှု မသတ်မှတ်ထားပါ	Aktivitas belum diatur
+{0} 分鐘前更新	Updated {0} min ago	လွန်ခဲ့သော {0} မိနစ်က အပ်ဒိတ်လုပ်ခဲ့သည်	Diperbarui {0} menit lalu
+📖 正在上{0}課	📖 In class: {0}	📖 အတန်းတက်နေသည်: {0}	📖 Sedang kuliah: {0}
+📚 讀書	📚 Studying	📚 စာလေ့လာနေသည်	📚 Sedang belajar
+😴 休息	😴 Resting	😴 အနားယူနေသည်	😴 Sedang beristirahat
+校園建築	Campus building	ကျောင်းဝင်း အဆောက်အအုံ	Gedung kampus
+無人	Nobody	လူမရှိပါ	Tidak ada orang
+國立清華大學校徽	National Tsing Hua University emblem	NTHU တက္ကသိုလ် အမှတ်တံဆိပ်	Lambang Universitas Nasional Tsing Hua
+打造未來的清華	Building NTHU's future	NTHU ၏ အနာဂတ်ကို တည်ဆောက်ခြင်း	Membangun masa depan NTHU
+高程資料	Elevation data	အမြင့်အချက်အလက်	Data elevasi
+校巴站牌 · {0}{1}	Campus bus stop · {0}{1}	ကျောင်းဝင်းဘတ်စ် မှတ်တိုင် · {0}{1}	Halte bus kampus · {0}{1}
+（{0}）	 ({0})	 ({0})	 ({0})
+校巴{0} · 估計位置	Campus bus {0} · estimated position	ကျောင်းဝင်းဘတ်စ် {0} · ခန့်မှန်းတည်နေရာ	Bus kampus {0} · perkiraan posisi
+暫無即時站況	Live station status unavailable	မှတ်တိုင် တိုက်ရိုက်အခြေအနေ မရပါ	Status stasiun langsung belum tersedia
+{0} 輛可借 · {1} 格可還	{0} bikes · {1} docks available	ငှားရန် {0} စီး · ပြန်အပ်ရန် {1} နေရာ	{0} sepeda · {1} tempat pengembalian tersedia
+校園公車停靠站。發車資訊可到通勤頁查看。	Campus bus stop. See Transport for departure times.	ကျောင်းဝင်းဘတ်စ် မှတ်တိုင်။ ထွက်ခွာချိန်ကို သွားလာရေးတွင် ကြည့်ပါ။	Halte bus kampus. Lihat Transportasi untuk waktu keberangkatan.
+{0} 自{1}發車 · 下一站 {2}	{0} departure from {1} · next stop {2}	{0} တွင် {1} မှ ထွက် · နောက်မှတ်တိုင် {2}	Berangkat pukul {0} dari {1} · halte berikutnya {2}
+依班表與道路距離推算，非 GPS 即時位置	Position estimated from the timetable and route distance.	အချိန်ဇယားနှင့် လမ်းကြောင်းအကွာအဝေးမှ တည်နေရာ ခန့်မှန်းထားသည်။	Posisi diperkirakan dari jadwal dan jarak rute.
+查看{0}介紹	About {0}	{0} အကြောင်း ကြည့်ရန်	Tentang {0}
+清華官方圖片與介紹 ↗	Official NTHU images and information ↗	NTHU ၏ တရားဝင် ဓာတ်ပုံနှင့် အချက်အလက် ↗	Foto dan informasi resmi NTHU ↗
+{0}照片	Photo of {0}	{0} ၏ ဓာတ်ပုံ	Foto {0}
+照片：{0}	Photo: {0}	ဓာတ်ပုံ: {0}	Foto: {0}
+在這裡：{0}	Here now: {0}	ဤနေရာတွင်: {0}	Di sini sekarang: {0}
+我的位置	My location	ကျွန်ုပ်၏ တည်နေရာ	Lokasi saya
+定位我的位置	Find my location	ကျွန်ုပ်၏ တည်နေရာ ရှာရန်	Temukan lokasi saya
+請用 HTTPS 開啟網站以使用定位	Open the app over HTTPS to use location services.	တည်နေရာသုံးရန် အက်ပ်ကို HTTPS ဖြင့် ဖွင့်ပါ။	Buka aplikasi melalui HTTPS untuk menggunakan lokasi.
+正在取得位置…	Getting your location…	တည်နေရာ ရယူနေသည်…	Mengambil lokasi Anda…
+你目前在地圖範圍外	You are outside the map area.	မြေပုံ ဧရိယာအပြင် ရောက်နေသည်။	Anda berada di luar area peta.
+請允許瀏覽器使用位置	Allow location access in your browser.	ဘရောက်ဇာတွင် တည်နေရာ အသုံးပြုခွင့် ပေးပါ။	Izinkan akses lokasi di browser Anda.
+目前無法取得位置，請再試一次	Location unavailable. Try again.	တည်နေရာ မရပါ။ ထပ်စမ်းပါ။	Lokasi tidak tersedia. Coba lagi.
+2D 校園地圖 · 3D 載入中	2D campus map · loading 3D	2D ကျောင်းဝင်းမြေပုံ · 3D ဖွင့်နေသည်	Peta kampus 2D · memuat 3D
+3D 載入較久 · 可繼續使用 2D 地圖	3D is taking longer · you can keep using 2D	3D ဖွင့်ရန် ကြာနေသည် · 2D ကို သုံးနိုင်သည်	Pemuatan 3D lebih lama · peta 2D tetap dapat digunakan
+3D 地圖暫停 · 平面地圖	3D map paused · showing 2D	3D ခေတ္တရပ်ထားသည် · 2D ပြထားသည်	Peta 3D dijeda · menampilkan 2D
+3D 地圖無法啟動 · 平面地圖	3D map unavailable · showing 2D	3D ဖွင့်မရပါ · 2D ပြထားသည်	Peta 3D tidak tersedia · menampilkan 2D
+清華大學校園平面地圖	NTHU 2D campus map	NTHU 2D ကျောင်းဝင်းမြေပုံ	Peta kampus 2D NTHU
+清大校本部西側的森林公園，地圖保留公園內的山坡起伏。	A wooded park west of NTHU's main campus, shown with its hillside terrain.	NTHU ပင်မကျောင်းဝင်း အနောက်ဘက်ရှိ တောင်စောင်း သစ်တောပန်းခြံ ဖြစ်သည်။	Taman berhutan di sebelah barat kampus utama NTHU, ditampilkan dengan kontur perbukitannya.
+新體育館、桌球館及游泳池前方的操場，跑道內側是足球場。	The track in front of the new gym, table tennis hall, and pool surrounds a soccer field.	အားကစားရုံသစ်၊ စားပွဲတင်တင်းနစ်ရုံနှင့် ရေကူးကန်ရှေ့ ပြေးလမ်းအတွင်း ဘောလုံးကွင်း ရှိသည်။	Lintasan di depan gedung olahraga baru, aula tenis meja, dan kolam renang mengelilingi lapangan sepak bola.
+清華代表性的湖畔景觀，設有環湖步道與進步碼頭。	An NTHU landmark with a lakeside path and Jinbu Pier.	NTHU ၏ အထင်ကရ ရေကန်တွင် ကန်ပတ်လမ်းနှင့် Jinbu ဆိပ်ခံတံတား ရှိသည်။	Danau ikonis NTHU dengan jalur tepi danau dan Dermaga Jinbu.
+沿克恭橋走上湖心島，就能抵達寄梅亭。亭名紀念清華校長周貽春。	Cross Kegong Bridge to reach Jimei Pavilion on the island. It commemorates Tsing Hua president Zhou Yichun.	Kegong တံတား ဖြတ်၍ ကျွန်းပေါ်ရှိ Jimei ဆောင်သို့ ရောက်နိုင်သည်။ Tsing Hua ကျောင်းအုပ် Zhou Yichun ကို ဂုဏ်ပြုထားသည်။	Seberangi Jembatan Kegong untuk mencapai Paviliun Jimei. Namanya mengenang pimpinan Tsing Hua, Zhou Yichun.
+旺宏館由四層弧形前棟、七層書本造型後棟及玻璃中庭組成。	The Macronix building combines a curved four-story wing, a seven-story book-shaped wing, and a glass atrium.	Macronix အဆောက်အအုံတွင် လေးထပ် အကွေးတောင်ပံ၊ ခုနစ်ထပ် စာအုပ်ပုံ တောင်ပံနှင့် မှန်ခန်းမ ရှိသည်။	Gedung Macronix terdiri dari sayap melengkung empat lantai, sayap berbentuk buku tujuh lantai, dan atrium kaca.
+校本部重要教學研究建築。	A major teaching and research building on the main campus.	ပင်မကျောင်းဝင်းရှိ အရေးပါသော သင်ကြားရေးနှင့် သုတေသန အဆောက်အအုံ ဖြစ်သည်။	Gedung pengajaran dan penelitian utama di kampus utama.
+清華校友與校園歷史展示空間。	Exhibits on NTHU alumni and campus history.	NTHU ကျောင်းသားဟောင်းများနှင့် ကျောင်းဝင်းသမိုင်း ပြခန်း ဖြစ်သည်။	Ruang pameran tentang alumni NTHU dan sejarah kampus.
+十八尖山	Eighteen Peaks Mountain	Eighteen Peaks တောင်	Gunung Eighteen Peaks
+田徑場	Athletics Track	ပြေးခုန်ပစ်ကွင်း	Lintasan atletik
+成功湖	Cheng Kung Lake	Cheng Kung ရေကန်	Danau Cheng Kung
+寄梅亭	Jimei Pavilion	Jimei ဆောင်	Paviliun Jimei
+總圖書館	Main Library	ဗဟိုစာကြည့်တိုက်	Perpustakaan Utama
+台達館	Delta Building	Delta အဆောက်အအုံ	Gedung Delta
+名人堂	Hall of Fame	ဂုဏ်ပြုခန်းမ	Aula Kehormatan
+大禮堂	Auditorium	ခန်းမကြီး	Auditorium
+{0} · 第{1}節	{0} · periods {1}	{0} · အချိန်ပိုင်း {1}	{0} · jam ke-{1}
+{0}的節次	Periods for {0}	{0} ၏ အချိန်ပိုင်းများ	Jam kuliah hari {0}
+權重須為 0 到 100 的整數。	Weights must be integers from 0 to 100.	ဝေစုသည် ၀ မှ ၁၀၀ အထိ ကိန်းပြည့် ဖြစ်ရမည်။	Bobot harus bilangan bulat antara 0 dan 100.
+放大	Zoom in	ချဲ့ရန်	Perbesar
+縮小	Zoom out	ချုံ့ရန်	Perkecil
+將地圖轉回正北	Reset bearing to north	မြေပုံကို မြောက်ဘက်သို့ ပြန်လှည့်ရန်	Kembalikan orientasi ke utara
+切換地圖資料來源	Toggle map attribution	မြေပုံ အရင်းအမြစ် ပြရန်	Tampilkan sumber peta
+地圖意見回饋	Map feedback	မြေပုံ အကြံပြုချက်	Masukan tentang peta
+往南大校區	To Nanda Campus	နန်တာ ကျောင်းဝင်းသို့	Ke Kampus Nanda
+往校本部	To Main Campus	ပင်မကျောင်းဝင်းသို့	Ke Kampus Utama
+清華大學	National Tsing Hua University	အမျိုးသား Tsing Hua တက္ကသိုလ်	Universitas Nasional Tsing Hua
+北校門口	North Gate	မြောက်ဂိတ်	Gerbang Utara
+綜二館	General Building II	ဘက်စုံသုံး အဆောက်အအုံ ၂	Gedung Serbaguna II
+南大校區校門口	Nanda Campus Gate	နန်တာ ကျောင်းဝင်းဂိတ်	Gerbang Kampus Nanda
+南大校區	Nanda Campus	နန်တာ ကျောင်းဝင်း	Kampus Nanda
+楓林小徑	Maple Trail	မေပယ်တောလမ်း	Jalur Maple
+奕園停車場	Yiyuan Parking Lot	Yiyuan ကားရပ်နားရာ	Parkir Yiyuan
+南門停車場	South Gate Parking Lot	တောင်ဂိတ် ကားရပ်နားရာ	Parkir Gerbang Selatan
+台積館	TSMC Building	TSMC အဆောက်အအုံ	Gedung TSMC
+人社院	Humanities and Social Sciences	လူမှုရေးနှင့် လူသားပညာ ကောလိပ်	Humaniora dan Ilmu Sosial
+人社院/生科館	Humanities / Life Sciences	လူသားပညာ / ဇီဝသိပ္ပံ	Humaniora / Ilmu Hayati
+一台積館	Route 1 via TSMC Building	လမ်းကြောင်း ၁ · TSMC အဆောက်အအုံမှတစ်ဆင့်	Rute 1 via Gedung TSMC
+二教育大樓	Route 2 via Education Building	လမ်းကြောင်း ၂ · ပညာရေးအဆောက်အအုံမှတစ်ဆင့်	Rute 2 via Gedung Pendidikan
+台積館(經寶山路)	TSMC Building (via Baoshan Road)	TSMC အဆောက်အအုံ (Baoshan လမ်းမှတစ်ဆင့်)	Gedung TSMC (via Jalan Baoshan)
+竹師教育學院大樓/南門停車場(經寶山路)	College of Education / South Gate Parking (via Baoshan Road)	ပညာရေးကောလိပ် / တောင်ဂိတ် ကားရပ်နားရာ (Baoshan လမ်း)	Fakultas Pendidikan / Parkir Gerbang Selatan (via Jalan Baoshan)
+校本部→南大校區中途站只能上車不能下車；車輛為遊覽車，42 席滿即不開放站位。	Toward Nanda, intermediate stops are boarding only. The coach has 42 seats and no standing room.	နန်တာသို့ သွားစဉ် ကြားမှတ်တိုင်များတွင် တက်ရန်သာ ခွင့်ပြုသည်။ ထိုင်ခုံ ၄၂ ခုံ ရှိပြီး မတ်တပ်ရပ်၍ မရပါ။	Menuju Nanda, halte perantara hanya untuk naik. Bus memiliki 42 kursi dan tidak mengizinkan penumpang berdiri.
+校運會停課，僅 4 班次（紅線，自校門口發車）	Classes are suspended for Sports Day. Four red-line buses depart from the campus gate.	အားကစားနေ့ကြောင့် အတန်းပိတ်သည်။ ကျောင်းဝင်းဂိတ်မှ အနီလိုင်း ဘတ်စ် လေးကြိမ်သာ ထွက်သည်။	Kuliah ditiadakan saat Hari Olahraga. Empat bus jalur merah berangkat dari gerbang kampus.
+校運會停課，僅 4 班次	Classes are suspended for Sports Day. Four buses run.	အားကစားနေ့ကြောင့် အတန်းပိတ်သည်။ ဘတ်စ် လေးကြိမ်သာ ပြေးဆွဲသည်။	Kuliah ditiadakan saat Hari Olahraga. Bus hanya beroperasi empat kali.
+行憲紀念日連假停駛	No service over the Constitution Day holiday.	ဖွဲ့စည်းပုံအခြေခံဥပဒေနေ့ ပိတ်ရက်တွင် မပြေးဆွဲပါ။	Tidak beroperasi selama libur Hari Konstitusi.
+清華大學(小吃部)	NTHU (Snack Bar)	NTHU (မုန့်ဆိုင်)	NTHU (Kantin)
+清華大學(北校門)	NTHU (North Gate)	NTHU (မြောက်ဂိတ်)	NTHU (Gerbang Utara)
+清華大學(台達館)	NTHU (Delta Building)	NTHU (Delta အဆောက်အအုံ)	NTHU (Gedung Delta)
+清華大學(南大校區)	NTHU (Nanda Campus)	NTHU (နန်တာ ကျောင်းဝင်း)	NTHU (Kampus Nanda)
+查看行程、課表與好友共同空檔	See your plans, timetable, and shared free time	အစီအစဉ်၊ အတန်းဇယားနှင့် အားလုံးအားလပ်ချိန်ကို ကြည့်ပါ	Lihat agenda, jadwal kuliah, dan waktu luang bersama
+行程總覽	Agenda	အစီအစဉ် အနှစ်ချုပ်	Agenda
+揪團	Group planner	အဖွဲ့ အစီအစဉ်	Rencana grup
+好友課表	Friends’ timetables	သူငယ်ချင်းများ၏ အတန်းဇယား	Jadwal teman
+選擇好友	Select a friend	သူငယ်ချင်း ရွေးပါ	Pilih teman
+上一週	Previous week	ယခင်အပတ်	Minggu sebelumnya
+下一週	Next week	နောက်အပတ်	Minggu berikutnya
+今天	Today	ယနေ့	Hari ini
+全天	All day	တစ်နေ့လုံး	Sepanjang hari
+大家都有空	Everyone is free	အားလုံး အားလပ်သည်	Semua tersedia
+新增行程	Add event	အစီအစဉ် ထည့်ရန်	Tambah acara
+行程名稱	Event name	အစီအစဉ်အမည်	Nama acara
+行程日期	Event date	အစီအစဉ်ရက်စွဲ	Tanggal acara
+開始時間	Start time	စချိန်	Waktu mulai
+結束時間	End time	ပြီးချိန်	Waktu selesai
+重複頻率	Repeats	ထပ်တလဲလဲ ကာလ	Ulangi
+重複截止日（選填）	Repeat until (optional)	ထပ်လုပ်မည့် နောက်ဆုံးရက် (ရွေးချယ်နိုင်သည်)	Ulangi sampai (opsional)
+結束時間早於開始時間時，行程會延續到隔天。	If the end time is earlier than the start time, the event continues into the next day.	ပြီးချိန်က စချိန်ထက် စောလျှင် အစီအစဉ်သည် နောက်နေ့အထိ ဆက်သည်။	Jika waktu selesai lebih awal dari waktu mulai, acara berlanjut hingga hari berikutnya.
+儲存行程	Save event	အစီအစဉ် သိမ်းရန်	Simpan acara
+請填寫行程名稱，並確認日期及時間。	Enter an event name and check the date and time.	အစီအစဉ်အမည် ဖြည့်ပြီး ရက်စွဲနှင့် အချိန်ကို စစ်ပါ။	Masukkan nama acara dan periksa tanggal serta waktunya.
+管理本週行程	Manage this week’s events	ယခုအပတ် အစီအစဉ်များ စီမံရန်	Kelola acara minggu ini
+選擇行程	Select an event	အစီအစဉ် ရွေးပါ	Pilih acara
+刪除行程或整個循環	Delete event or entire series	အစီအစဉ် သို့မဟုတ် စီးရီးတစ်ခုလုံး ဖျက်ရန်	Hapus acara atau seluruh rangkaian
+確認刪除	Confirm deletion	ဖျက်မည်ကို အတည်ပြုရန်	Konfirmasi penghapusan
+行事曆資料暫時無法讀取或儲存。	Calendar data could not be loaded or saved.	ပြက္ခဒိန်ဒေတာ ဖွင့်၍ သို့မဟုတ် သိမ်း၍ မရပါ။	Data kalender tidak dapat dimuat atau disimpan.
+課表 · 一次性行程 · 循環行程	Classes · One-time events · Recurring events	အတန်းများ · တစ်ကြိမ် အစီအစဉ်များ · ထပ်တလဲလဲ အစီအစဉ်များ	Kelas · Acara sekali · Acara berulang
+一次性	Once	တစ်ကြိမ်	Sekali
+每天	Daily	နေ့စဉ်	Setiap hari
+每週	Weekly	အပတ်စဉ်	Setiap minggu
+每兩週	Every two weeks	နှစ်ပတ်တစ်ကြိမ်	Setiap dua minggu
+每月	Monthly	လစဉ်	Setiap bulan
+接受邀請後，群組成員可查看大家都有空的時段。	After accepting an invitation, group members can see when everyone is free.	ဖိတ်ကြားချက် လက်ခံပြီးလျှင် အဖွဲ့ဝင်များသည် အားလုံး အားလပ်သောအချိန်ကို ကြည့်နိုင်သည်။	Setelah menerima undangan, anggota grup dapat melihat kapan semua orang luang.
+接受	Accept	လက်ခံရန်	Terima
+建立群組	Create group	အဖွဲ့ ဖန်တီးရန်	Buat grup
+群組名稱	Group name	အဖွဲ့အမည်	Nama grup
+請輸入群組名稱。	Enter a group name.	အဖွဲ့အမည် ရိုက်ပါ။	Masukkan nama grup.
+建立群組並邀請好友，就能查看共同空檔。	Create a group and invite friends to find shared free time.	အဖွဲ့ ဖန်တီးပြီး သူငယ်ချင်းများကို ဖိတ်၍ အားလပ်ချိန် ရှာပါ။	Buat grup dan undang teman untuk menemukan waktu luang bersama.
+選擇群組	Select a group	အဖွဲ့ ရွေးပါ	Pilih grup
+顯示全天時段	Show all hours	တစ်နေ့လုံး ပြရန်	Tampilkan semua jam
+已加入成員：{0}	Joined members: {0}	ပါဝင်ပြီးသူများ: {0}	Anggota yang bergabung: {0}
+至少兩位成員加入後才會顯示共同空檔。	Shared free time appears once at least two people have joined.	အနည်းဆုံး လူနှစ်ဦး ပါဝင်မှ အားလပ်ချိန်ကို ပြမည်။	Waktu luang bersama tampil setelah minimal dua anggota bergabung.
+這週顯示的時段沒有共同空檔。	There is no shared free time in the hours shown this week.	ယခုအပတ် ပြထားသော အချိန်တွင် အားလုံး အားလပ်ချိန် မရှိပါ။	Tidak ada waktu luang bersama pada jam yang ditampilkan minggu ini.
+你沒有這個群組的存取權限。	You do not have access to this group.	ဤအဖွဲ့ကို ဝင်ကြည့်ခွင့် မရှိပါ။	Anda tidak memiliki akses ke grup ini.
+共同空檔依已登錄的課程與行程計算。	Shared availability is calculated from saved classes and events.	သိမ်းထားသည့် အတန်းများနှင့် အစီအစဉ်များမှ အားလပ်ချိန်ကို တွက်ချက်သည်။	Waktu luang bersama dihitung dari kelas dan acara yang tersimpan.
+接受後會將你的課表與行程納入這個群組的空檔計算。	Accepting includes your timetable and events in this group’s availability calculation.	လက်ခံလျှင် ဤအဖွဲ့၏ အားလပ်ချိန် တွက်ချက်ရာတွင် သင့်အတန်းဇယားနှင့် အစီအစဉ်များ ပါဝင်မည်။	Menerima undangan akan menyertakan jadwal dan acara Anda dalam perhitungan waktu luang grup ini.

@@ -67,11 +67,6 @@ def logout_and_hide() -> None:
     st.logout()
 
 
-def toggle_share_mode() -> None:
-    current = st.session_state.get("share_mode", ONLINE)
-    st.session_state["share_mode"] = INVISIBLE if current == ONLINE else ONLINE
-
-
 def _activity(lat: float, lon: float, accuracy: float | None, email: str) -> str:
     state = st.session_state
     choice = state.get("activity_choice", "自動判斷")

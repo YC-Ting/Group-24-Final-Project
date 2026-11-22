@@ -9,6 +9,7 @@ import streamlit as st
 from services.campus_bus import campus_bus_paths, campus_bus_route_plan, load_campus_bus
 from services.campus_places import point_in_polygon
 from services.campus_scenery import load_scenery
+from services.i18n import messages
 from services.map_labels import DISPLAY_NAMES, PRIORITY
 
 
@@ -33,7 +34,7 @@ _MAP = st.components.v2.component(
         '<div class="campus-preview"><canvas role="img" aria-label="清華大學校本部平面地圖"></canvas>'
         '<div class="campus-preview-people"></div>'
         '<div class="transport-preview-card" hidden></div>'
-        '<div class="campus-preview-status" role="status">3D 地圖載入中</div>'
+        '<div class="campus-preview-status" role="status">2D 校園地圖 · 3D 載入中</div>'
         '<a class="campus-preview-credit" href="https://www.openstreetmap.org/copyright" '
         'target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>'
         '<div class="campus-location-control">'
@@ -124,7 +125,7 @@ def map_payload(buildings: list[dict], places: list[dict], scenery: dict | None 
 def render_campus_map(data: dict):
     return _MAP(
         key="campus_maplibre",
-        data=data,
+        data={**data, "messages": messages()},
         width="stretch",
         height="stretch",
         on_friend_change=lambda: None,

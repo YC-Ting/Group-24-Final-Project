@@ -2,6 +2,11 @@ const STYLES = {
   "街道細節": "https://tiles.openfreemap.org/styles/liberty",
   "夜間": "https://tiles.openfreemap.org/styles/dark",
 };
+
+function tr(state, source, ...args) {
+  const text = state.data.messages?.[source] ?? source ?? "";
+  return args.length ? text.replace(/\{(\d+)\}/g, (_, index) => args[index] ?? "") : text;
+}
 const LANDMARKS = [
   {name: "十八尖山", lon: 120.9846069, lat: 24.7925323, kind: "park",
     description: "清大校本部西側的森林公園，地圖保留公園內的山坡起伏。",
@@ -31,9 +36,10 @@ const LANDMARKS = [
   {name: "名人堂", kind: "building", description: "清華校友與校園歷史展示空間。",
     source: "https://alumni.site.nthu.edu.tw/p/412-1346-11829.php?Lang=zh-tw"},
 ];
-const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": "#e5e2d7"}}]};
+const MAP_BACKGROUND = "#eef0d3";
+const LOCAL_STYLE = {version: 8, sources: {}, layers: [{id: "background", type: "background", paint: {"background-color": MAP_BACKGROUND}}]};
 const GROUND_COLORS = {
-  campus: "#ded9c2", open: "#d3cdb3", wood: "#879c79", grass: "#bfcba1", water: "#83aaa0",
+  campus: "#e7ebc6", open: "#dce5b8", wood: "#96caa4", grass: "#c3dc89", water: "#96cfc1",
 };
 const SPORTS_COLORS = {infield: "#a9b879", pitch: "#83a36c", track: "#b67261", lanes: "#f6e6ca"};
 const CAMPUS_TERRAIN_EXAGGERATION = 1.2;
@@ -65,14 +71,14 @@ const MATERIALS = {
 const CONSTRUCTION_NAME = "大禮堂";
 const CONSTRUCTION_SLOGAN = "打造未來的清華";
 
-function constructionSign() {
+function constructionSign(state) {
   const sign = document.createElement("div");
   sign.className = "construction-sign";
   const emblem = document.createElement("img");
   emblem.src = NTHU_EMBLEM_URL;
-  emblem.alt = "國立清華大學校徽";
+  emblem.alt = tr(state, "國立清華大學校徽");
   const slogan = document.createElement("strong");
-  slogan.textContent = CONSTRUCTION_SLOGAN;
+  slogan.textContent = tr(state, CONSTRUCTION_SLOGAN);
   sign.append(emblem, slogan);
   return sign;
 }
@@ -118,7 +124,7 @@ function addConstructionSite(state) {
     paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "top"]}});
   if (!state.constructionMarker) {
-    state.constructionMarker = new state.lib.Marker({element: constructionSign(), anchor: "bottom"})
+    state.constructionMarker = new state.lib.Marker({element: constructionSign(state), anchor: "bottom"})
       .setLngLat([place.lon, place.lat]).addTo(map);
   }
 }
@@ -465,13 +471,14 @@ function alignArchitecture(state) {
   source.setData({type: "FeatureCollection", features});
 }
 
-function addCampusTerrain(map) {
+function addCampusTerrain(state) {
+  const {map} = state;
   if (map.getSource("campus-elevation")) return;
   map.addSource("campus-elevation", {
     type: "raster-dem", encoding: "terrarium", tileSize: 256, minzoom: 14, maxzoom: 14,
     bounds: [120.959473, 24.766785, 121.02539, 24.806681],
     tiles: [`${LOCAL_ASSETS.href}terrain/{z}/{x}/{y}.png`],
-    attribution: '高程資料：<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>',
+    attribution: `${tr(state, "高程資料")}: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>`,
   });
   map.setTerrain({source: "campus-elevation", exaggeration: CAMPUS_TERRAIN_EXAGGERATION});
   // Shade the ground above the land colors, below water, paths and buildings.
@@ -576,14 +583,14 @@ function transportModels(items) {
   const features = items.flatMap(item => {
     const parts = item.type === "bike" ? [
       [-4, -2, 8, 4, 0, 0.2, "#b5b7a5"],
-      [-4, -0.8, 1, 1.6, 0.2, 1.55, "#f4bb45"],
-      ...[-2.5, -1.1, 0.3, 1.7, 3.1].map(x => [x, -1.1, 0.35, 2.2, 0.2, 1.1, "#c7892d"]),
+      [-4, -0.8, 1, 1.6, 0.2, 1.55, "#e3e17c"],
+      ...[-2.5, -1.1, 0.3, 1.7, 3.1].map(x => [x, -1.1, 0.35, 2.2, 0.2, 1.1, "#a49c4a"]),
     ] : item.type === "stop" ? [
       [-0.28, -0.28, 0.56, 0.56, 0, 3.3, "#4a565e"],
-      [-0.6, -0.32, 1.2, 0.64, 2.35, 3.35, "#477b91"],
+      [-0.6, -0.32, 1.2, 0.64, 2.35, 3.35, "#96cfc1"],
       [-0.4, -0.38, 0.8, 0.76, 2.6, 2.94, "#eaf4f0"],
     ] : [
-      [-1.35, -4.4, 2.7, 8.8, 0.2, 1.7, item.line === "紅線" ? "#c6524b" : "#278065"],
+      [-1.35, -4.4, 2.7, 8.8, 0.2, 1.7, item.line === "紅線" ? "#c3dc89" : "#96caa4"],
       [-1.30, -4.15, 2.6, 8.3, 1.7, 2.7, "#3e5055"],
       [-1.25, -4.2, 2.5, 8.4, 2.7, 3.1, "#f7f0df"],
     ];
@@ -631,24 +638,26 @@ function addTransportModels(state) {
   state.transportClickAttached = true;
 }
 
-function transportTitle(item) {
-  if (item.type === "stop") return `校巴站牌 · ${item.name}${item.line ? `（${item.line}）` : ""}`;
-  return item.type === "bike" ? `YouBike · ${item.name}` : `校巴${item.line} · 估計位置`;
+function transportTitle(state, item) {
+  const line = item.line ? tr(state, item.line) : "";
+  if (item.type === "stop") return tr(state, "校巴站牌 · {0}{1}", tr(state, item.name), line ? tr(state, "（{0}）", line) : "");
+  return item.type === "bike" ? `YouBike · ${tr(state, item.name)}` : tr(state, "校巴{0} · 估計位置", line);
 }
 
-function transportDetails(item) {
+function transportDetails(state, item) {
   const content = document.createElement("div");
   const title = document.createElement("strong");
-  title.textContent = transportTitle(item);
+  title.textContent = transportTitle(state, item);
   content.append(title);
   const details = item.type === "bike"
     ? item.can_rent == null
-      ? ["暫無即時站況"]
-      : [`${item.can_rent} 輛可借 · ${item.can_return} 格可還`,
+      ? [tr(state, "暫無即時站況")]
+      : [tr(state, "{0} 輛可借 · {1} 格可還", item.can_rent, item.can_return),
         `${item.updated_at} · ${item.source}`]
     : item.type === "stop"
-      ? ["校園公車停靠站。發車資訊可到通勤頁查看。"]
-      : [`${item.departure} 自${item.origin}發車 · 下一站 ${item.next_stop}`, "依班表與道路距離推算，非 GPS 即時位置"];
+      ? [tr(state, "校園公車停靠站。發車資訊可到通勤頁查看。")]
+      : [tr(state, "{0} 自{1}發車 · 下一站 {2}", item.departure, tr(state, item.origin), tr(state, item.next_stop)),
+        tr(state, "依班表與道路距離推算，非 GPS 即時位置")];
   for (const text of details) {
     const row = document.createElement("div");
     row.textContent = text;
@@ -657,11 +666,11 @@ function transportDetails(item) {
   return content;
 }
 
-function transportButton(item, onClick) {
+function transportButton(state, item, onClick) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `transport-marker ${item.type}${item.line === "紅線" ? " is-red" : ""}`;
-  button.title = transportTitle(item);
+  button.title = transportTitle(state, item);
   button.setAttribute("aria-label", button.title);
   button.addEventListener("click", event => {
     event.stopPropagation();
@@ -675,7 +684,7 @@ function openTransportPopup(state, id) {
   if (!item) return;
   state.transportPopup?.remove();
   state.transportPopup = new state.lib.Popup({offset: 25})
-    .setLngLat([item.lng, item.lat]).setDOMContent(transportDetails(item)).addTo(state.map);
+    .setLngLat([item.lng, item.lat]).setDOMContent(transportDetails(state, item)).addTo(state.map);
   state.transportSelection = id;
   state.transportDetailsSignature = transportDetailsSignature(item);
 }
@@ -706,7 +715,7 @@ function updateTransport(state) {
   }
   for (const item of items) {
     if (!existing.has(item.id)) {
-      const button = transportButton(item, () => openTransportPopup(state, item.id));
+      const button = transportButton(state, item, () => openTransportPopup(state, item.id));
       existing.set(item.id, new state.lib.Marker({element: button, anchor: "bottom", offset: [0, -4]})
         .setLngLat([item.lng, item.lat]).addTo(state.map));
     } else {
@@ -722,7 +731,7 @@ function updateTransport(state) {
       const detailsSignature = transportDetailsSignature(selected);
       if (state.transportDetailsSignature !== detailsSignature) {
         state.transportDetailsSignature = detailsSignature;
-        state.transportPopup.setDOMContent(transportDetails(selected));
+        state.transportPopup.setDOMContent(transportDetails(state, selected));
       }
     } else {
       state.transportPopup.remove();
@@ -740,25 +749,26 @@ function addLandmarks(state) {
     const element = document.createElement("button");
     element.type = "button";
     element.className = `landmark-marker ${landmark.kind}`;
-    element.textContent = landmark.name;
-    element.setAttribute("aria-label", `查看${landmark.name}介紹`);
+    const label = tr(state, landmark.name);
+    element.textContent = label;
+    element.setAttribute("aria-label", tr(state, "查看{0}介紹", label));
     element.addEventListener("click", event => {
       event.stopPropagation();
       const content = document.createElement("div");
       const title = document.createElement("strong");
-      title.textContent = landmark.name;
+      title.textContent = label;
       const description = document.createElement("p");
-      description.textContent = landmark.description;
+      description.textContent = tr(state, landmark.description);
       const source = document.createElement("a");
       source.href = landmark.source;
       source.target = "_blank";
       source.rel = "noopener noreferrer";
-      source.textContent = "清華官方圖片與介紹 ↗";
+      source.textContent = tr(state, "清華官方圖片與介紹 ↗");
       content.append(title);
       if (landmark.photo) {
         const photo = document.createElement("img");
         photo.src = landmark.photo;
-        photo.alt = `${landmark.name}照片`;
+        photo.alt = tr(state, "{0}照片", label);
         photo.loading = "lazy";
         photo.className = "landmark-photo";
         const credit = document.createElement("a");
@@ -766,7 +776,7 @@ function addLandmarks(state) {
         credit.target = "_blank";
         credit.rel = "noopener noreferrer";
         credit.className = "landmark-credit";
-        credit.textContent = `照片：${landmark.author}`;
+        credit.textContent = tr(state, "照片：{0}", landmark.author);
         const license = document.createElement("a");
         license.href = "https://creativecommons.org/licenses/by-sa/4.0/";
         license.target = "_blank";
@@ -796,8 +806,8 @@ function updateLabels(state) {
   ).map((place) => {
     const element = document.createElement("div");
     element.className = `building-label${place.priority > 0 ? " is-key" : ""}`;
-    element.textContent = place.display_name;
-    element.setAttribute("aria-label", place.name);
+    element.textContent = state.data.messages?.[place.name] || place.display_name;
+    element.setAttribute("aria-label", tr(state, place.name));
     const marker = new state.lib.Marker({element, anchor: "center", pitchAlignment: "viewport"})
       .setLngLat([place.lon, place.lat]).addTo(state.map);
     return {marker, element, place};
@@ -820,7 +830,7 @@ function layoutLabels(state) {
     const {element, place} = entry;
     const point = map.project([place.lon, place.lat]);
     if (point.x < 12 || point.x > width - 12 || point.y < 12 || point.y > height - 12) continue;
-    const labelWidth = Math.max(34, place.display_name.length * (place.priority > 0 ? 12 : 11) + 10);
+    const labelWidth = Math.max(34, element.textContent.length * (place.priority > 0 ? 12 : 11) + 10);
     const rect = {left: point.x - labelWidth / 2 - 5, right: point.x + labelWidth / 2 + 5,
       top: point.y - 11, bottom: point.y + 11};
     if (accepted.some(other => rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)) continue;
@@ -834,12 +844,12 @@ function personMarker(state, person) {
   const element = document.createElement(person.is_me ? "div" : "button");
   if (!person.is_me) element.type = "button";
   element.className = `person-marker${person.is_me ? " is-me" : ""}`;
-  element.title = `${person.name} · ${person.activity || "在線"}`;
+  element.title = `${person.name} · ${person.activity || tr(state, "在線")}`;
   element.setAttribute("aria-label", element.title);
 
   const avatar = document.createElement("span");
   avatar.className = "person-avatar";
-  avatar.textContent = person.name[0] || "友";
+  avatar.textContent = person.name[0] || "?";
   if (person.avatar) {
     const image = document.createElement("img");
     image.alt = "";
@@ -876,9 +886,9 @@ function attachBuildingPopup(state) {
     const props = feature.properties;
     const content = document.createElement("div");
     const name = document.createElement("strong");
-    name.textContent = props.name;
+    name.textContent = tr(state, props.name);
     const occupants = document.createElement("div");
-    occupants.textContent = `在這裡：${props.occupants}`;
+    occupants.textContent = tr(state, "在這裡：{0}", props.occupants === "無人" ? tr(state, "無人") : props.occupants);
     content.append(name, occupants);
     new state.lib.Popup({offset: 12}).setLngLat(event.lngLat).setDOMContent(content).addTo(state.map);
   });
@@ -900,6 +910,7 @@ function drawCampusPreview(state) {
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
   const context = canvas.getContext("2d");
+  if (!context) return;
   const map = state.mapData;
   const reference = state.previewCenter;
   const scale = previewScale(state, width, height);
@@ -908,6 +919,8 @@ function drawCampusPreview(state) {
     height / 2 - (lat - reference[1]) * scale,
   ];
   context.scale(pixelRatio, pixelRatio);
+  context.fillStyle = MAP_BACKGROUND;
+  context.fillRect(0, 0, width, height);
   const trace = (points) => {
     points.forEach((point, index) => {
       const [x, y] = project(point);
@@ -948,7 +961,7 @@ function drawCampusPreview(state) {
     context.beginPath();
     trace(road.geometry.coordinates);
     context.lineWidth = road.properties.class === "street" ? 2 : 1;
-    context.strokeStyle = "#f1e8d5";
+    context.strokeStyle = "#fffdf1";
     context.stroke();
   }
   for (const {geometry, properties: {kind}} of CAMPUS_SPORTS_GROUND.features) {
@@ -971,7 +984,7 @@ function drawCampusPreview(state) {
     const [x, y] = project(point);
     context.beginPath();
     context.arc(x, y, 1.6 + index % 3 / 2, 0, Math.PI * 2);
-    context.fillStyle = index % 3 ? "#6e9065" : "#cfad62";
+    context.fillStyle = index % 3 ? "#6f9e78" : "#d4cc72";
     context.fill();
   }
   context.font = "600 11px system-ui";
@@ -983,8 +996,9 @@ function drawCampusPreview(state) {
     const place = map.labels.find(item => item.name === landmark.name) || landmark;
     if (place.lon == null || place.lat == null) continue;
     const [x, y] = project([place.lon, place.lat]);
-    context.strokeText(place.name, x, y);
-    context.fillText(place.name, x, y);
+    const label = tr(state, place.name);
+    context.strokeText(label, x, y);
+    context.fillText(label, x, y);
   }
   const markers = preview.querySelector(".campus-preview-people");
   markers.replaceChildren(...state.data.people.flatMap(person => {
@@ -998,14 +1012,14 @@ function drawCampusPreview(state) {
   const construction = map.labels.find(place => place.name === CONSTRUCTION_NAME);
   if (construction) {
     const [x, y] = project([construction.lon, construction.lat]);
-    const sign = constructionSign();
+    const sign = constructionSign(state);
     sign.style.left = `${x}px`;
     sign.style.top = `${y}px`;
     markers.append(sign);
   }
   if (state.localPosition) {
     const [x, y] = project(state.localPosition);
-    const dot = locationDot();
+    const dot = locationDot(state);
     dot.style.left = `${x}px`;
     dot.style.top = `${y}px`;
     markers.append(dot);
@@ -1015,7 +1029,7 @@ function drawCampusPreview(state) {
   for (const item of transport) {
     const [x, y] = project([item.lng, item.lat]);
     if (x < 0 || x > width || y < 0 || y > height) continue;
-    const marker = transportButton(item, () => {
+    const marker = transportButton(state, item, () => {
       state.previewTransportSelection = item.id;
       drawCampusPreview(state);
     });
@@ -1028,12 +1042,12 @@ function drawCampusPreview(state) {
   if (selected) {
     const close = document.createElement("button");
     close.type = "button";
-    close.textContent = "關閉";
+    close.textContent = tr(state, "關閉");
     close.onclick = () => {
       state.previewTransportSelection = null;
       panel.hidden = true;
     };
-    panel.replaceChildren(transportDetails(selected), close);
+    panel.replaceChildren(transportDetails(state, selected), close);
   }
 }
 
@@ -1055,17 +1069,17 @@ function loadMapLibre() {
   return libraryPromise;
 }
 
-function locationDot() {
+function locationDot(state) {
   const dot = document.createElement("div");
   dot.className = "campus-location-dot";
-  dot.setAttribute("aria-label", "我的位置");
+  dot.setAttribute("aria-label", tr(state, "我的位置"));
   return dot;
 }
 
 function syncLocationDot(state) {
   if (!state.map || !state.localPosition) return;
   if (!state.locationMarker) {
-    state.locationMarker = new state.lib.Marker({element: locationDot()}).setLngLat(state.localPosition).addTo(state.map);
+    state.locationMarker = new state.lib.Marker({element: locationDot(state)}).setLngLat(state.localPosition).addTo(state.map);
     return;
   }
   state.locationMarker.setLngLat(state.localPosition);
@@ -1097,6 +1111,7 @@ function attachPreviewPan(state) {
     const lon = drag.center[0] - (event.clientX - drag.x) / (scale * 0.908);
     const lat = drag.center[1] + (event.clientY - drag.y) / scale;
     state.previewCenter = [Math.max(west, Math.min(east, lon)), Math.max(south, Math.min(north, lat))];
+    if (state.map) state.map.jumpTo({center: state.previewCenter});
     drawCampusPreview(state);
   });
   canvas.addEventListener("lostpointercapture", () => { drag = null; });
@@ -1119,12 +1134,12 @@ function attachLocateButton(state, parentElement) {
       return;
     }
     if (!navigator.geolocation || !window.isSecureContext) {
-      showMessage("請用 HTTPS 開啟網站以使用定位");
+      showMessage(tr(state, "請用 HTTPS 開啟網站以使用定位"));
       resetToCampus(state);
       return;
     }
     button.disabled = true;
-    showMessage("正在取得位置…", false);
+    showMessage(tr(state, "正在取得位置…"), false);
     navigator.geolocation.getCurrentPosition(({coords}) => {
       button.disabled = false;
       if (state.data.online === false) {
@@ -1135,7 +1150,7 @@ function attachLocateButton(state, parentElement) {
       const {longitude: lon, latitude: lat} = coords;
       const [[west, south], [east, north]] = MAP_BOUNDS;
       if (lon < west || lon > east || lat < south || lat > north) {
-        showMessage("你目前在地圖範圍外");
+        showMessage(tr(state, "你目前在地圖範圍外"));
         return;
       }
       status.hidden = true;
@@ -1150,7 +1165,7 @@ function attachLocateButton(state, parentElement) {
     }, error => {
       button.disabled = false;
       if (error.code === 1) resetToCampus(state);
-      showMessage(error.code === 1 ? "請允許瀏覽器使用位置" : "目前無法取得位置，請再試一次");
+      showMessage(tr(state, error.code === 1 ? "請允許瀏覽器使用位置" : "目前無法取得位置，請再試一次"));
     }, {maximumAge: 15000, timeout: 10000});
   });
 }
@@ -1217,6 +1232,11 @@ export default function({data, parentElement, setTriggerValue}) {
     previewCenter: [data.center.lon, data.center.lat], previewZoom: 1,
     labelMarkers: [], peopleMarkers: [], transportMarkers: new Map(), movingBuses: [], styleChoice: data.style, onlineStyleFailed: false};
   parentElement.__campusMapState = state;
+  status.textContent = tr(state, "2D 校園地圖 · 3D 載入中");
+  preview.querySelector("canvas").setAttribute("aria-label", tr(state, "清華大學校園平面地圖"));
+  const locate = host.querySelector(".campus-locate");
+  locate.title = tr(state, "定位我的位置");
+  locate.setAttribute("aria-label", locate.title);
   attachLocateButton(state, parentElement);
   attachPreviewPan(state);
   updateBuildingOccupancy(state);
@@ -1230,12 +1250,12 @@ export default function({data, parentElement, setTriggerValue}) {
   });
   const stopWatching = watchMapSize(state, host);
   const showPreview = (message) => {
-    status.textContent = message;
+    status.textContent = tr(state, message);
     preview.hidden = false;
     container.classList.add("is-loading");
     drawCampusPreview(state);
   };
-  const startupTimer = setTimeout(() => showPreview("3D 地圖載入較久 · 平面地圖"), 9000);
+  const startupTimer = setTimeout(() => showPreview("3D 載入較久 · 可繼續使用 2D 地圖"), 9000);
   loadMapLibre().then(lib => {
     if (!host.isConnected || parentElement.__campusMapState !== state) return;
     state.lib = lib;
@@ -1252,6 +1272,14 @@ export default function({data, parentElement, setTriggerValue}) {
       minZoom: 13.5,
       maxZoom: 19,
       maxBounds: MAP_BOUNDS,
+      locale: {
+        "NavigationControl.ZoomIn": tr(state, "放大"),
+        "NavigationControl.ZoomOut": tr(state, "縮小"),
+        "NavigationControl.ResetBearing": tr(state, "將地圖轉回正北"),
+        "AttributionControl.ToggleAttribution": tr(state, "切換地圖資料來源"),
+        "AttributionControl.MapFeedback": tr(state, "地圖意見回饋"),
+        "Popup.Close": tr(state, "關閉"),
+      },
       attributionControl: {compact: true},
     });
     state.map = map;
@@ -1270,7 +1298,7 @@ export default function({data, parentElement, setTriggerValue}) {
       addConstructionSite(state);
       addTransportModels(state);
       addCampusSignal(map);
-      addCampusTerrain(map);
+      addCampusTerrain(state);
       if (!state.popupAttached) {
         attachBuildingPopup(state);
         state.popupAttached = true;
@@ -1289,8 +1317,8 @@ export default function({data, parentElement, setTriggerValue}) {
       if (preview.hidden || !map.getSource("campus-buildings") ||
           !map.isSourceLoaded("campus-buildings") || !map.areTilesLoaded()) return;
       clearTimeout(startupTimer);
-      preview.hidden = true;
       container.classList.remove("is-loading");
+      preview.hidden = true;
     });
     map.on("webglcontextlost", () => showPreview("3D 地圖暫停 · 平面地圖"));
     map.on("idle", () => alignArchitecture(state));

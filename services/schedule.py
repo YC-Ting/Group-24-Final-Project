@@ -9,6 +9,11 @@ COURSE_FILE = BASE_DIR / "data" / "courses.json"
 DAY_MAP = {"M": "一", "T": "二", "W": "三", "R": "四", "F": "五", "S": "六", "U": "日"}
 DAY_ORDER = ["一", "二", "三", "四", "五", "六", "日"]
 PERIOD_ORDER = ["1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c", "d"]
+PERIOD_TIMES = dict(zip(PERIOD_ORDER, (
+    "08:00-08:50", "09:00-09:50", "10:10-11:00", "11:10-12:00", "12:10-13:00",
+    "13:20-14:10", "14:20-15:10", "15:30-16:20", "16:30-17:20", "17:30-18:20",
+    "18:30-19:20", "19:30-20:20", "20:30-21:20", "21:30-22:20",
+)))
 
 
 def parse_schedule(raw):
@@ -92,10 +97,8 @@ def build_grid_data(my_courses, courses):
             used_days.add(day)
             contain_period |= set(periods)
 
-    y = max(used_days, key = lambda d: DAY_ORDER.index(d) if d in DAY_ORDER else -1, default = -1)
-    x = max(contain_period, key = lambda p: PERIOD_ORDER.index(p) if p in PERIOD_ORDER else -1, default = -1)
-    days = DAY_ORDER[: DAY_ORDER.index(y) + 1]
-    periods = PERIOD_ORDER[: PERIOD_ORDER.index(x) + 1]
+    days = DAY_ORDER[:max((DAY_ORDER.index(day) for day in used_days if day in DAY_ORDER), default=-1) + 1]
+    periods = PERIOD_ORDER[:max((PERIOD_ORDER.index(p) for p in contain_period if p in PERIOD_ORDER), default=-1) + 1]
     return days, periods
 
 

@@ -1,15 +1,17 @@
 import streamlit as st
+
+from services.i18n import option_labeler, tr, wait_label
 from streamlit_geolocation import streamlit_geolocation
 from streamlit_autorefresh import st_autorefresh
 
 from services.ubike import campus_bike_stations
 from services.campus_bus import *
 from services.city_bus import load_config as load_city_bus_config, get_arrivals
-from services.ui import bottom_navigation, page_header
+from services.ui import page_header
 
 LINE_ICONS = {"紅線": "🔴", "綠線": "🟢", "紅線/綠線": "🔴🟢"}
 DEST_ICONS = {"往新竹火車站": "🚉", "往高鐵新竹站": "🚄"}
-EXPIRED_MSG = "⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認"
+EXPIRED_MSG = tr("⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認")
 
 st_autorefresh(60000) # 60s auto refresh
 
@@ -33,16 +35,19 @@ def city_bus_arrivals(_config):
     return get_arrivals(_config)
 
 
+def arrival_label(bus):
+    return tr(bus["text"]) if bus["minutes"] is None else wait_label(bus["minutes"], "即將進站")
+
+
 page_header("MOBILITY", "校園通勤", "單車、校車與市區公車，出門前先看下一班")
-bottom_navigation("commute")
 
 tab_bike, tab_bus, tab_nanda, tab_city = st.tabs(
-    ["🚲 YouBike", "🚌 校園公車", "🏫 南大區間車", "🚉 對外公車"]
+    ["🚲 YouBike", tr("🚌 校園公車"), tr("🏫 南大區間車"), tr("🚉 對外公車")]
 )
 
 # ---------- YouBike ----------
 with tab_bike:
-    if st.button("🔄 重新整理", key="refresh_bike"):
+    if st.button(tr("🔄 重新整理"), key="refresh_bike"):
         pass # ttl is 60 is just enough for a update, no need to request again. and press button will auto rerun
 
     stations = campus_bike_stations(wait_seconds=3)
@@ -50,40 +55,40 @@ with tab_bike:
         cols = st.columns(2)
         for col, station in zip(cols, stations[start:start + 2]):
             if station["can_rent"] is None:
-                col.metric(station["name"], "尚無即時資料")
+                col.metric(tr(station["name"]), tr("尚無即時資料"))
                 continue
-            detail = f"{station['can_return']} 格可還"
+            detail = tr("{0} 格可還", station['can_return'])
             if station.get("electric"):
-                detail += f" · ⚡{station['electric']} 輛電輔車"
-            col.metric(station["name"], f"{station['can_rent']} 輛可借", detail)
+                detail += tr(" · ⚡{0} 輛電輔車", station['electric'])
+            col.metric(tr(station["name"]), tr("{0} 輛可借", station['can_rent']), detail)
             col.caption(f"{station['updated_at']} · {station['source']}")
 
 # ---------- 校園公車 ----------
 with tab_bus:
     data = campus_data()
     if data is None:
-        st.error("讀不到 data/campus_bus.json")
+        st.error(tr("讀不到 data/campus_bus.json"))
         st.stop()
 
     now = now_tw()
-    st.caption(f"時刻表適用期間：{data['valid_from']} ~ {data['valid_to']}")
+    st.caption(tr("時刻表適用期間：{0} ~ {1}", data['valid_from'], data['valid_to']))
 
     if is_expired(now, data):
         st.error(EXPIRED_MSG)
 
     msg = campus_status(now, data)
     if msg:
-        st.info(msg)
+        st.info(tr(msg))
 
     stop_names = list(data["stops"].keys())
 
     c1, c2 = st.columns([1, 1])
     with c1:
-        st.caption("定位到最近的站")
+        st.caption(tr("定位到最近的站"))
         loc = streamlit_geolocation()
     with c2:
-        st.caption("或手動重設")
-        if st.button("🔄 重新整理", key="refresh_bus"):
+        st.caption(tr("或手動重設"))
+        if st.button(tr("🔄 重新整理"), key="refresh_bus"):
             st.session_state.pop("bus_stop", None)
             st.rerun()
 
@@ -91,71 +96,71 @@ with tab_bus:
     if loc and loc.get("latitude") and loc.get("longitude"):
         found = nearest_stop(loc["latitude"], loc["longitude"], data)
         if found:
-            st.success(f"離你最近：**{found[0]}**（約 {found[1]:.0f} 公尺）")
+            st.success(tr("離你最近：**{0}**（約 {1:.0f} 公尺）", tr(found[0]), found[1]))
             st.session_state.setdefault("bus_stop", found[0])
-    stop = st.selectbox("查看發車站", stop_names, key="bus_stop")
+    stop = st.selectbox(tr("查看發車站"), stop_names, key="bus_stop", format_func=option_labeler())
     buses = campus_arrivals(stop, now, data)
     if not buses:
-        st.caption("這一站目前沒有公告的後續發車班次。")
+        st.caption(tr("這一站目前沒有公告的後續發車班次。"))
     for b in buses:
-        label = f"{LINE_ICONS.get(b['line'], '🚌')} {b['line'] or b['route']}"
-        st.metric(label, b["time"].strftime("%H:%M"), b["wait_text"])
+        label = f"{LINE_ICONS.get(b['line'], '🚌')} {tr(b['line'] or b['route'])}"
+        st.metric(label, b["time"].strftime("%H:%M"), wait_label(b["wait"]))
 
 # ---------- 南大區間車 ----------
 with tab_nanda:
     nd = nanda_data()
     if nd is None:
-        st.error("讀不到 data/nanda_shuttle.json")
+        st.error(tr("讀不到 data/nanda_shuttle.json"))
     else:
         now = now_tw()
-        st.caption(f"時刻表適用期間：{nd['valid_from']} ~ {nd['valid_to']}")
+        st.caption(tr("時刻表適用期間：{0} ~ {1}", nd['valid_from'], nd['valid_to']))
 
         if is_expired(now, nd):
             st.error(EXPIRED_MSG)
 
         msg = nanda_status(now, nd)
         if msg:
-            st.info(msg)
+            st.info(tr(msg))
 
-        if st.button("🔄 重新整理", key="refresh_nanda"):
+        if st.button(tr("🔄 重新整理"), key="refresh_nanda"):
             st.rerun()
 
-        direction = st.radio("方向", list(nd["directions"].keys()),
-                             horizontal=True)
+        direction = st.radio(tr("方向"), list(nd["directions"]), horizontal=True, format_func=option_labeler(), key="nanda_direction")
         info = nd["directions"][direction]
-        st.caption(f"{info['from']} → {info['to']}")
+        st.caption(f"{tr(info['from'])} → {tr(info['to'])}")
 
         buses = nanda_departures(direction, now, nd, limit=3)
         if not buses:
-            st.warning("今天這個方向已經沒有班次了。")
+            st.warning(tr("今天這個方向已經沒有班次了。"))
         else:
             for b in buses:
-                tag = " · 付費市區公車 83 號" if b["paid"] else ""
+                tag = tr(" · 付費市區公車 83 號") if b["paid"] else ""
                 with st.container(border=True):
-                    st.markdown(f"### {b['time'].strftime('%H:%M')}　{b['route']}")
-                    st.caption(f"{b['wait_text']}{tag} · {info['routes'][b['route']]}")
+                    st.markdown(f"### {b['time'].strftime('%H:%M')} · {tr(b['route'])}")
+                    stops = " → ".join(tr(stop) for stop in info["routes"][b["route"]].split("→"))
+                    st.caption(f"{wait_label(b['wait'])}{tag} · {stops}")
 
-        st.caption(f"ℹ️ {nd['note']}")
+        st.caption(f"ℹ️ {tr(nd['note'])}")
 
 # ---------- 對外公車 ----------
 with tab_city:
     cfg = city_bus_config()
     if cfg is None:
-        st.error("讀不到 data/city_bus.json")
+        st.error(tr("讀不到 data/city_bus.json"))
     else:
-        if st.button("🔄 重新整理", key="refresh_city"):
+        if st.button(tr("🔄 重新整理"), key="refresh_city"):
             pass # same as ubike
 
-        st.caption(f"從「{cfg['stop_name']}」站（光復路上）出發")
+        st.caption(tr("從「{0}」站（光復路上）出發", tr(cfg["stop_name"])))
 
         arrivals = city_bus_arrivals(cfg)
         if not arrivals:
-            st.warning("暫時無法取得公車動態，請稍後再試。")
+            st.warning(tr("暫時無法取得公車動態，請稍後再試。"))
         else:
             for dest, buses in arrivals.items():
-                st.subheader(f"{DEST_ICONS.get(dest, '🚌')} {dest}")
+                st.subheader(f"{DEST_ICONS.get(dest, '🚌')} {tr(dest)}")
                 if not buses:
-                    st.caption("目前沒有班次資訊")
+                    st.caption(tr("目前沒有班次資訊"))
                     continue
 
                 # 有即時時間的放前面，沒有的收進摺疊區——
@@ -166,15 +171,15 @@ with tab_city:
 
                 if coming:
                     for b in coming:
-                        tag = " · 末班車" if b["is_last"] else ""
+                        tag = tr(" · 末班車") if b["is_last"] else ""
                         with st.container(border=True):
-                            st.markdown(f"**{b['route']}**　{b['text']}{tag}")
+                            st.markdown(f"**{b['route']}** · {arrival_label(b)}{tag}")
                 else:
-                    st.caption("目前沒有行駛中的班次")
+                    st.caption(tr("目前沒有行駛中的班次"))
 
                 if others:
-                    with st.expander(f"其他 {len(others)} 條路線"):
+                    with st.expander(tr("其他 {0} 條路線", len(others))):
                         for b in others:
-                            st.write(f"{b['route']}　{b['text']}")
+                            st.write(f"{b['route']} · {arrival_label(b)}")
 
-            st.caption("資料來源：交通部 TDX 運輸資料流通服務平臺")
+            st.caption(tr("資料來源：交通部 TDX 運輸資料流通服務平臺"))
