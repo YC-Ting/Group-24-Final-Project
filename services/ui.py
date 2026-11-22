@@ -4,12 +4,15 @@ import html
 
 import streamlit as st
 
+from services.i18n import tr
 
-PAGES = (
-    ("map", "◎ 地圖", "pages/4_Map.py"),
-    ("schedule", "▦ 課表", "pages/1_Schedule.py"),
-    ("commute", "↗ 通勤", "pages/3_Commute.py"),
-    ("expense", "＄ 分帳", "pages/2_Expense.py"),
+
+NAV_TABS = (
+    ("schedule", "行事曆", ":material/calendar_month:"),
+    ("expense", "分帳", ":material/account_balance_wallet:"),
+    ("map", "地圖", ":material/map:"),
+    ("friends", "好友", ":material/group:"),
+    ("profile", "個人檔案", ":material/person:"),
 )
 
 
@@ -18,14 +21,17 @@ def inject_app_css() -> None:
         """
         <style>
         :root {
-            --campus-bg: #f4f7f3;
-            --campus-surface: #ffffff;
-            --campus-ink: #18352f;
-            --campus-muted: #60776d;
-            --campus-green: #176b58;
-            --campus-soft: #e5f1e9;
-            --campus-border: #dce8df;
-            --campus-blue: #356fd2;
+            --campus-lemon: #e3e17c;
+            --campus-lime: #c3dc89;
+            --campus-mint: #96caa4;
+            --campus-aqua: #96cfc1;
+            --campus-bg: #f7f8e9;
+            --campus-surface: #fffef8;
+            --campus-ink: #253b30;
+            --campus-muted: #536b5b;
+            --campus-green: #386744;
+            --campus-soft: #e7f1d3;
+            --campus-border: #dce7cc;
             --campus-shadow: 0 12px 36px rgba(29, 63, 48, .07);
         }
         html, body, .stApp {
@@ -36,7 +42,7 @@ def inject_app_css() -> None:
         .st-key-gps_probe { height: 0; min-height: 0; overflow: hidden; }
         [data-testid="stMainBlockContainer"] {
             max-width: 1120px;
-            padding: 34px 32px 124px;
+            padding: 34px 32px calc(126px + env(safe-area-inset-bottom));
         }
         header[data-testid="stHeader"],
         [data-testid="stToolbar"] { display: none !important; }
@@ -48,7 +54,7 @@ def inject_app_css() -> None:
             padding: 24px 28px;
             border: 1px solid var(--campus-border);
             border-radius: 26px;
-            background: linear-gradient(120deg, #fff 0%, #f3f9f4 100%);
+            background: linear-gradient(120deg, var(--campus-surface), #eef2cb);
             box-shadow: var(--campus-shadow);
             margin-bottom: 18px;
         }
@@ -72,7 +78,7 @@ def inject_app_css() -> None:
             padding: 28px;
             border: 1px solid var(--campus-border);
             border-radius: 26px;
-            background: white;
+            background: var(--campus-surface);
             box-shadow: var(--campus-shadow);
         }
         .campus-login-art {
@@ -81,7 +87,7 @@ def inject_app_css() -> None:
             margin-bottom: 22px;
             overflow: hidden;
             border-radius: 19px;
-            background: #e8efe9;
+            background: #eef3d9;
         }
         .campus-login-art::before,
         .campus-login-art::after {
@@ -100,9 +106,9 @@ def inject_app_css() -> None:
             z-index: 1;
             width: 68px;
             height: 52px;
-            border: 5px solid #719486;
+            border: 5px solid var(--campus-green);
             border-radius: 6px;
-            background: #a8c2b0;
+            background: var(--campus-mint);
             transform: skewY(-9deg);
         }
         .campus-login-building.one { left: 17%; top: 25%; }
@@ -183,7 +189,7 @@ def inject_app_css() -> None:
             text-align: center;
             border: 1px solid var(--campus-border);
             border-radius: 28px;
-            background: linear-gradient(145deg, #fff, #ebf5ee);
+            background: linear-gradient(145deg, var(--campus-surface), var(--campus-soft));
             box-shadow: var(--campus-shadow);
         }
         .campus-empty-icon {
@@ -209,92 +215,115 @@ def inject_app_css() -> None:
             padding: 22px;
             border: 1px solid var(--campus-border);
             border-radius: 20px;
-            background: white;
+            background: var(--campus-surface);
         }
         .campus-feature span { display: block; color: var(--campus-green); font-size: 12px; font-weight: 800; }
         .campus-feature strong { display: block; margin-top: 8px; font-size: 17px; }
         .campus-feature p { margin: 5px 0 0; color: var(--campus-muted); font-size: 13px; }
-        .st-key-app_navigation,
-        .st-key-app_menu {
+        .st-key-app_navigation {
             position: fixed;
-            z-index: 90;
+            z-index: 110;
             left: 50%;
+            bottom: calc(14px + env(safe-area-inset-bottom));
             transform: translateX(-50%);
-            width: min(560px, calc(100vw - 32px));
-            padding: 8px;
+            width: min(550px, calc(100vw - 24px));
+            padding: 6px 9px;
             border: 1px solid var(--campus-border);
-            border-radius: 20px;
-            background: #ffffff;
-            box-shadow: 0 14px 44px rgba(24, 53, 47, .17);
+            border-radius: 25px;
+            background: var(--campus-surface);
+            box-shadow: 0 10px 38px #304b3633, inset 0 1px 0 white;
         }
-        .st-key-app_navigation { bottom: 18px; }
-        .st-key-app_menu {
-            bottom: 94px;
-            padding: 22px;
-            z-index: 100;
-        }
-        .campus-menu-scrim {
-            position: fixed;
-            z-index: 95;
-            inset: 0;
-            background: rgba(13, 38, 40, .26);
-            pointer-events: none;
-        }
-        .st-key-app_navigation [data-testid="stHorizontalBlock"],
-        .st-key-app_menu [data-testid="stHorizontalBlock"] {
+        .st-key-app_navigation [data-testid="stHorizontalBlock"] {
             flex-direction: row !important;
             flex-wrap: nowrap !important;
-            gap: 5px;
+            align-items: center;
+            gap: 4px;
         }
-        .st-key-app_navigation [data-testid="stColumn"],
-        .st-key-app_menu [data-testid="stColumn"] {
+        .st-key-app_navigation [data-testid="stColumn"] {
             flex: 1 1 0 !important;
             width: 0 !important;
             min-width: 0 !important;
         }
-        .st-key-app_navigation button {
-            width: 100%;
-            min-height: 48px;
-            border: 0;
-            border-radius: 13px;
-            background: transparent;
+        .st-key-app_navigation [data-testid="stPageLink-NavLink"] {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2px;
+            min-height: 54px;
+            padding: 4px 0;
+            border-radius: 17px;
             color: var(--campus-muted);
-            font-size: 13px;
-            font-weight: 700;
-            white-space: nowrap;
         }
-        .st-key-app_navigation button:disabled {
+        .st-key-app_navigation [data-testid="stPageLink-NavLink"] p {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+            text-align: center;
+        }
+        .st-key-app_navigation [data-testid="stIconMaterial"] {
+            width: 21px;
+            height: 21px;
+            color: inherit;
+            font-size: 21px;
+        }
+        .st-key-app_navigation [data-testid="stPageLink-NavLink"]:hover {
+            background: var(--campus-soft);
+            color: var(--campus-ink);
+        }
+        .st-key-app_navigation [data-testid="stPageLink-NavLink"]:focus-visible {
+            outline: 2px solid var(--campus-green);
+            outline-offset: 2px;
+        }
+        .st-key-app_navigation .st-key-active_tab [data-testid="stPageLink-NavLink"] {
             background: var(--campus-soft);
             color: var(--campus-green);
-            opacity: 1;
         }
-        .st-key-app_menu h3 { margin: 0 0 2px; font-size: 19px; }
-        .st-key-app_menu p { margin: 0 0 14px; color: var(--campus-muted); font-size: 13px; }
-        .st-key-app_menu button {
-            width: 100%;
-            min-height: 68px;
-            border: 0;
-            border-radius: 15px;
-            background: #edf4f0;
+        .st-key-app_navigation [data-testid="stColumn"]:nth-child(3) [data-testid="stPageLink-NavLink"] {
+            width: 60px;
+            max-width: 100%;
+            min-height: 0;
+            aspect-ratio: 1;
+            margin: auto;
+            transform: translateY(-13px);
+            border: 3px solid var(--campus-surface);
+            border-radius: 50%;
+            background: var(--campus-mint);
             color: var(--campus-ink);
-            font-weight: 700;
+            box-shadow: 0 4px 13px #304b3640;
         }
-        .st-key-app_menu button:disabled { color: var(--campus-green); opacity: 1; }
+        .st-key-app_navigation [data-testid="stColumn"]:nth-child(3) .st-key-active_tab [data-testid="stPageLink-NavLink"],
+        .st-key-app_navigation [data-testid="stColumn"]:nth-child(3) [data-testid="stPageLink-NavLink"]:hover {
+            background: var(--campus-lime);
+        }
+        .profile-avatar {
+            display: inline-grid;
+            place-items: center;
+            overflow: hidden;
+            border-radius: 50%;
+            background: var(--campus-mint);
+            color: var(--campus-ink);
+            font-weight: 750;
+        }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        [class*="st-key-friend_row_"] [data-testid="stHorizontalBlock"] {
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 10px;
+        }
+        [class*="st-key-friend_row_"] [data-testid="stColumn"]:first-child {
+            flex: 0 0 40px !important;
+            min-width: 40px !important;
+        }
+        [class*="st-key-friend_row_"] [data-testid="stColumn"]:last-child {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+        }
         @media (max-width: 640px) {
-            [data-testid="stMainBlockContainer"] { padding: 16px 16px 112px; }
+            [data-testid="stMainBlockContainer"] { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); }
             .st-key-page_header { padding: 20px; border-radius: 22px; }
-            .st-key-app_navigation {
-                bottom: 0;
-                width: 100vw;
-                border-radius: 20px 20px 0 0;
-                padding: 8px 10px max(8px, env(safe-area-inset-bottom));
-            }
-            .st-key-app_navigation button { font-size: 12px; }
-            .st-key-app_menu {
-                bottom: calc(72px + env(safe-area-inset-bottom));
-                width: 100vw;
-                border-radius: 22px 22px 0 0;
-            }
+            .st-key-app_navigation { bottom: calc(8px + env(safe-area-inset-bottom)); }
             div[data-testid="stTabs"] [data-testid="stHorizontalBlock"] {
                 flex-direction: column !important;
             }
@@ -315,10 +344,9 @@ def inject_app_css() -> None:
 def page_header(section: str, title: str, subtitle: str) -> None:
     with st.container(key="page_header"):
         st.markdown(
-            '<div class="campus-eyebrow">CAMPUS LIFE / '
-            f'{html.escape(section)}</div>'
-            f'<div class="campus-page-title">{html.escape(title)}</div>'
-            f'<div class="campus-page-subtitle">{html.escape(subtitle)}</div>',
+            f'<div class="campus-eyebrow">{html.escape(tr(section))}</div>'
+            f'<div class="campus-page-title">{html.escape(tr(title))}</div>'
+            f'<div class="campus-page-subtitle">{html.escape(tr(subtitle))}</div>',
             unsafe_allow_html=True,
         )
 
@@ -329,50 +357,19 @@ def login_prompt(title: str, subtitle: str) -> None:
             '<div class="campus-login-art">'
             '<div class="campus-login-building one"></div>'
             '<div class="campus-login-building two"></div>'
-            '<div class="campus-login-pin">我</div></div>'
-            f'<div class="campus-login-title">{html.escape(title)}</div>'
-            f'<div class="campus-login-copy">{html.escape(subtitle)}</div>',
+            '<div class="campus-login-pin" aria-hidden="true">●</div></div>'
+            f'<div class="campus-login-title">{html.escape(tr(title))}</div>'
+            f'<div class="campus-login-copy">{html.escape(tr(subtitle))}</div>',
             unsafe_allow_html=True,
         )
-        st.button("使用 Google 登入", type="primary", on_click=st.login, width="stretch")
+        st.button(tr("使用 Google 登入"), type="primary", on_click=st.login, width="stretch")
 
 
-def bottom_navigation(active: str) -> None:
-    menu_key = f"menu_open_{active}"
+def bottom_navigation(pages: dict, current_page) -> None:
     with st.container(key="app_navigation"):
-        map_column, menu_column = st.columns(2)
-        with map_column:
-            if st.button("◎ 地圖", key=f"nav_map_{active}", disabled=active == "map", width="stretch"):
-                st.switch_page("pages/4_Map.py")
-        with menu_column:
-            if st.button("▦ 功能選單", key=f"nav_menu_{active}", width="stretch"):
-                st.session_state[menu_key] = not st.session_state.get(menu_key, False)
-                st.rerun()
-
-    if st.session_state.get(menu_key, False):
-        st.markdown('<div class="campus-menu-scrim"></div>', unsafe_allow_html=True)
-        with st.container(key="app_menu"):
-            st.markdown("### 前往其他功能\n從這裡切換校園生活工具")
-            destinations = (*PAGES[1:], ("friends", "♙ 好友設定", "pages/4_Map.py"))
-            first_row = st.columns(2)
-            second_row = st.columns(2)
-            for column, (slug, label, path) in zip((*first_row, *second_row), destinations):
-                with column:
-                    if st.button(label, key=f"menu_{active}_{slug}", disabled=slug == active, width="stretch"):
-                        st.session_state[menu_key] = False
-                        if slug == "friends":
-                            st.session_state["map_menu_open"] = True
-                            st.session_state["map_menu_view"] = "friends"
-                        st.switch_page(path)
-            if st.user.is_logged_in:
-                from services.presence_runtime import ONLINE, toggle_share_mode
-
-                current = st.session_state.get("share_mode", ONLINE)
-                target = "隱身" if current == ONLINE else "在線"
-                st.button(
-                    f"目前{current} · 切換為{target}", key=f"visibility_{active}",
-                    width="stretch", on_click=toggle_share_mode,
-                )
-            if st.button("關閉選單", key=f"close_menu_{active}", width="stretch"):
-                st.session_state[menu_key] = False
-                st.rerun()
+        for column, (slug, label, icon) in zip(st.columns(5), NAV_TABS):
+            with column:
+                page = pages[slug]
+                active = page.url_path == current_page.url_path
+                with st.container(key="active_tab" if active else f"tab_{slug}"):
+                    st.page_link(page, label=tr(label), icon=icon, width="stretch")

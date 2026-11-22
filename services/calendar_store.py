@@ -1,0 +1,121 @@
+"""Calendar storage. The browser only receives events it owns or aggregate free time."""
+
+from datetime import timedelta
+
+import streamlit as st
+from supabase import create_client
+
+from services.calendar_model import class_blocks, common_free, event_blocks
+from services.campus_profiles import friend_connections
+
+
+@st.cache_resource
+def calendar_db():
+    return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SERVICE_ROLE_KEY"])
+
+
+class CalendarStore:
+    def __init__(self, db, actor_id):
+        self.db = db
+        self.actor_id = actor_id
+
+    def _events(self, ids, week, private=False):
+        fields = "event_date,start_minute,end_minute,recurrence,repeat_until"
+        if private:
+            fields += ",id,title"
+        first = (week - timedelta(days=1)).isoformat()
+        last = (week + timedelta(days=6)).isoformat()
+        rows = []
+        offset = 0
+        while True:
+            page = (self.db.table("calendar_events").select(fields).in_("profile_id", sorted(ids))
+                    .lte("event_date", last)
+                    .or_(f"and(recurrence.eq.once,event_date.gte.{first}),"
+                         f"and(recurrence.neq.once,or(repeat_until.is.null,repeat_until.gte.{first}))")
+                    .order("event_date").order("id").range(offset, offset + 499).execute().data)
+            rows.extend(page)
+            if len(page) < 500:
+                return rows
+            offset += len(page)
+
+    def events(self, week):
+        return self._events({self.actor_id}, week, private=True)
+
+    def add_event(self, fields):
+        self.db.table("calendar_events").insert({**fields, "profile_id": self.actor_id}).execute()
+
+    def delete_event(self, event_id):
+        self.db.table("calendar_events").delete().eq("id", event_id).eq("profile_id", self.actor_id).execute()
+
+    def groups(self):
+        owned = self.db.table("calendar_groups").select("id,name,owner_id").eq("owner_id", self.actor_id).execute().data
+        memberships = (self.db.table("calendar_group_members").select("status,calendar_groups(id,name,owner_id)")
+                       .eq("profile_id", self.actor_id).in_("status", ["pending", "accepted"]).execute().data)
+        joined, pending = list(owned), []
+        for row in memberships:
+            if group := row["calendar_groups"]:
+                (joined if row["status"] == "accepted" else pending).append(group)
+        return joined, pending
+
+    def create_group(self, name):
+        result = self.db.table("calendar_groups").insert({"owner_id": self.actor_id, "name": name}).execute()
+        return result.data[0]["id"]
+
+    def respond(self, group_id, accept):
+        (self.db.table("calendar_group_members").update({"status": "accepted" if accept else "declined"})
+         .eq("group_id", group_id).eq("profile_id", self.actor_id).eq("status", "pending").execute())
+
+    def _group(self, group_id):
+        groups = self.db.table("calendar_groups").select("id,name,owner_id").eq("id", group_id).execute().data
+        if not groups:
+            raise ValueError("你沒有這個群組的存取權限。")
+        group = groups[0]
+        members = (self.db.table("calendar_group_members").select("profile_id,status")
+                   .eq("group_id", group_id).execute().data)
+        if group["owner_id"] != self.actor_id and not any(
+            row["profile_id"] == self.actor_id and row["status"] == "accepted" for row in members
+        ):
+            raise ValueError("你沒有這個群組的存取權限。")
+        return group, members
+
+    def invite_options(self, group_id):
+        group, members = self._group(group_id)
+        if group["owner_id"] != self.actor_id:
+            return {}
+        friends, _, _ = friend_connections(self.db, self.actor_id)
+        available = friends - {row["profile_id"] for row in members}
+        return self.names(available)
+
+    def names(self, ids):
+        if not ids:
+            return {}
+        rows = self.db.table("profiles").select("id,name,friend_code").in_("id", sorted(ids)).execute().data
+        return {row["id"]: f"{row['name']} · {row['friend_code']}" for row in rows}
+
+    def invite(self, group_id, ids):
+        if not ids or not set(ids) <= self.invite_options(group_id).keys():
+            raise ValueError("請選擇尚未受邀的好友。")
+        rows = [{"group_id": group_id, "profile_id": profile_id} for profile_id in set(ids)]
+        (self.db.table("calendar_group_members")
+         .upsert(rows, on_conflict="group_id,profile_id", ignore_duplicates=True).execute())
+
+    def availability(self, group_id, week, base_courses, start, end):
+        group, members = self._group(group_id)
+        ids = {group["owner_id"]} | {row["profile_id"] for row in members if row["status"] == "accepted"}
+        profiles = self.db.table("profiles").select("email").in_("id", sorted(ids)).execute().data
+        emails = [row["email"] for row in profiles]
+        schedules = (self.db.table("user_schedules").select("schedule,custom_courses")
+                     .in_("email", emails).execute().data) if emails else []
+        courses = []
+        for row in schedules:
+            custom = row["custom_courses"] if isinstance(row["custom_courses"], dict) else {}
+            selected = row["schedule"] if isinstance(row["schedule"], list) else []
+            courses.extend(custom.get(code, base_courses.get(code)) for code in selected if code in custom or code in base_courses)
+        events = self._events(ids, week)
+        availability = {}
+        for offset in range(7):
+            day = week + timedelta(days=offset)
+            busy = [*class_blocks(day, courses, lambda _: ""), *event_blocks(day, events)]
+            availability[day] = common_free(busy, start, end)
+        pending = sum(row["status"] == "pending" for row in members)
+        return availability, self.names(ids), pending

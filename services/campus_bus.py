@@ -1,11 +1,13 @@
 import json
 import math
 from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 BASE_DIR = Path(__file__).parent.parent
 CAMPUS_FILE = BASE_DIR / "data" / "campus_bus.json"
+PATHS_FILE = BASE_DIR / "data" / "campus_bus_paths.json"
 NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"
 
 TAIPEI = ZoneInfo("Asia/Taipei")
@@ -180,7 +182,7 @@ def campus_arrivals(stop_name, now, data, limit=3):
                 wait = int((depart - now).total_seconds() // 60)
                 results.append({
                     "route":  "校園公車",
-                    "line": None,
+                    "line": line,
                     "time": depart,
                     "wait": wait,
                     "wait_text": format_wait(wait),
@@ -201,6 +203,100 @@ def campus_status(now, data):
     if kind == "saturday":
         return "今天是週六，全天僅四班（PDF 未標示路線）。"
     return ""
+
+
+@lru_cache(maxsize=1)
+def campus_bus_paths():
+    return _load(PATHS_FILE) or {}
+
+
+def campus_bus_stop_markers(data):
+    if not data:
+        return []
+    overrides = data.get("route_stop_positions", {})
+    main = [{"id": f"stop/{name}", "name": name,
+             "line": "綠線" if name in overrides.get("紅線", {}) else None, **position}
+            for name, position in data["stops"].items() if position["lat"] and position["lng"]]
+    for line, stops in overrides.items():
+        main.extend({"id": f"stop/{name}/{line}", "name": name, "line": line, **position}
+                    for name, position in stops.items())
+    return main
+
+
+def _position_along_leg(points, fraction):
+    lengths = [_distance_m(a[1], a[0], b[1], b[0]) for a, b in zip(points, points[1:])]
+    remaining = max(0, min(1, fraction)) * sum(lengths)
+    for i, length in enumerate(lengths):
+        if remaining <= length or i == len(lengths) - 1:
+            a, b = points[i:i + 2]
+            ratio = min(1, remaining / length) if length else 0
+            heading = math.degrees(math.atan2((b[0] - a[0]) * math.cos(math.radians(a[1])), b[1] - a[1]))
+            return a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio, heading % 360
+        remaining -= length
+    return (*points[0], 0)
+
+
+def campus_bus_route_plan(data, paths):
+    if not data:
+        return {}
+    routes = {}
+    for line, route in data["routes"].items():
+        sequence = route["sequence"]
+        if len(paths.get(line, [])) != len(sequence) - 1:
+            continue
+        routes[line] = [
+            {"start": left["offset"] * 60, "end": right["offset"] * 60,
+             "next_stop": right["stop"], "points": points}
+            for left, right, points in zip(sequence, sequence[1:], paths[line])
+        ]
+    return routes
+
+
+def scheduled_campus_trips(now, data, paths, horizon_seconds=0):
+    """Return valid scheduled trips, with a look-ahead for in-browser animation."""
+    if not data or not date.fromisoformat(data["valid_from"]) <= now.date() <= date.fromisoformat(data["valid_to"]):
+        return []
+    table, routes_only = _campus_table(now, data)
+    trips = []
+    # 台積館的時間是下山時刻，不另算一台車。未標示路線的班次也無法定位。
+    for origin in ("北校門口", "綜二館"):
+        for hour, entries in table.get(origin, {}).items():
+            for entry in entries:
+                minute, line = _parse_campus_minute(entry)
+                if line not in paths or (routes_only and line not in routes_only):
+                    continue
+                departure = now.replace(hour=int(hour), minute=minute, second=0, microsecond=0)
+                elapsed = (now - departure).total_seconds() / 60
+                if elapsed * 60 < -horizon_seconds:
+                    continue
+                sequence = data["routes"][line]["sequence"]
+                start = next((i for i, stop in enumerate(sequence) if stop["stop"] == origin), None)
+                if start is None or len(paths[line]) != len(sequence) - 1:
+                    continue
+                start_seconds = sequence[start]["offset"] * 60
+                if elapsed * 60 + start_seconds >= sequence[-1]["offset"] * 60:
+                    continue
+                trips.append({
+                    "id": f"{line}-{origin}-{departure.isoformat()}", "line": line,
+                    "origin": origin, "departure": departure.strftime("%H:%M"),
+                    "departure_ms": int(departure.timestamp() * 1000), "start_seconds": start_seconds,
+                })
+    return trips
+
+
+def estimate_campus_buses(now, data, paths):
+    """Spread travel time along each road leg by distance, without implying GPS tracking."""
+    routes = campus_bus_route_plan(data, paths)
+    buses = []
+    for trip in scheduled_campus_trips(now, data, paths):
+        position = now.timestamp() - trip["departure_ms"] / 1000 + trip["start_seconds"]
+        for leg in routes[trip["line"]]:
+            if leg["start"] <= position < leg["end"]:
+                fraction = (position - leg["start"]) / (leg["end"] - leg["start"])
+                lng, lat, heading = _position_along_leg(leg["points"], fraction)
+                buses.append({**trip, "lng": lng, "lat": lat, "heading": heading, "next_stop": leg["next_stop"]})
+                break
+    return buses
 
 
 # ---------- 南大區間車（點對點）----------
