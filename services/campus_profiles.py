@@ -88,7 +88,7 @@ def accept_friend_request(db, user_id, other_id):
                                   on_conflict="user_id,friend_id").execute()
 
 
-def friend_schedule(db, user_id, friend_id):
+def friend_schedule(db, user_id, friend_id, *, schedule_db=None):
     confirmed, _, _ = friend_connections(db, user_id)
     if friend_id not in confirmed:
         return None
@@ -96,6 +96,6 @@ def friend_schedule(db, user_id, friend_id):
             .eq("id", friend_id).execute().data)
     if not rows or not rows[0]["share_schedule"]:
         return None
-    selected, custom = user_store.load(rows[0]["email"])
+    selected, custom = user_store.load(rows[0]["email"], schedule_db) if schedule_db is not None else user_store.load(rows[0]["email"])
     courses = {**schedule.load_courses(), **custom}
     return [courses[code] for code in selected if code in courses]

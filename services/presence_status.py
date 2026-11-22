@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from services.build_html import PERIOD_TIMES
+from services.schedule import PERIOD_TIMES
 from services.campus_places import distance_m, nearby_place, normalize_name
 
 

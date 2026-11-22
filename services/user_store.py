@@ -1,18 +1,23 @@
-import streamlit as st
-
 from datetime import datetime, timezone
+from functools import lru_cache
 
-from supabase import create_client
 
-
-@st.cache_resource
 def _db():
-    return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+    import streamlit as st
+
+    return _client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
 
 
-def load(email):
+@lru_cache(maxsize=1)
+def _client(url, key):
+    from supabase import create_client
+
+    return create_client(url, key)
+
+
+def load(email, db=None):
     """回傳 (已選課程代碼 list, 自訂課程 dict)"""
-    res = _db().table("user_schedules").select("*").eq("email", email).execute()
+    res = (db if db is not None else _db()).table("user_schedules").select("*").eq("email", email).execute()
     if res.data:
         row = res.data[0]
         schedule = row["schedule"] if isinstance(row["schedule"], list) else []
@@ -21,8 +26,8 @@ def load(email):
     return [], {}
 
 
-def save(email, my_courses, custom):
-    _db().table("user_schedules").upsert({
+def save(email, my_courses, custom, db=None):
+    (db if db is not None else _db()).table("user_schedules").upsert({
         "email": email,
         "schedule": my_courses,
         "custom_courses": custom,
