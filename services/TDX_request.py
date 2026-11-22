@@ -60,7 +60,6 @@ def _get_token():
         timeout=15,
     )
     r.raise_for_status()
-    print(r.json())
     return r.json()["access_token"]
 
 

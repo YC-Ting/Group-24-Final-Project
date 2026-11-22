@@ -3,18 +3,17 @@
 The bundled campus extract is used immediately. Other locations are fetched in
 the background and cached in memory, so a slow map provider never blocks the UI.
 """
+import json
+import math
+import time
+import xml.etree.ElementTree as ET
+import requests
 
 from concurrent.futures import Future, ThreadPoolExecutor
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from threading import Lock
-import json
-import math
-import time
-import xml.etree.ElementTree as ET
-
-import requests
 
 
 OSM_MAP_URL = "https://api.openstreetmap.org/api/0.6/map"

@@ -1,15 +1,15 @@
 """Named campus places from a bundled OpenStreetMap extract."""
 
-from functools import lru_cache
-from io import BytesIO
-from pathlib import Path
 import json
 import math
 import re
 import time
 import xml.etree.ElementTree as ET
-
 import requests
+
+from io import BytesIO
+from pathlib import Path
+from functools import lru_cache
 
 from services.buildings import CAMPUS_BBOX, HEADERS, OSM_MAP_URL
 
