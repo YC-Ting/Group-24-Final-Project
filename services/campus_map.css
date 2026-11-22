@@ -62,17 +62,19 @@ button.person-marker { cursor: pointer; }
 .campus-preview .person-marker { pointer-events: auto; }
 .campus-preview .person-marker { position: absolute; transform: translate(-50%, -50%); }
 .transport-marker {
-  display: grid; place-items: center; padding: 0; min-width: 32px; height: 32px;
-  border: 2px solid #fff; border-radius: 50%; background: #ffdf86;
-  box-shadow: 0 2px 8px #172e2766; color: #24372f; font: 16px/1 system-ui, sans-serif;
+  box-sizing: border-box; padding: 0; width: 34px; height: 34px;
+  border: 2px solid #fff; border-radius: 50%;
+  background-color: #788263;
+  background-image: url("app/static/campus-transport-icons.png");
+  background-size: 236%;
+  background-repeat: no-repeat;
+  box-shadow: 0 2px 8px #172e2766;
   cursor: pointer;
 }
-.transport-marker.bus { background: #b5e0c3; }
-.transport-marker.bus.is-red { background: #ffc1b7; }
-.transport-marker.stop {
-  min-width: 25px; height: 25px; background: #e8f3f7; color: #194d63;
-  font: 800 10px/1 system-ui, sans-serif;
-}
+.transport-marker.bus { background-position: 11.1% 12.2%; border-color: #b5e0c3; }
+.transport-marker.bus.is-red { border-color: #ffc1b7; }
+.transport-marker.stop { width: 28px; height: 28px; background-position: 89.1% 12.2%; }
+.transport-marker.bike { background-position: 11.1% 89.2%; }
 .transport-marker:focus-visible { outline: 3px solid #176b58; outline-offset: 2px; }
 .campus-preview .transport-marker { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; }
 .transport-preview-card {

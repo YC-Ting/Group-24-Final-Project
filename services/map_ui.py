@@ -242,11 +242,15 @@ def inject_map_css() -> None:
             padding: 0;
             border: 2px solid #f0f8f1;
             border-radius: 50%;
-            background: #176b58;
+            background-color: #788263;
+            background-image: url("app/static/campus-transport-icons.png");
+            background-size: 236%;
+            background-position: 89.1% 89.2%;
+            background-repeat: no-repeat;
             color: #f8f5e9;
             box-shadow: 0 7px 22px #173f3359;
         }
-        .st-key-bottom_nav button:hover { background: #115a49; color: #fff; border-color: #fff; }
+        .st-key-bottom_nav button:hover { color: #fff; border-color: #fff; filter: brightness(1.06); }
         .st-key-bottom_nav button:focus-visible { outline: 3px solid #dfb66a; outline-offset: 3px; }
         .st-key-bottom_nav button > div {
             position: absolute;
@@ -256,34 +260,6 @@ def inject_map_css() -> None:
             clip-path: inset(50%);
             white-space: nowrap;
         }
-        /* NTHU Friends: two friends and the NTHU initial. */
-        .st-key-bottom_nav button::before {
-            content: "";
-            position: absolute;
-            width: 34px;
-            height: 28px;
-            top: 9px;
-            left: 12px;
-            background:
-                radial-gradient(circle at 10px 7px, #fff6df 4px, transparent 4.6px),
-                radial-gradient(circle at 23px 9px, #d0e9d6 3.5px, transparent 4.1px),
-                radial-gradient(ellipse 8px 6px at 10px 20px, #fff6df 95%, transparent 100%),
-                radial-gradient(ellipse 7px 5px at 23px 21px, #d0e9d6 95%, transparent 100%);
-        }
-        .st-key-bottom_nav button::after {
-            content: "";
-            position: absolute;
-            bottom: 7px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 8px;
-            height: 8px;
-            background:
-                linear-gradient(#fff6df, #fff6df) left / 2px 100% no-repeat,
-                linear-gradient(#fff6df, #fff6df) right / 2px 100% no-repeat,
-                linear-gradient(56deg, transparent 42%, #fff6df 43% 57%, transparent 58%);
-        }
-
         .st-key-map_menu {
             bottom: 0;
             max-height: min(78dvh, 600px);

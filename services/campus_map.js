@@ -661,8 +661,8 @@ function transportButton(item, onClick) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `transport-marker ${item.type}${item.line === "紅線" ? " is-red" : ""}`;
-  button.textContent = item.type === "bike" ? "🚲" : item.type === "stop" ? "站" : "🚌";
-  button.setAttribute("aria-label", transportTitle(item));
+  button.title = transportTitle(item);
+  button.setAttribute("aria-label", button.title);
   button.addEventListener("click", event => {
     event.stopPropagation();
     onClick();
