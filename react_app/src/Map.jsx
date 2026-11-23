@@ -1,8 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {request} from './api';
+import {API_BASE, request} from './api';
 
 const CAMPUS = {lat: 24.793, lon: 120.994};
-const MODULE_PATH = '/campus-map.mjs';
+const MODULE_PATH = API_BASE + '/campus-map.mjs';
 
 export default function Map({token, t, messages, profile}) {
   const ref = useRef(null);
@@ -24,7 +24,7 @@ export default function Map({token, t, messages, profile}) {
     }).catch(() => {
       if (active) setError('3D 地圖無法啟動 · 平面地圖');
     });
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/campus-map.css?v=transport-icons'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;

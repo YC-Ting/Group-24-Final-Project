@@ -8,7 +8,20 @@ import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
 import {Expenses, Transport} from './Community';
 import {InstallApp, useAppInstall} from './InstallApp';
+import interfaceMessages from '../../data/interface_messages.tsv?raw';
 import './site.css';
+
+// 介面翻譯直接打包進前端，後端還在喚醒時畫面文字也能立刻顯示。
+const catalogue = (() => {
+  const [header, ...rows] = interfaceMessages.trimEnd().split(/\r?\n/).map(line => line.split('\t'));
+  return Object.fromEntries(header.slice(1).map((lang, index) =>
+    [lang, Object.fromEntries(rows.map(row => [row[0], row[index + 1]]))]));
+})();
+
+// Supabase 網址與 publishable key 可在建置時提供，讓登入不必等後端。
+const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  ? Promise.resolve({url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY})
+  : null;
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
 const nav = [
@@ -186,11 +199,10 @@ function App() {
   const [page, setPage] = useState(viewName);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
-  const [catalogue, setCatalogue] = useState({});
   const token = session?.access_token;
   const {data: account, error} = useData('profile', token, revision);
   const language = account?.profile?.preferred_language || 'zh-TW';
-  const messages = useMemo(() => catalogue[language] || {}, [catalogue, language]);
+  const messages = useMemo(() => catalogue[language] || {}, [language]);
   const t = text => messages[text] || text;
   useEffect(() => {
     const update = () => setPage(viewName());
@@ -200,18 +212,12 @@ function App() {
   useEffect(() => {
     let stopped = false;
     let listener;
-    request('config').then(({url, key}) => {
+    (supabaseConfig || request('config')).then(({url, key}) => {
       if (stopped) return;
       const supabase = createClient(url, key);
       setClient(supabase);
       listener = supabase.auth.onAuthStateChange((_event, active) => setSession(active)).data.subscription;
     }).catch(error => {if (!stopped) setNotice(error.message);});
-    fetch('/interface-messages.tsv').then(response => response.text()).then(tsv => {
-      if (stopped) return;
-      const [header, ...rows] = tsv.trimEnd().split(/\r?\n/).map(line => line.split('\t'));
-      setCatalogue(Object.fromEntries(header.slice(1).map((lang, index) =>
-        [lang, Object.fromEntries(rows.map(row => [row[0], row[index + 1]]))])));
-    }).catch(() => {});
     return () => {stopped = true; listener?.unsubscribe();};
   }, []);
   useEffect(() => {document.documentElement.lang = language;}, [language]);

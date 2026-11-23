@@ -1,4 +1,5 @@
-import React, {useEffect, useId, useState} from 'react';
+import React, {useId, useState} from 'react';
+import departments from '../../data/nthu_departments.json';
 
 function relevance(query, [zh, en]) {
   const names = [zh, en, en.match(/\(([^)]+)\)\s*$/)?.[1] || ''].map(name => name.toLowerCase());
@@ -9,14 +10,10 @@ function relevance(query, [zh, en]) {
 }
 
 export default function DepartmentPicker({value, original, onChange, t}) {
-  const [departments, setDepartments] = useState({});
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const inputId = useId();
   const listId = useId();
-  useEffect(() => {
-    fetch('/departments.json').then(response => response.json()).then(setDepartments).catch(() => {});
-  }, []);
 
   const valid = value === original || Object.hasOwn(departments, value);
   const query = valid ? '' : value.trim().toLowerCase();

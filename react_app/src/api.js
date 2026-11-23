@@ -1,9 +1,12 @@
 import {useEffect, useState} from 'react';
 
+// 前端與後端分開部署時，VITE_API_BASE 指向後端網址；同一個網域時留空。
+export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
+
 export async function request(path, token, body, signal) {
   const headers = token ? {Authorization: 'Bearer ' + token} : {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch('/api/' + path, {
+  const response = await fetch(API_BASE + '/api/' + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
   });

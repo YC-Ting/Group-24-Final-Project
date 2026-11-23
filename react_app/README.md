@@ -20,6 +20,25 @@ npm --prefix react_app run dev
 
 本機 React 網址是 `http://localhost:5173`。正式環境從儲存庫根目錄執行 `docker build -f react_app/Dockerfile -t nthu-friends .`。容器預設使用 8000 埠，可用 `PORT` 覆寫。
 
+## 前後端分開部署（建議）
+
+Render 免費方案閒置約 15 分鐘會休眠，重新喚醒要一分鐘左右。把前端放到不會休眠的靜態主機，App 畫面就能立刻打開，只有資料要等後端醒來。
+
+**前端：Cloudflare Pages（或 Netlify、Vercel、Render Static Site）**
+
+- Root directory：`react_app`；Build command：`npm run build`；Output directory：`dist`。建置會讀取儲存庫根目錄的 `data/` 與 `static/`，請連結整個儲存庫。
+- 建置環境變數：
+  - `VITE_API_BASE`：後端網址，例如 `https://nthu-friends.onrender.com`（結尾不要加 `/`）。
+  - `VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY`：與後端相同的值。publishable key 本來就會送到瀏覽器，可以放在前端；不要放 service-role 或 secret key。
+- 在 Supabase 的 Redirect URLs 加入前端網址。手機上已安裝的舊版 App 要從新網址重新「加入主畫面」。
+
+**後端：Render Web Service**
+
+- 沿用 `react_app/Dockerfile`。新增環境變數 `ALLOWED_ORIGINS`，填前端網址（多個以逗號分隔），否則瀏覽器會擋下跨網域請求。
+- `/healthz` 可用來檢查服務，也給排程 ping 使用。`.github/workflows/keep-backend-awake.yml` 會每 10 分鐘 ping 一次；請在 GitHub 的 Actions Variables 設定 `BACKEND_URL` 啟用。
+
+沒有設定 `VITE_*` 變數時，前端會和以前一樣向同一個網域的後端取得設定，所以單一 Docker 容器的部署方式仍然可用。
+
 ## 從網站安裝
 
 用 HTTPS 部署同一個 React 容器，並把正式網址加到 Supabase 的 Redirect URLs。安裝入口在登入頁和個人檔案頁。

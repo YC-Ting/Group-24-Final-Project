@@ -15,7 +15,9 @@ from postgrest.exceptions import APIError
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from supabase import create_client
@@ -356,12 +358,17 @@ def service_worker(request):
                         headers={"Cache-Control": "no-cache"})
 
 
-app = Starlette(routes=[
+# 前端部署在其他網域（例如 Cloudflare Pages）時，在 ALLOWED_ORIGINS 填入該網址，多個以逗號分隔。
+ALLOWED_ORIGINS = [origin.strip().rstrip("/") for origin in os.environ.get("ALLOWED_ORIGINS", "").split(",") if origin.strip()]
+
+app = Starlette(middleware=[
+    Middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["GET", "POST"],
+               allow_headers=["Authorization", "Content-Type"], max_age=86400),
+], routes=[
+    # 給排程 ping 使用，讓 Render 免費方案的服務保持喚醒。
+    Route("/healthz", lambda _: PlainTextResponse("ok", headers={"Cache-Control": "no-store"})),
     Route("/api/{action}", api, methods=["GET", "POST"]),
     Route("/campus-map.mjs", map_module),
-    Route("/campus-map.css", lambda _: FileResponse(ROOT / "services/campus_map.css", media_type="text/css")),
-    Route("/departments.json", lambda _: FileResponse(DATA / "nthu_departments.json")),
-    Route("/interface-messages.tsv", lambda _: FileResponse(DATA / "interface_messages.tsv")),
     Mount("/app/static", app=StaticFiles(directory=ROOT / "static")),
     Mount("/assets", app=StaticFiles(directory=DIST / "assets", check_dir=False)),
     Mount("/pwa", app=StaticFiles(directory=DIST / "pwa", check_dir=False)),
