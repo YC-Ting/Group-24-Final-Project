@@ -465,13 +465,30 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .folder-body {border-top-left-radius: 0}
 
 /* 個人檔案 */
-.avatar {width: 92px; height: 92px; justify-self: center; border: 2px solid var(--pine-deep); border-radius: 50%; object-fit: cover}
-.avatar-upload {display: flex; align-items: flex-end; gap: .6rem}
-.avatar-upload label {flex: 1; min-width: 0}
-.avatar-upload button {flex: none}
-.avatar-crop {display: grid; gap: .5rem; justify-items: center}
-.avatar-crop canvas {display: block; width: min(256px, 100%); height: auto; border-radius: 16px; outline: 2px dashed var(--pine); cursor: grab; touch-action: none}
-.avatar-crop canvas:active {cursor: grabbing}
+.avatar-editor {display: grid; justify-items: center; gap: .6rem; text-align: center}
+.avatar {width: 96px; height: 96px; border: 2px solid var(--pine-deep); border-radius: 50%; object-fit: cover}
+.avatar-empty {display: grid; place-items: center; background: var(--sage-100); color: var(--pine-deep); font-size: 2.2rem; font-weight: 600}
+.avatar-actions {display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem}
+
+/* 頭像裁切視窗：圓形取景框外的區域壓暗 */
+.crop-dialog {width: min(380px, calc(100% - 24px)); border: 0; box-shadow: var(--shadow-float); color: inherit}
+.crop-stage {
+  position: relative;
+  width: min(300px, 100%);
+  aspect-ratio: 1;
+  justify-self: center;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #1d2622;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.crop-stage:active {cursor: grabbing}
+.crop-stage img {position: absolute; max-width: none; pointer-events: none}
+.crop-mask {position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(23 32 28 / .55); outline: 2px solid rgb(255 255 255 / .85); outline-offset: -2px; pointer-events: none}
+.crop-zoom {display: grid; gap: .3rem}
+.crop-zoom input {width: 100%; accent-color: var(--pine)}
 .department-picker {position: relative}
 .department-options {
   position: absolute;

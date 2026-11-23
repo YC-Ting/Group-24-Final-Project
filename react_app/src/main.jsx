@@ -58,40 +58,35 @@ function PageHeader({page, t}) {
 function Profile({profile, name, t, save, signOut, setNotice, install}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
-  const [crop, setCrop] = useState(null);
+  const [pending, setPending] = useState(null);   // 選好、還在裁切中的檔案
+  const [cropped, setCropped] = useState(null);   // 裁切完成、尚未儲存的頭像（data URL）
   const [removeAvatar, setRemoveAvatar] = useState(false);
-  const cropVersion = useRef(0);
-  const canvasRef = useRef(null);
   const fileInput = useRef(null);
 
   function selectAvatar(event) {
     const file = event.target.files[0];
+    event.target.value = '';
     setNotice('');
-    if (file?.size > 5_000_000) {
-      event.target.value = '';
-      setCrop(null);
+    if (!file) return;
+    if (file.size > 5_000_000) {
       setNotice(t('請上傳 5 MB 以下的照片。'));
       return;
     }
-    if (file) setRemoveAvatar(false);
-    setCrop(file ? {file, key: ++cropVersion.current} : null);
+    setPending(file);
   }
+
+  const shownAvatar = cropped || (!removeAvatar && profile?.avatar);
 
   async function submit(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    if (crop && !canvasRef.current) {
-      setNotice(t('請確認頭像裁切預覽已載入。'));
-      return;
-    }
     setBusy(true);
     try {
-      const encoded = crop ? canvasRef.current.toDataURL('image/jpeg', .9).split(',')[1] : (removeAvatar ? '' : null);
+      const encoded = cropped ? cropped.split(',')[1] : (removeAvatar ? '' : null);
       const result = await save({name: data.get('name'), department, friend_code: data.get('friend_code'),
         preferred_language: data.get('language'), share_schedule: data.get('sharing') === 'allow', avatar: encoded});
       if (result) {
-        if (fileInput.current) fileInput.current.value = '';
-        setCrop(null);
+        setCropped(null);
         setRemoveAvatar(false);
       }
     } catch {
@@ -102,23 +97,29 @@ function Profile({profile, name, t, save, signOut, setNotice, install}) {
   }
   return <section className="card">
     {!profile && <p>選擇語言 · Choose your language · Pilih bahasa · ဘာသာစကား ရွေးပါ</p>}
-    {profile?.avatar && !removeAvatar && <img className="avatar" src={profile.avatar} alt=""/>}
+    <div className="avatar-editor">
+      {shownAvatar ? <img className="avatar" src={shownAvatar} alt=""/> :
+        <span className="avatar avatar-empty" aria-hidden="true">{Array.from(profile?.name || name || '?')[0]}</span>}
+      <div className="avatar-actions">
+        <button type="button" className="secondary" disabled={busy} onClick={() => fileInput.current.click()}>
+          {t(shownAvatar ? '更換頭像' : '上傳頭像')}</button>
+        {(profile?.avatar || cropped) && <button type="button" className="ghost" disabled={busy} onClick={() => {
+          if (cropped) setCropped(null);
+          else setRemoveAvatar(!removeAvatar);
+        }}>{t(removeAvatar && !cropped ? '取消移除' : '移除頭像')}</button>}
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={selectAvatar}/>
+      </div>
+      {cropped && <small>{t('按「儲存變更」後才會更新頭像。')}</small>}
+    </div>
+    {pending && <AvatarCrop file={pending} t={t} onCancel={() => setPending(null)} onApply={url => {
+      setCropped(url);
+      setRemoveAvatar(false);
+    }}/>}
     <form onSubmit={submit}>
       <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || 'zh-TW'}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>{t('暱稱')}<input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
       <DepartmentPicker value={department} original={profile?.department} onChange={setDepartment} t={t}/>
       <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" defaultValue={profile?.friend_code}/></label>
-      <div className="avatar-upload">
-        <label>{t('上傳頭像')}<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp"
-          onChange={selectAvatar} disabled={busy}/></label>
-        {(profile?.avatar || crop) && <button type="button" className="secondary" disabled={busy}
-          onClick={() => {
-            fileInput.current.value = '';
-            setCrop(null);
-            setRemoveAvatar(!removeAvatar && !!profile?.avatar);
-          }}>{t(removeAvatar ? '取消移除' : '移除頭像')}</button>}
-      </div>
-      {crop && <AvatarCrop key={crop.key} file={crop.file} canvasRef={canvasRef} t={t}/>}
       <label>{t('課表分享')}
         <select name="sharing" defaultValue={profile?.share_schedule ? 'allow' : 'private'}>
           <option value="allow">{t('讓已確認的好友查看我的課表')}</option>
