@@ -84,12 +84,9 @@ const CONSTRUCTION_SLOGAN = "打造未來的清華";
 function constructionSign(state) {
   const sign = document.createElement("div");
   sign.className = "construction-sign";
-  const emblem = document.createElement("img");
-  emblem.src = NTHU_EMBLEM_URL;
-  emblem.alt = tr(state, "國立清華大學校徽");
   const slogan = document.createElement("strong");
   slogan.textContent = tr(state, CONSTRUCTION_SLOGAN);
-  sign.append(emblem, slogan);
+  sign.append(slogan);
   return sign;
 }
 
@@ -1293,6 +1290,8 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       attributionControl: {compact: compactAttribution},
     });
     state.map = map;
+    // 地圖資料來源只留一個預設收起的 ⓘ 按鈕，點了才展開。
+    map.on("load", () => parentElement.querySelector(".maplibregl-ctrl-attrib")?.removeAttribute("open"));
     map.on("dragstart", () => { state.manualMapView = true; });
     map.on("zoomstart", event => { if (event.originalEvent) state.manualMapView = true; });
     map.addControl(new lib.NavigationControl({showCompass: true, showZoom: !state.compact}), "top-right");

@@ -3,7 +3,6 @@ import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
 import {query, request, useData} from './api';
 import Map from './Map';
-import Sheet from './Sheet';
 import {Avatar} from './ui';
 import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
@@ -279,15 +278,15 @@ function App() {
   const shared = {token, revision, act, t};
   return <div className="app">
     <HandFilter/>
-    <Map key={account.profile.id} active={page === 'map'} name={account.profile.name} {...{token, t, messages}}/>
-    {page !== 'map' && <Sheet key={page} defaultSnap="full" label={t(pageHeaders[page][0])}
-      header={<PageHeader page={page} t={t}/>}>
+    <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages}}/>
+    {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-inner">
+      <PageHeader page={page} t={t}/>
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
         install={<InstallApp {...install} language={language}/>}/> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
         page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
-    </Sheet>}
+    </div></main>}
     {feedback}
     <nav aria-label={t('設定')} className="tabbar">
       {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>

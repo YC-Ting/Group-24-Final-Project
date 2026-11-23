@@ -50,8 +50,8 @@ function Ledger({id, token, revision, act, t}) {
     <ul className="entries">{data.entries.map(entry => <li key={entry.id}>
       <div><strong>{entry.title}</strong> <span className="amount">{money(entry.amount_cents)}</span><small>{entry.occurred_on} · {display(entry.payer_id)} {entry.note}</small></div>
       {entry.editable && <div className="actions"><button className="secondary" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="secondary" onClick={() => {
-        if (confirm(t('確認作廢'))) act('expense-void', {id, previous: entry});
-      }}>{t('作廢')}</button></div>}
+        if (confirm(t('確定要刪除這筆支出嗎？'))) act('expense-void', {id, previous: entry});
+      }}>{t('刪除')}</button></div>}
     </li>)}</ul>
     <h3>{t('結算')}</h3>
     <ul className="entries">{Object.entries(data.balances).map(([key, balance]) => <li key={key}>

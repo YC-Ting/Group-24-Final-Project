@@ -26,8 +26,8 @@
   --hand: var(--sans);
   --shadow-paper: 0 1px 0 rgb(92 70 38 / .16), 0 8px 18px -10px rgb(92 70 38 / .45);
   --shadow-float: 0 10px 30px rgb(36 56 49 / .22);
-  --sheet-peek: calc(296px + env(safe-area-inset-bottom));
-  --tabbar-clear: calc(84px + env(safe-area-inset-bottom));
+  /* 分頁列高度加上下間距，頁面與地圖控制項都要讓開這一段 */
+  --tabbar-clear: calc(72px + env(safe-area-inset-bottom));
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.55;
@@ -168,25 +168,25 @@ input.switch:checked::before {transform: translateX(20px)}
 .chips .chip-add[aria-expanded="true"] {border-style: solid; background: var(--sage-100)}
 
 /* 可展開區塊 */
-details > summary {
+details:not(.maplibregl-ctrl) > summary {
   display: flex;
   align-items: center;
   gap: .5rem;
   min-height: 46px;
   padding: 0 .9rem;
   list-style: none;
-  border: 1.5px dashed var(--sage-300);
+  border: 1px solid var(--sage-300);
   border-radius: 12px;
   background: var(--sage-50);
   color: var(--pine-deep);
   letter-spacing: .02em;
   cursor: pointer;
 }
-summary::-webkit-details-marker {display: none}
-summary::after {content: "›" / ""; margin-left: auto; color: var(--sage-500); font-size: 1.3rem; line-height: 1; transition: transform .2s}
-details[open] > summary {border-style: solid; border-color: var(--sage-500)}
-details[open] > summary::after {transform: rotate(90deg)}
-details[open] > summary ~ * {margin-top: .8rem}
+details:not(.maplibregl-ctrl) > summary::-webkit-details-marker {display: none}
+details:not(.maplibregl-ctrl) > summary::after {content: "›" / ""; margin-left: auto; color: var(--sage-500); font-size: 1.3rem; line-height: 1; transition: transform .2s}
+details:not(.maplibregl-ctrl)[open] > summary {border-color: var(--sage-500)}
+details:not(.maplibregl-ctrl)[open] > summary::after {transform: rotate(90deg)}
+details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 
 /* ---------- 版面骨架 ---------- */
 .app {position: fixed; inset: 0; overflow: hidden; background: var(--mist)}
@@ -197,7 +197,7 @@ details[open] > summary ~ * {margin-top: .8rem}
   overflow: hidden;
   --map-top: calc(env(safe-area-inset-top) + 10px);
   --map-side: max(12px, env(safe-area-inset-right));
-  --map-bottom: calc(var(--sheet-peek) + 10px);
+  --map-bottom: calc(var(--tabbar-clear) + 66px);
 }
 
 .toast {
@@ -216,79 +216,57 @@ details[open] > summary ~ * {margin-top: .8rem}
   box-shadow: var(--shadow-float);
 }
 
-/* 可上拉面板：牛皮紙 */
-.sheet {
-  --sheet-top: calc(env(safe-area-inset-top) + 8px);
+/* 一般頁面：蓋在地圖上的整頁內容 */
+.page {
   position: absolute;
   z-index: 20;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  height: var(--sheet-height, 52%);
-  max-height: calc(100% - var(--sheet-top));
-  border-radius: 22px 22px 0 0;
-  background: var(--mist);
-  box-shadow: 0 -6px 28px rgb(36 56 49 / .16);
-  transition: height .34s cubic-bezier(.22, .8, .24, 1);
-}
-.sheet[data-dragging] {transition: none}
-.sheet-probe {position: absolute; width: 0; visibility: hidden; pointer-events: none}
-.sheet-peek-probe {height: var(--sheet-peek)}
-.sheet-top-probe {height: var(--sheet-top)}
-.sheet-grip {flex: none; padding: 8px 18px 12px; touch-action: none; cursor: grab; user-select: none}
-.sheet-grip:active {cursor: grabbing}
-.sheet-handle {display: block; width: 40px; min-height: 0; height: 5px; margin: 0 auto 12px; padding: 0; border: 0; border-radius: 3px; background: var(--sage-300); box-shadow: none}
-.sheet-handle:hover {background: var(--sage-500)}
-.sheet-title {display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; color: var(--ink)}
-.sheet-title > div {min-width: 0}
-.sheet-title p {margin-top: .15rem; color: rgb(45 63 57 / .72); font-size: .86rem}
-.sheet-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  gap: 12px;
+  inset: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 2px 16px var(--tabbar-clear);
+  padding: calc(env(safe-area-inset-top) + 18px) max(16px, env(safe-area-inset-right)) calc(var(--tabbar-clear) + 16px) max(16px, env(safe-area-inset-left));
+  background: var(--mist);
 }
-.sheet-body > *, .stack > *, .card > * {min-width: 0}
-.sheet[data-snap="peek"] .sheet-body {overflow: hidden}
+.page-inner {display: grid; align-content: start; gap: 12px; max-width: 640px; margin-inline: auto}
+.page-inner > *, .stack > *, .card > * {min-width: 0}
+.sheet-title {display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; padding: 0 2px 4px; color: var(--ink)}
+.sheet-title > div {min-width: 0}
+.sheet-title p {margin-top: .15rem; color: rgb(45 63 57 / .72); font-size: .86rem}
 
-/* 地圖首頁：三個地圖相關動作（和底部分頁列分開，做成紙片而不是第二條導覽列） */
-.action-block {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px}
-.action-tile {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 6px;
-  min-height: 92px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: var(--shadow-paper);
-  font-size: .95rem;
-  text-align: center;
-  text-decoration: none;
-}
-:where(.action-tile):hover {background: var(--sage-50)}
-:where(.action-tile):active {transform: translateY(1px); box-shadow: 0 1px 0 rgb(92 70 38 / .16)}
-.tile-icon {display: grid; place-items: center; width: 46px; height: 46px; border: 1.5px solid var(--pine-deep); border-radius: 50%; background: var(--sage-100); color: var(--pine-deep); transition: background-color .15s}
-.action-tile[aria-pressed="true"] .tile-icon {background: var(--pine); color: var(--paper)}
-.action-tile[aria-pressed="true"] {color: var(--pine)}
-.banner {
-  padding: .45rem .9rem;
-  border: 1.5px dashed var(--sage-500);
-  border-radius: 10px;
-  background: var(--sage-50);
+/* 地圖頁的浮動控制項：左上好友數；分頁列上方左邊分享狀態、右邊地圖設定 */
+.map-chip {
+  position: absolute;
+  z-index: 25;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: max(12px, env(safe-area-inset-left));
+  max-width: calc(100% - 96px);
+  padding: .4rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(251 249 241 / .94);
   color: var(--pine-deep);
-  font-size: .95rem;
-  letter-spacing: .03em;
+  font-size: .85rem;
+  box-shadow: var(--shadow-paper);
 }
+.map-chip-error {top: calc(env(safe-area-inset-top) + 52px); color: var(--danger)}
+.map-pill, .map-round {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(var(--tabbar-clear) + 8px);
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: rgb(251 249 241 / .96);
+  color: var(--pine-deep);
+  box-shadow: 0 4px 16px rgb(36 56 49 / .14);
+}
+.map-pill {left: max(12px, env(safe-area-inset-left)); padding: 0 .95rem 0 .75rem; border-radius: 22px; font-size: .9rem}
+.map-pill[aria-pressed="true"] {border-color: var(--pine); background: var(--pine); color: var(--paper)}
+.map-round {right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 0; border-radius: 50%}
+.map-round[aria-expanded="true"] {background: var(--pine); color: var(--paper)}
+:where(.map-pill, .map-round):hover {background: var(--sage-50)}
+:where(.map-pill, .map-round):active {transform: translateY(1px)}
+.map-popover, .map-person {position: absolute; z-index: 30; bottom: calc(var(--tabbar-clear) + 62px); box-shadow: var(--shadow-float)}
+.map-popover {right: max(12px, env(safe-area-inset-right)); width: min(320px, calc(100% - 24px))}
+.map-person {left: 50%; transform: translateX(-50%); width: min(360px, calc(100% - 24px))}
 
 /* 登入與建立名片 */
 .backdrop {overflow: hidden}
@@ -308,8 +286,22 @@ details[open] > summary ~ * {margin-top: .8rem}
   text-shadow: 0 0 6px var(--mist), 0 0 12px var(--mist), 0 0 2px var(--mist);
 }
 .app-mark {width: 68px; height: 68px; border: 2px solid var(--pine-deep); border-radius: 22px; background: url("/pwa/icon-192.png") center / cover; box-shadow: 0 4px 0 var(--pine-deep)}
-.sheet-static {height: auto; max-height: calc(100% - env(safe-area-inset-top) - 16px); padding: 26px 20px calc(20px + env(safe-area-inset-bottom)); gap: 16px}
-.sheet-static .sheet-body {padding: 2px 4px 4px; margin-inline: -4px}
+.sheet-static {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100% - env(safe-area-inset-top) - 16px);
+  padding: 26px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--mist);
+  box-shadow: 0 -6px 28px rgb(36 56 49 / .16);
+}
+.sheet-static .sheet-body {flex: 1; min-height: 0; display: grid; align-content: start; gap: 12px; overflow: auto; padding: 2px 4px 4px; margin-inline: -4px}
 .sheet-tall {height: calc(100% - env(safe-area-inset-top) - 16px)}
 .login {align-items: center; text-align: center}
 .login-copy {display: grid; gap: .3rem; padding: 1rem 1.2rem; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-paper); width: 100%}
@@ -322,15 +314,15 @@ details[open] > summary ~ * {margin-top: .8rem}
   position: absolute;
   z-index: 40;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  bottom: calc(env(safe-area-inset-bottom) + 6px);
   transform: translateX(-50%);
   width: min(480px, calc(100% - 2 * max(10px, env(safe-area-inset-left), env(safe-area-inset-right))));
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
-  padding: 4px;
+  padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: rgb(251 249 241 / .96);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -340,12 +332,12 @@ details[open] > summary ~ * {margin-top: .8rem}
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 2px;
-  min-height: 50px;
-  border-radius: 15px;
+  gap: 0;
+  min-height: 44px;
+  border-radius: 12px;
   color: var(--muted);
-  font-size: 10.5px;
-  line-height: 1.2;
+  font-size: 10px;
+  line-height: 1.15;
   text-align: center;
   text-decoration: none;
 }
@@ -604,26 +596,11 @@ button.danger {color: var(--danger)}
 .timetable-dialog::backdrop {background: rgb(36 56 49 / .4)}
 .timetable-dialog form {justify-items: end}
 
-/* ---------- 寬螢幕：面板改成左側側欄 ---------- */
+/* ---------- 寬螢幕 ---------- */
 @media (min-width: 900px) {
-  .sheet:not(.sheet-static) {
-    top: 16px;
-    bottom: 16px;
-    left: max(16px, env(safe-area-inset-left));
-    right: auto;
-    width: 420px;
-    height: auto !important;
-    max-height: none;
-    border-radius: 20px;
-    box-shadow: var(--shadow-float);
-  }
-  .sheet:not(.sheet-static) .sheet-grip {cursor: default}
-  .sheet[data-snap="peek"] .sheet-body {overflow: auto}
-  .tabbar {left: calc(max(16px, env(safe-area-inset-left)) + 210px); bottom: 28px; width: 396px}
-  .map-screen {--map-top: 16px; --map-bottom: 16px}
+  .map-screen {--map-top: 16px}
   /* 寬螢幕有放大縮小鈕，定位鈕排在整組按鈕下方 */
   .app .map-screen .campus-location-control {top: calc(var(--map-top) + 142px)}
-  .toast {left: 452px; transform: none; top: 22px}
   .sheet-static {top: auto; bottom: 8vh; left: 50%; right: auto; width: 440px; transform: translateX(-50%); border-radius: 22px; padding-bottom: 24px; box-shadow: var(--shadow-float)}
   .sheet-tall {top: 24px; bottom: 24px; height: auto}
 }
