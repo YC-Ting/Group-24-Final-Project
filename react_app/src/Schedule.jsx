@@ -130,28 +130,39 @@ export function Agenda({token, revision, act, t}) {
   </section>;
 }
 
-function courseTimeRanges(slots) {
+function courseRuns(slots) {
   const selected = new Set(slots.map(slot => String(slot).toLowerCase()));
   const runs = [];
   for (const [index, period] of periods.entries()) {
     if (!selected.has(period)) continue;
     const previous = runs.at(-1);
-    if (previous?.end === index - 1) previous.end = index;
-    else runs.push({start: index, end: index});
+    if (previous?.end === index) previous.end = index + 1;
+    else runs.push({start: index, end: index + 1});
   }
-  return runs.map(({start, end}) =>
-    periodTimes[start].split('–')[0] + '–' + periodTimes[end].split('–')[1]);
+  return runs;
+}
+
+function courseRange(start, end) {
+  return periodTimes[start].split('–')[0] + '–' + periodTimes[end - 1].split('–')[1];
 }
 
 function CourseRows({courses, action, t}) {
   return <ul className="entries">{courses.map(course => <li key={course.course_id}>
     <div><strong>{course.course_english_name && document.documentElement.lang !== 'zh-TW' ? course.course_english_name : course.course_name}</strong>
       <small>{[course.course_teacher_name, course.course_classroom].filter(Boolean).join(' · ')}</small>
-      {days.flatMap(day => courseTimeRanges(course.course_time?.[day] || []).map(range =>
-        <small key={day + range}>{t('星期' + day)} {range}</small>))}
+      {days.flatMap(day => courseRuns(course.course_time?.[day] || []).map(({start, end}) =>
+        <small key={day + start}>{t('星期' + day)} {courseRange(start, end)}</small>))}
     </div>
     {action && action(course)}
   </li>)}</ul>;
+}
+
+const courseTones = ['mint', 'blue', 'sand', 'lilac', 'rose'];
+
+function courseTone(id) {
+  let hash = 0;
+  for (const character of String(id)) hash = Math.imul(hash, 31) + character.codePointAt(0);
+  return courseTones[(hash >>> 0) % courseTones.length];
 }
 
 function TimetableGrid({courses, showWeekend, t}) {
@@ -161,38 +172,46 @@ function TimetableGrid({courses, showWeekend, t}) {
   const details = useRef(null);
   const [slot, setSlot] = useState(null);
   return <>
-    <div className="timetable-frame"><table className="timetable" aria-label={t('每週課表')}>
-      <colgroup><col className="timetable-period"/>{visibleDays.map(day => <col key={day}/>)}</colgroup>
-      <thead><tr>
-        <th scope="col" aria-label={t('節次')}><span className="timetable-full-label">{t('節次')}</span></th>
-        {visibleDays.map((day, index) => <th scope="col" key={day} aria-label={t('星期' + day)}>
-          <span className="timetable-full-label">{t('星期' + day)}</span>
-          <span className="timetable-short-day" aria-hidden="true">{weekdays.format(Date.UTC(2024, 0, 1 + index))}</span>
-        </th>)}
-      </tr></thead>
-      <tbody>{periods.map((period, index) => <tr key={period}>
-        <th scope="row" aria-label={period + ' · ' + periodTimes[index]}>
+    <section className="timetable" aria-label={t('每週課表')}
+      style={{'--timetable-days': visibleDays.length, '--timetable-periods': periods.length}}>
+      <div className="timetable-ruler" aria-hidden="true">
+        <span className="timetable-day-heading"><span className="timetable-full-label">{t('節次')}</span></span>
+        <div className="timetable-track">{periods.map((period, index) => <div className="timetable-tick" key={period}>
           {period}<small className="timetable-full-label">{periodTimes[index]}</small>
-        </th>
-        {visibleDays.map(day => {
-          const scheduled = courses.filter(course =>
-            course.course_time?.[day]?.some(value => String(value).toLowerCase() === period));
-          return <td key={day}>{scheduled.length > 0 && <button type="button" className="timetable-slot"
-            aria-haspopup="dialog" aria-label={scheduled.map(course => course.course_name).join('、')}
-            onClick={() => {
-              setSlot({day, time: periodTimes[index], courses: scheduled});
-              details.current.showModal();
-            }}>
-            <span className="timetable-slot-names">{scheduled.map(course =>
-              <span key={course.course_id}>{course.course_name}</span>)}</span>
-            {scheduled.length > 1 && <span className="timetable-slot-count" aria-hidden="true">+{scheduled.length - 1}</span>}
-          </button>}</td>;
-        })}
-      </tr>)}</tbody>
-    </table></div>
+        </div>)}</div>
+      </div>
+      {visibleDays.map((day, index) => {
+        const dayLabel = t('星期' + day);
+        const blocks = timeLanes(courses.flatMap(course =>
+          courseRuns(course.course_time?.[day] || []).map(run => ({...run, course}))));
+        return <section className="timetable-day" aria-label={dayLabel} key={day}>
+          <div className="timetable-day-heading" aria-hidden="true">
+            <span className="timetable-full-label">{dayLabel}</span>
+            <span className="timetable-short-day">{weekdays.format(Date.UTC(2024, 0, 1 + index))}</span>
+          </div>
+          <div className="timetable-track">{blocks.map(({course, start, end, lane, lanes}) => {
+            const time = courseRange(start, end);
+            const long = end - start > 1;
+            return <div className="timetable-block" key={course.course_id + '-' + start}
+              style={{gridRow: (start + 1) + ' / ' + (end + 1), insetInlineStart: (100 * lane / lanes) + '%', width: (100 / lanes) + '%'}}>
+              <button type="button" className={'timetable-slot' + (long ? ' timetable-slot-long' : '')}
+                data-tone={courseTone(course.course_id)} aria-haspopup="dialog"
+                aria-label={course.course_name + ' · ' + dayLabel + ' · ' + time}
+                onClick={() => {
+                  setSlot({dayLabel, time, course});
+                  details.current.showModal();
+                }}>
+                <span className="timetable-course-name">{course.course_name}</span>
+                {long && course.course_classroom && <small className="timetable-classroom">{course.course_classroom}</small>}
+              </button>
+            </div>;
+          })}</div>
+        </section>;
+      })}
+    </section>
     <dialog ref={details} className="card timetable-dialog" aria-labelledby={detailId}>
-      <h3 id={detailId}>{slot && t('星期' + slot.day) + ' · ' + slot.time}</h3>
-      {slot && <CourseRows courses={slot.courses} t={t}/>}
+      <h3 id={detailId}>{slot && slot.dayLabel + ' · ' + slot.time}</h3>
+      {slot && <CourseRows courses={[slot.course]} t={t}/>}
       <form method="dialog"><button autoFocus>{t('關閉')}</button></form>
     </dialog>
   </>;
