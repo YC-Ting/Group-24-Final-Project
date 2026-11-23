@@ -592,10 +592,13 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .timetable-scroll {overflow-x: auto; overscroll-behavior-x: contain}
 .timetable {
   --timetable-row: calc(var(--timetable-row-base, 40px) * var(--timetable-zoom, 1));
-  min-width: calc(100% * var(--timetable-zoom, 1));
+  --timetable-axis: 76px;
+  --timetable-col: 110px;
+  /* 整張表至少要放得下每一天的最小寬度，不夠寬就交給外層左右滑 */
+  min-width: max(calc(100% * var(--timetable-zoom, 1)), calc(var(--timetable-axis) + var(--timetable-days) * var(--timetable-col) * var(--timetable-zoom, 1)));
   --timetable-heading: 34px;
   display: grid;
-  grid-template-columns: 76px repeat(var(--timetable-days), minmax(0, 1fr));
+  grid-template-columns: var(--timetable-axis) repeat(var(--timetable-days), minmax(calc(var(--timetable-col) * var(--timetable-zoom, 1)), 1fr));
   overflow: hidden;
   border: 1.5px solid var(--line);
   border-radius: 12px;
@@ -690,12 +693,13 @@ button.danger {color: var(--danger)}
   .tabbar a {font-size: 10px}
 }
 @media (max-width: 640px) {
-  /* 課表在手機上盡量一頁看完整週 */
+  /* 課表在手機上每天至少留 68px，課名才放得下；放不下整週就左右滑 */
   .card.timetable-view, .friend-schedule-card {padding: 10px}
   .timetable {
     --timetable-row-base: clamp(22px, 3.1dvh, 28px);
     --timetable-heading: 26px;
-    grid-template-columns: 22px repeat(var(--timetable-days), minmax(0, 1fr));
+    --timetable-axis: 22px;
+    --timetable-col: 68px;
   }
   .timetable-day-heading {font-size: .74rem}
   .timetable .timetable-full-label {display: none}
