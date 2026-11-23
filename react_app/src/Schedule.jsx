@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useId, useRef, useState} from 'react';
 import {query, useData} from './api';
 
 const days = ['一','二','三','四','五','六','日'];
@@ -156,22 +156,51 @@ function CourseRows({courses, action, t}) {
 
 function TimetableGrid({courses, showWeekend, t}) {
   const visibleDays = showWeekend ? days : days.slice(0, 5);
-  return <div className="grid-scroll"><table className="timetable">
-    <colgroup><col className="timetable-period"/>{visibleDays.map(day => <col key={day}/>)}</colgroup>
-    <thead><tr><th scope="col">{t('節次')}</th>{visibleDays.map(day => <th scope="col" key={day}>{t('星期' + day)}</th>)}</tr></thead>
-    <tbody>{periods.map((period, index) => <tr key={period}>
-      <th scope="row">{period}<small>{periodTimes[index]}</small></th>
-      {visibleDays.map(day => <td key={day}>
-        {courses.filter(course => course.course_time?.[day]?.includes(period)).map(course =>
-          <div key={course.course_id}>{course.course_name}</div>)}
-      </td>)}
-    </tr>)}</tbody>
-  </table></div>;
+  const weekdays = new Intl.DateTimeFormat(document.documentElement.lang, {weekday: 'short', timeZone: 'UTC'});
+  const detailId = useId();
+  const details = useRef(null);
+  const [slot, setSlot] = useState(null);
+  return <>
+    <div className="timetable-frame"><table className="timetable" aria-label={t('每週課表')}>
+      <colgroup><col className="timetable-period"/>{visibleDays.map(day => <col key={day}/>)}</colgroup>
+      <thead><tr>
+        <th scope="col" aria-label={t('節次')}><span className="timetable-full-label">{t('節次')}</span></th>
+        {visibleDays.map((day, index) => <th scope="col" key={day} aria-label={t('星期' + day)}>
+          <span className="timetable-full-label">{t('星期' + day)}</span>
+          <span className="timetable-short-day" aria-hidden="true">{weekdays.format(Date.UTC(2024, 0, 1 + index))}</span>
+        </th>)}
+      </tr></thead>
+      <tbody>{periods.map((period, index) => <tr key={period}>
+        <th scope="row" aria-label={period + ' · ' + periodTimes[index]}>
+          {period}<small className="timetable-full-label">{periodTimes[index]}</small>
+        </th>
+        {visibleDays.map(day => {
+          const scheduled = courses.filter(course =>
+            course.course_time?.[day]?.some(value => String(value).toLowerCase() === period));
+          return <td key={day}>{scheduled.length > 0 && <button type="button" className="timetable-slot"
+            aria-haspopup="dialog" aria-label={scheduled.map(course => course.course_name).join('、')}
+            onClick={() => {
+              setSlot({day, time: periodTimes[index], courses: scheduled});
+              details.current.showModal();
+            }}>
+            <span className="timetable-slot-names">{scheduled.map(course =>
+              <span key={course.course_id}>{course.course_name}</span>)}</span>
+            {scheduled.length > 1 && <span className="timetable-slot-count" aria-hidden="true">+{scheduled.length - 1}</span>}
+          </button>}</td>;
+        })}
+      </tr>)}</tbody>
+    </table></div>
+    <dialog ref={details} className="card timetable-dialog" aria-labelledby={detailId}>
+      <h3 id={detailId}>{slot && t('星期' + slot.day) + ' · ' + slot.time}</h3>
+      {slot && <CourseRows courses={slot.courses} t={t}/>}
+      <form method="dialog"><button autoFocus>{t('關閉')}</button></form>
+    </dialog>
+  </>;
 }
 
 export function Timetable({token, revision, act, courses, error, t}) {
   const [view, setView] = useState('mine');
-  const [showWeekend, setShowWeekend] = useState(false);
+  const [showWeekend, setShowWeekend] = useState(null);
   const [search, setSearch] = useState('');
   const saved = useData(token ? 'schedule' : '', token, revision);
   const results = useData(search.trim() && token ? query('courses', {q: search}) : '', token);
@@ -181,11 +210,26 @@ export function Timetable({token, revision, act, courses, error, t}) {
   const ownView = !!token && view === 'mine';
   const shown = token ? (ownView ? saved.data : friend.data) : courses;
   const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
-  return <section className={token ? 'card' : ''}>
-    {token && <div className="tabs" role="group" aria-label={t('課表')}>
-      <button className={ownView ? '' : 'secondary'} aria-pressed={ownView} onClick={() => setView('mine')}>{t('我的課表')}</button>
-      <button className={ownView ? 'secondary' : ''} aria-pressed={!ownView} onClick={() => setView('friend')}>{t('好友課表')}</button>
-    </div>}
+  const weekendsVisible = showWeekend ?? Boolean(shown?.some(course =>
+    days.slice(5).some(day => course.course_time?.[day]?.length)));
+  return <section className={token ? 'card timetable-view' : 'timetable-view'}>
+    <div className="timetable-toolbar">
+      {token ? <div className="tabs" role="group" aria-label={t('課表')}>
+        <button className={ownView ? '' : 'secondary'} aria-pressed={ownView} onClick={() => setView('mine')}>{t('我的課表')}</button>
+        <button className={ownView ? 'secondary' : ''} aria-pressed={!ownView} onClick={() => setView('friend')}>{t('好友課表')}</button>
+      </div> : <h2>{t('每週課表')}</h2>}
+      {Array.isArray(shown) && <label><input type="checkbox" checked={weekendsVisible}
+        onChange={event => setShowWeekend(event.target.checked)}/> {t('顯示週末')}</label>}
+    </div>
+    {token && !ownView && <label className="timetable-friend-select">{t('好友課表')}
+      <select value={id} onChange={event => setId(event.target.value)}>
+        <option value="">{t('選擇好友')}</option>
+        {(friends.data?.friends || []).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+      </select>
+    </label>}
+    {errorText && <p role="alert">{t(errorText)}</p>}
+    {shown === null && <p>{t('這位好友尚未公開課表。')}</p>}
+    {Array.isArray(shown) && <TimetableGrid courses={shown} showWeekend={weekendsVisible} t={t}/>}
     {ownView && <>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
         <CourseRows courses={results.data || []} t={t} action={course => <button disabled={!!shown?.some(item => item.course_id === course.course_id)} onClick={() => act('course-add', {id: course.course_id})}>{t('加入課表')}</button>}/></details>
@@ -205,22 +249,10 @@ export function Timetable({token, revision, act, courses, error, t}) {
         <button>{t('加入自訂課程')}</button>
       </form></details>
     </>}
-    {token && !ownView && <label>{t('好友課表')}
-      <select value={id} onChange={event => setId(event.target.value)}>
-        <option value="">{t('選擇好友')}</option>
-        {(friends.data?.friends || []).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-      </select>
-    </label>}
-    <div className="row">
-      <h2>{t('每週課表')}</h2>
-      {Array.isArray(shown) && <label><input type="checkbox" checked={showWeekend}
-        onChange={event => setShowWeekend(event.target.checked)}/> {t('顯示週末')}</label>}
-    </div>
-    {errorText && <p role="alert">{t(errorText)}</p>}
-    {shown === null && <p>{t('這位好友尚未公開課表。')}</p>}
-    {Array.isArray(shown) && <TimetableGrid courses={shown} {...{showWeekend, t}}/>}
-    <CourseRows courses={shown || []} t={t} action={ownView && (course => <button className="secondary"
-      onClick={() => act('course-remove', {id: course.course_id})}>{t('移除')}</button>)}/>
+    {shown?.length > 0 && <details><summary>{t('已選課程')}</summary>
+      <CourseRows courses={shown} t={t} action={ownView && (course => <button className="secondary"
+        onClick={() => act('course-remove', {id: course.course_id})}>{t('移除')}</button>)}/>
+    </details>}
   </section>;
 }
 

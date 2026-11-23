@@ -123,7 +123,7 @@ function Friends({token, revision, act, t}) {
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id}), token, revision);
   const selected = data?.friends.find(item => item.id === id);
-  if (selected) return <section className="card">
+  if (selected) return <section className="card friend-schedule-card">
     <button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button>
     <h2>{selected.name} · {t('好友課表')}</h2>
     {friend.data === undefined && !friend.error && <p role="status">{t('載入中')}</p>}
@@ -166,7 +166,7 @@ function Friends({token, revision, act, t}) {
 function Schedule({token, revision, act, t}) {
   const [tab, setTab] = useState('行程總覽');
   return <>
-    <div className="tabs">{['行程總覽','課表','揪團'].map(label => <button className={tab === label ? '' : 'secondary'} key={label} onClick={() => setTab(label)}>{t(label)}</button>)}</div>
+    <div className="tabs schedule-tabs">{['行程總覽','課表','揪團'].map(label => <button className={tab === label ? '' : 'secondary'} key={label} onClick={() => setTab(label)}>{t(label)}</button>)}</div>
     {tab === '行程總覽' && <Agenda {...{token, revision, act, t}}/>}
     {tab === '課表' && <Timetable {...{token, revision, act, t}}/>}
     {tab === '揪團' && <CalendarGroups {...{token, revision, act, t}}/>}

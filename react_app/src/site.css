@@ -145,12 +145,35 @@ details[open] > summary + input {display:block;margin-top:.65rem}
 .time-block b,.time-block small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .all-day small {display:block;border-radius:6px;margin:2px;padding:2px}
 .block-course {background:#d4eee7}.block-once {background:#f7edb4}.block-recurring {background:#e2edc3}.block-free {background:#d1ebd2}
-.timetable {border-collapse:collapse;table-layout:fixed;min-width:540px;width:100%}
-.timetable:has(col:nth-child(8)) {min-width:720px}
+.timetable-toolbar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .65rem}
+.timetable-toolbar .tabs {margin:0}
+.timetable-toolbar > label {display:flex;align-items:center;gap:.25rem;min-height:32px}
+.timetable-toolbar > label input {margin:0}
+.timetable-friend-select {margin-top:.5rem}
+.timetable-frame {overflow:hidden;border:1px solid var(--border);border-radius:12px;margin:.5rem 0}
+.timetable {border-collapse:collapse;table-layout:fixed;width:100%}
 .timetable-period {width:98px}
-.timetable th,.timetable td {padding:.35rem;border:1px solid var(--border);overflow-wrap:anywhere}
+.timetable th,.timetable td {padding:.25rem;border:1px solid var(--border);overflow-wrap:anywhere}
 .timetable th {background:#e7f1d3}
+.timetable thead th {border-top:0}
+.timetable :is(th,td):first-child {border-left:0}
+.timetable :is(th,td):last-child {border-right:0}
+.timetable tbody tr:last-child > * {border-bottom:0}
 .timetable th small {display:block;color:var(--muted);font-size:.72rem;font-weight:500;white-space:nowrap}
+.timetable-short-day,.timetable-slot-count {display:none}
+.timetable-slot {
+  display:flex;align-items:center;gap:.125rem;width:100%;min-height:28px;margin:0;padding:.25rem;
+  border-radius:5px;background:#d4eee7;color:#253b30;text-align:start;line-height:1.2;
+}
+.timetable-slot:focus-visible {outline-offset:-2px}
+.timetable-slot-names {min-width:0}
+.timetable-slot-names > span {display:block}
+.timetable-dialog {
+  width:min(400px, calc(100% - 24px));max-height:min(70dvh, 520px);
+  overflow:auto;color:inherit;
+}
+.timetable-dialog::backdrop {background:#18352f73}
+.timetable-dialog form {display:flex;justify-content:flex-end;margin-bottom:0}
 .ledger {margin-top:1rem}
 
 .campus-page-header {
@@ -424,4 +447,37 @@ details[open] > summary + input {display:block;margin-top:.65rem}
   }
   .campus-page-header {padding: 20px; border-radius: 22px}
   .dock {bottom: calc(8px + env(safe-area-inset-bottom))}
+
+  .content:has(.timetable-view) {
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .content:has(.timetable-view) .campus-page-header {padding:0 4px;margin:0 0 6px;border:0;background:none;box-shadow:none}
+  .content:has(.timetable-view) .campus-page-header h1 {font-size:1.15rem;margin:0}
+  .content:has(.timetable-view) .campus-page-header :is(.campus-eyebrow,p) {display:none}
+  .content:has(.timetable-view) .schedule-tabs {margin-bottom:6px}
+  .content:has(.timetable-view) .schedule-tabs button,
+  .timetable-toolbar .tabs button {min-height:36px;padding:.25rem .45rem;font-size:.8rem}
+  .card.timetable-view,.friend-schedule-card {padding:6px;border-radius:12px}
+  .friend-schedule-card > h2,.timetable-toolbar > h2 {font-size:1rem;margin:.25rem 0}
+  .friend-schedule-card .timetable-toolbar > h2 {display:none}
+  .timetable-toolbar > label {font-size:.75rem}
+  .timetable-friend-select {display:flex;align-items:center;gap:.4rem;font-size:.8rem}
+  .timetable-friend-select select {flex:1;min-width:0;min-height:36px;margin:0;padding:.2rem}
+  .timetable-frame {margin:4px 0}
+  .timetable-period {width:22px}
+  .timetable th,.timetable td {height:clamp(20px, 3dvh, 26px);padding:1px;font-size:clamp(10px, 1.45dvh, 12px);line-height:1.15}
+  .timetable .timetable-full-label {display:none}
+  .timetable-short-day {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .timetable-slot {justify-content:space-between;min-height:0;padding:2px 1px}
+  .timetable-slot-names > span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .timetable-slot-names > span + span {display:none}
+  .timetable-slot-count {display:block;flex:none;font-size:9px}
+}
+@media (max-width: 640px) and (min-height: 800px) {
+  .timetable th,.timetable td {height:30px}
+  .timetable-slot {padding-block:1px;font-size:11px;line-height:12.5px}
+  .timetable-slot-names > span:first-child {
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
+  }
 }
