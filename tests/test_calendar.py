@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import MagicMock, patch
 from datetime import date
 
 from services.calendar_model import Block, class_blocks, common_free, event_blocks, layout_blocks, week_start
@@ -40,3 +41,29 @@ class CalendarTests(unittest.TestCase):
     def test_layout_resets_lanes_after_overlap(self):
         a, b, c = Block(60, 90), Block(75, 85), Block(90, 120)
         self.assertEqual(list(layout_blocks([c, b, a])), [(a, 0, 2), (b, 1, 2), (c, 0, 1)])
+
+
+class GroupInviteTests(unittest.TestCase):
+    def store(self, members):
+        from services.calendar_store import CalendarStore
+        store = CalendarStore(MagicMock(), "host")
+        patch.object(store, "_group", return_value=({"owner_id": "host"}, members)).start()
+        patch("services.calendar_store.friend_connections", return_value=({"a", "b"}, set(), set())).start()
+        self.addCleanup(patch.stopall)
+        return store
+
+    def test_already_invited_friends_are_skipped_instead_of_failing(self):
+        store = self.store([{"profile_id": "a", "status": "pending"}])
+        store.invite("g", ["a", "b"])
+        rows = store.db.table.return_value.upsert.call_args.args[0]
+        self.assertEqual(rows, [{"group_id": "g", "profile_id": "b"}])
+
+    def test_inviting_only_existing_members_does_nothing(self):
+        store = self.store([{"profile_id": "a", "status": "pending"}])
+        store.invite("g", ["a"])
+        store.db.table.return_value.upsert.assert_not_called()
+
+    def test_cannot_invite_someone_who_is_not_a_friend(self):
+        store = self.store([])
+        with self.assertRaises(ValueError):
+            store.invite("g", ["stranger"])

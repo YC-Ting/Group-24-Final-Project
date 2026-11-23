@@ -89,11 +89,19 @@ class CalendarStore:
         return {row["id"]: f"{row['name']} · {row['friend_code']}" for row in rows}
 
     def invite(self, group_id, ids):
-        if not ids or not set(ids) <= self.invite_options(group_id).keys():
-            raise ValueError("請選擇尚未受邀的好友。")
-        rows = [{"group_id": group_id, "profile_id": profile_id} for profile_id in set(ids)]
-        (self.db.table("calendar_group_members")
-         .upsert(rows, on_conflict="group_id,profile_id", ignore_duplicates=True).execute())
+        group, members = self._group(group_id)
+        if group["owner_id"] != self.actor_id:
+            raise ValueError("只有群組建立者可以邀請好友。")
+        friends, _, _ = friend_connections(self.db, self.actor_id)
+        ids = set(ids)
+        if not ids or not ids <= friends:
+            raise ValueError("請選擇要邀請的好友。")
+        # 已經邀請過（例如前一次請求其實已送出）的好友直接略過，不當成錯誤
+        new = ids - {row["profile_id"] for row in members}
+        if new:
+            rows = [{"group_id": group_id, "profile_id": profile_id} for profile_id in sorted(new)]
+            (self.db.table("calendar_group_members")
+             .upsert(rows, on_conflict="group_id,profile_id", ignore_duplicates=True).execute())
 
     def availability(self, group_id, week, base_courses, start, end):
         group, members = self._group(group_id)

@@ -16,6 +16,27 @@ def get(action, token=None):
 
 class ReactApiTests(unittest.TestCase):
 
+    def test_stale_database_connection_is_retried_once(self):
+        import asyncio
+        import httpx
+        calls = []
+
+        def handle(request, body):
+            calls.append(1)
+            if len(calls) == 1:
+                raise httpx.RemoteProtocolError("Server disconnected")
+            return {"ok": True}
+
+        request = SimpleNamespace(method="GET")
+        with patch.object(server, "handle", side_effect=handle):
+            response = asyncio.run(server.api(request))
+        self.assertEqual((response.status_code, len(calls)), (200, 2))
+
+    def test_our_own_error_messages_reach_the_user(self):
+        self.assertEqual(server.user_message(ValueError("請選擇要邀請的好友。")), "請選擇要邀請的好友。")
+        self.assertEqual(server.user_message(ValueError("invalid literal for int()")), "請確認欄位內容或伺服器設定。")
+        self.assertEqual(server.user_message(KeyError("id")), "請確認欄位內容或伺服器設定。")
+
     def test_anonymous_requests_never_access_the_database(self):
         with patch.object(server, "admin_client") as db:
             with self.assertRaises(HTTPException) as result:

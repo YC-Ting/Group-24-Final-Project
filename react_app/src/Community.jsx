@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {query, useData} from './api';
+import {query, useData, useLiveBikes} from './api';
 import {InviteForm} from './Schedule';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
@@ -27,9 +27,29 @@ function Ledger({id, token, revision, act, t}) {
   if (!data) return <p role="status">{t('載入中')}</p>;
   const names = Object.entries(data.people);
   const display = key => data.people[key]?.name || '—';
+  const archived = Boolean(data.activity.archived_at);
+  const remaining = data.settlement.transfers;
+  const completed = data.completed || [];
+  const canFinish = !archived && !remaining.length && (completed.length > 0 || data.entries.length > 0);
   return <div className="stack">
-    <InviteForm names={data.invitees} t={t} submit={ids => act('activity-invite', {id, ids})}/>
-    <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
+    {archived && <div className="notice row"><span>{t('這個活動已封存。')}</span>
+      <button className="secondary" onClick={() => act('activity-archive', {id, archived: false})}>{t('重新開啟')}</button></div>}
+
+    <section className="ledger-section">
+      <h3>{t('成員')}</h3>
+      <ul className="member-chips">{names.map(([key, person]) => <li key={key}>
+        {person.name}{person.guest && <small>{t('無帳號')}</small>}
+      </li>)}</ul>
+      {!archived && <form className="inline" onSubmit={async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (await act('activity-guest', {id, name: new FormData(form).get('name')})) form.reset();
+      }}><input name="name" maxLength={20} required aria-label={t('成員名稱（不需帳號）')} placeholder={t('成員名稱（不需帳號）')}/>
+        <button className="secondary">{t('新增成員')}</button></form>}
+      {!archived && <InviteForm names={data.invitees} t={t} submit={ids => act('activity-invite', {id, ids})}/>}
+    </section>
+
+    {!archived && <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
       <form onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -42,35 +62,54 @@ function Ledger({id, token, revision, act, t}) {
         <label>{t('金額（新台幣）')}<input required name="amount" type="number" min=".01" max="1000000" step=".01" defaultValue={edit ? edit.amount_cents / 100 : undefined}/></label>
         <label>{t('支出日期')}<input required name="date" type="date" defaultValue={edit?.occurred_on || new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10)}/></label>
         <label>{t('付款人')}<select name="payer_id" defaultValue={edit?.payer_id}>{names.map(([key, person]) => <option value={key} key={key}>{person.name}</option>)}</select></label>
-        <fieldset className="weights"><legend>{t('**分攤權重**').replaceAll('*','')}</legend>{names.map(([key, person]) => <label key={key}>{person.name}<input type="number" min="0" max="100" required name={'w-' + key} defaultValue={edit ? edit.weights[key] || 0 : 1}/></label>)}</fieldset>
+        <div className="weights-group" role="group" aria-labelledby={'weights-' + id}>
+          <span className="weights-title" id={'weights-' + id}>{t('**分攤權重**').replaceAll('*','')}</span>
+          <div className="weights">{names.map(([key, person]) => <label key={key}>{person.name}<input type="number" min="0" max="100" required name={'w-' + key} defaultValue={edit ? edit.weights[key] || 0 : 1}/></label>)}</div>
+        </div>
         <label>{t('備註（選填）')}<input name="note" maxLength={300} defaultValue={edit?.note}/></label>
         <div className="actions"><button>{t('儲存支出')}</button>{edit && <button type="button" className="secondary" onClick={() => setEdit(null)}>{t('取消編輯')}</button>}</div>
       </form>
-    </details>
+    </details>}
+
     <ul className="entries">{data.entries.map(entry => <li key={entry.id}>
       <div><strong>{entry.title}</strong> <span className="amount">{money(entry.amount_cents)}</span><small>{entry.occurred_on} · {display(entry.payer_id)} {entry.note}</small></div>
-      {entry.editable && <div className="actions"><button className="secondary" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="secondary" onClick={() => {
+      {entry.editable && !archived && <div className="actions"><button className="secondary" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="secondary" onClick={() => {
         if (confirm(t('確定要刪除這筆支出嗎？'))) act('expense-void', {id, previous: entry});
       }}>{t('刪除')}</button></div>}
     </li>)}</ul>
+
     <h3>{t('結算')}</h3>
     <ul className="entries">{Object.entries(data.balances).map(([key, balance]) => <li key={key}>
       <span>{display(key)}</span><span className="amount">{money(balance)}</span>
     </li>)}</ul>
-    {data.settlement.transfers.length > 0 && <ul className="entries">{data.settlement.transfers.map(({sender, recipient, cents}) =>
-      <li key={sender + recipient}><span>{display(sender)} → {display(recipient)}</span><strong className="amount">{money(cents)}</strong></li>)}</ul>}
-    {!data.settlement.transfers.length && <p role="status">{t('目前沒有需要轉帳的款項。')}</p>}
-    {data.settlement.transfers.length > 0 && <div><button className="secondary" onClick={() => exportTransfers(data.settlement.transfers, display, t)}>{t('下載轉帳清單')}</button></div>}
+
+    <h3>{t('轉帳')}</h3>
+    {remaining.length + completed.length > 0 ? <ul className="entries transfers">
+      {remaining.map(({sender, recipient, cents}) => <li key={sender + recipient}>
+        <div><span>{display(sender)} → {display(recipient)}</span> <strong className="amount">{money(cents)}</strong></div>
+        {!archived && <button className="secondary" onClick={() => act('expense-transfer', {id, sender, recipient, cents})}>{t('標記為完成')}</button>}
+      </li>)}
+      {completed.map(item => <li key={item.id} className="is-done">
+        <div><span>{display(item.sender)} → {display(item.recipient)}</span> <strong className="amount">{money(item.cents)}</strong>
+          <small>{t('已完成')}</small></div>
+        {!archived && item.entry.editable && <button className="ghost" onClick={() => act('expense-void', {id, previous: item.entry})}>{t('復原')}</button>}
+      </li>)}
+    </ul> : <p role="status">{t('目前沒有需要轉帳的款項。')}</p>}
+    {remaining.length > 0 && <div><button className="secondary" onClick={() => exportTransfers(remaining, display, t)}>{t('下載轉帳清單')}</button></div>}
+    {canFinish && <button className="finish-button" onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
   </div>;
 }
 
 export function Expenses({token, revision, act, t}) {
   const list = useData('activities', token, revision);
   const [id, setId] = useState('');
+  const [archiveId, setArchiveId] = useState('');
   const [creating, setCreating] = useState(false);
   const [joined, pending] = list.data || [[], []];
-  const active = joined.some(item => item.id === id) ? id : joined[0]?.id || '';
-  const showForm = creating || (list.data && !joined.length);
+  const open = joined.filter(item => !item.archived_at);
+  const archived = joined.filter(item => item.archived_at);
+  const active = open.some(item => item.id === id) ? id : open[0]?.id || '';
+  const showForm = creating || (list.data && !open.length);
   return <div className="stack">
     {list.error && <p role="alert">{t(list.error)}</p>}
     {pending.length > 0 && <section className="card">
@@ -83,7 +122,7 @@ export function Expenses({token, revision, act, t}) {
     <div className="folder">
       <div className="folder-tabs">
         <div className="folder-tab-list" role="tablist" aria-label={t('活動分帳')}>
-          {joined.map(item => <button type="button" role="tab" key={item.id} aria-selected={!showForm && item.id === active}
+          {open.map(item => <button type="button" role="tab" key={item.id} aria-selected={!showForm && item.id === active}
             onClick={() => {setId(item.id); setCreating(false);}}>{item.name}</button>)}
         </div>
         <button type="button" className="folder-add" aria-label={t('建立活動')} title={t('建立活動')}
@@ -97,17 +136,28 @@ export function Expenses({token, revision, act, t}) {
           if (result) {setId(result.id); setCreating(false); form.reset();}
         }}><input name="name" aria-label={t('活動名稱')} placeholder={t('活動名稱')} maxLength={60} required autoFocus/>
           <button>{t('建立活動')}</button>
-          {joined.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
+          {open.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
         </form> : active ? <Ledger key={active} id={active} {...{token, revision, act, t}}/> :
           <p role="status">{t('載入中')}</p>}
       </section>
     </div>
+    {archived.length > 0 && <details className="archive">
+      <summary>{t('封存區')}（{archived.length}）</summary>
+      <div className="chips" role="group" aria-label={t('封存區')}>
+        {archived.map(item => <button key={item.id} aria-pressed={item.id === archiveId}
+          onClick={() => setArchiveId(item.id === archiveId ? '' : item.id)}>{item.name}</button>)}
+      </div>
+      {archived.some(item => item.id === archiveId) && <section className="card">
+        <Ledger key={archiveId} id={archiveId} {...{token, revision, act, t}}/>
+      </section>}
+    </details>}
   </div>;
 }
 
 export function Transport({token, t}) {
   const [revision, setRevision] = useState(0);
   const {data, error} = useData('transport', token, revision);
+  const bikes = useLiveBikes(data?.bikes);
   const [tab, setTab] = useState('bikes');
   const [stop, setStop] = useState('');
   const titles = {bikes:'YouBike', campus:'校園公車', shuttle:'🏫 南大區間車', city:'🚉 對外公車'};
@@ -125,7 +175,7 @@ export function Transport({token, t}) {
     {error && <p role="alert">{t(error)}</p>}
     {!data && !error && <p role="status">{t('載入中')}</p>}
     {data?.expired && (tab === 'campus' || tab === 'shuttle') && <p className="notice">{t('⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認')}</p>}
-    {tab === 'bikes' ? <ul className="entries">{(data?.bikes || []).map(station => <li key={station.uid || station.name}><strong>{t(station.name)}</strong>
+    {tab === 'bikes' ? <ul className="entries">{(bikes || []).map(station => <li key={station.uid || station.name}><strong>{t(station.name)}</strong>
       <span>{station.can_rent == null ? t('尚無即時資料') : t('{0} 輛可借 · {1} 格可還').replace('{0}',station.can_rent).replace('{1}',station.can_return)}</span></li>)}</ul> :
       <>{!stops.length && data && <p role="status">{t('目前沒有班次資訊')}</p>}
         <ul className="entries">{(data?.[tab]?.[activeStop] || []).map((item, index) => <li key={index}><strong>{t(item.line || item.route)}</strong><span>{item.time || ''} {t(item.wait_text || item.text || '')}</span></li>)}</ul></>}

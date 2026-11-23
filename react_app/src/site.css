@@ -105,9 +105,9 @@ label {display: grid; gap: .35rem; color: var(--muted); font-size: .84rem}
 label:has(> input[type="checkbox"]) {display: inline-flex; align-items: center; gap: 0; color: var(--ink); font-size: .95rem}
 form {display: grid; gap: 1rem}
 form > button {justify-self: stretch}
-fieldset {display: grid; gap: .6rem; margin: 0; padding: .9rem; border: 1.5px dashed var(--sage-300); border-radius: 14px}
-legend {padding: 0 .3rem; color: var(--muted); font-size: .84rem}
-.weights {grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr))}
+fieldset {display: grid; gap: .6rem; min-width: 0; margin: 0; padding: .9rem; border: 1px solid var(--sage-300); border-radius: 14px}
+/* legend 放進 grid 的 fieldset 時，iOS 會把寬度縮成一個字、變成直排；改成獨佔一整行 */
+legend {float: left; width: 100%; margin: 0 0 .3rem; padding: 0; color: var(--muted); font-size: .84rem}
 
 /* 開關 */
 label.switch-row {display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--ink); font-size: 1rem}
@@ -232,6 +232,8 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   flex-direction: column;
   background: var(--mist);
 }
+/* 狀態列底下鋪一條同色的底，捲動時內容不會跟時間、電量疊在一起 */
+.page::before {content: ""; position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--mist); pointer-events: none}
 /* 只有這一塊會捲動，而且停在分頁列上方，內容不會從分頁列底下穿過 */
 .page-scroll {
   flex: 1;
@@ -463,6 +465,51 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .folder-add:hover {background: var(--pine-deep); color: var(--paper)}
 .folder-add[aria-pressed="true"] {background: var(--paper); color: var(--pine-deep)}
 .folder-body {border-top-left-radius: 0}
+
+/* 分帳：成員、轉帳完成、封存 */
+.ledger-section {display: grid; gap: .7rem}
+.member-chips {display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none}
+.member-chips li {display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .75rem; border-radius: 999px; background: var(--sage-50); font-size: .9rem}
+.member-chips small {padding: 0 .4rem; border-radius: 999px; background: var(--paper); color: var(--muted); font-size: .72rem}
+.weights-group {display: grid; gap: .6rem; padding: .9rem; border: 1px solid var(--sage-300); border-radius: 14px}
+.weights-title {color: var(--muted); font-size: .84rem}
+.weights {display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .6rem}
+.transfers .is-done {opacity: .5}
+.transfers .is-done small {color: var(--pine)}
+.finish-button {justify-self: stretch; min-height: 48px}
+.archive > summary {background: var(--paper)}
+.archive[open] > .chips, .archive[open] > .card {margin-top: .8rem}
+
+/* 新手教學 */
+.tutorial {width: min(380px, calc(100% - 32px)); justify-items: center; gap: .8rem; border: 0; text-align: center; box-shadow: var(--shadow-float); color: inherit}
+.tutorial > p {color: var(--muted); font-size: .95rem; line-height: 1.65}
+.tutorial-icon {display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--sage-50); color: var(--pine)}
+.tutorial-dots {display: flex; gap: 6px}
+.tutorial-dots span {width: 7px; height: 7px; border-radius: 50%; background: var(--sage-300); transition: width .2s}
+.tutorial-dots .is-current {width: 20px; border-radius: 4px; background: var(--pine)}
+.tutorial .tutorial-count {margin-top: -.4rem; color: var(--faint); font-size: .78rem}
+.tutorial .dialog-actions {justify-self: stretch}
+.tutorial-skip {margin-inline-end: auto}
+.tutorial::backdrop {background: rgb(23 32 28 / .3)}
+/* 指向分頁列按鈕時：彈窗貼在按鈕上方，下緣有箭頭指著按鈕，換步驟時滑過去 */
+.tutorial.is-anchored {position: fixed; top: auto; right: auto; margin: 0; overflow: visible; transition: left .25s ease, bottom .25s ease}
+.tutorial.is-anchored::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: calc(var(--arrow) - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 0 0 4px 0;
+  background: var(--paper);
+  transform: rotate(45deg);
+}
+.tutorial-ring {position: fixed; border: 2px solid var(--pine); border-radius: 16px; box-shadow: 0 0 0 5px rgb(74 107 95 / .22); pointer-events: none; animation: tutorial-pulse 1.6s ease-in-out infinite}
+@keyframes tutorial-pulse {50% {box-shadow: 0 0 0 9px rgb(74 107 95 / .08)}}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial.is-anchored {transition: none}
+  .tutorial-ring {animation: none}
+}
 
 /* 個人檔案 */
 .avatar-editor {display: grid; justify-items: center; gap: .6rem; text-align: center}

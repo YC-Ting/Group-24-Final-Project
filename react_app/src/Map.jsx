@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {API_BASE, request} from './api';
+import {API_BASE, request, withLiveBikes} from './api';
 import {Avatar, Segmented} from './ui';
 import {Icon} from './art';
 
@@ -47,6 +47,7 @@ export default function Map({token, t, messages, active}) {
   useEffect(() => {
     const controller = new AbortController();
     const refresh = () => request('map', token, undefined, controller.signal)
+      .then(async data => ({...data, bikes: await withLiveBikes(data.bikes)}))
       .then(setMap).catch(error => {if (!controller.signal.aborted) setError(error.message);});
     refresh();
     const timer = setInterval(refresh, 15_000);

@@ -31,3 +31,42 @@ export function useData(path, token, revision = 0) {
 export function query(action, params) {
   return action + '?' + new URLSearchParams(params);
 }
+
+// YouBike 備援：後端在國外主機上抓不到 YouBike 官方資料時，改由手機直接向官方取得
+// （官方 JSON 允許跨網域讀取）。結果快取一分鐘，地圖與通勤頁共用。
+const YOUBIKE_FEED = 'https://apis.youbike.com.tw/json/station-yb2.json';
+let youbikeCache = null;
+
+function youbikeCounts() {
+  if (youbikeCache && Date.now() - youbikeCache.at < 60_000) return youbikeCache.promise;
+  const promise = fetch(YOUBIKE_FEED).then(response => {
+    if (!response.ok) throw new Error('YouBike');
+    return response.json();
+  }).then(rows => Object.fromEntries(rows.filter(row => row.status === 1).map(row =>
+    [String(row.station_no), {can_rent: row.available_spaces, can_return: row.empty_spaces, updated_at: row.time}])));
+  youbikeCache = {at: Date.now(), promise};
+  promise.catch(() => {youbikeCache = null;});
+  return promise;
+}
+
+// 站點沒有即時數量時才去補，有的話原樣回傳。
+export async function withLiveBikes(stations) {
+  if (!stations?.length || stations.every(station => station.can_rent != null)) return stations;
+  try {
+    const counts = await youbikeCounts();
+    return stations.map(station => station.can_rent == null ? {...station, ...counts[String(station.station_no)]} : station);
+  } catch {
+    return stations;
+  }
+}
+
+export function useLiveBikes(stations) {
+  const [filled, setFilled] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setFilled(null);
+    withLiveBikes(stations).then(result => {if (alive) setFilled(result);});
+    return () => {alive = false;};
+  }, [stations]);
+  return filled || stations;
+}

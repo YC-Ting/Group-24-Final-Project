@@ -4,6 +4,7 @@ import base64
 import json
 import logging
 import os
+import re
 import tomllib
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
@@ -11,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
 
+import httpx
 from postgrest.exceptions import APIError
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
@@ -229,11 +231,17 @@ def read_action(action, params, db, email, pid, calendar, expenses):
     if action == "ledger":
         activity, memberships, entries = expenses.ledger(params["id"])
         entries = [{**entry, "editable": entry["created_by"] == pid} for entry in entries]
+        guests = expenses.guests(params["id"])
         ids = {activity["owner_id"]} | {row["profile_id"] for row in memberships if row["status"] == "accepted"}
-        balances = calculate_balances(ids, entries)
+        # 已標記完成的轉帳也算進餘額，所以剩下的建議轉帳只會是還沒完成的
+        balances = calculate_balances(ids | guests.keys(), entries)
         settlement = minimize_transfers(balances)
+        completed = [{"id": entry["id"], "sender": entry["payer_id"], "recipient": next(iter(entry["weights"])),
+                      "cents": entry["amount_cents"], "entry": entry} for entry in entries if entry.get("kind") == "transfer"]
         invites = expenses.invited_friends(params["id"]) if activity["owner_id"] == pid else {}
-        return {"activity": activity, "people": expenses.profiles(ids), "members": memberships, "entries": entries,
+        people = {**expenses.profiles(ids), **{key: {"id": key, "name": name, "guest": True} for key, name in guests.items()}}
+        return {"activity": activity, "people": people, "members": memberships,
+                "entries": [entry for entry in entries if entry.get("kind") != "transfer"], "completed": completed,
                 "settlement": asdict(settlement), "balances": balances, "invitees": invites}
     if action == "transport":
         bus, shuttle = load_campus_bus(), load_nanda()
@@ -300,6 +308,13 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         expenses.respond(body["id"], body["accept"] is True)
     elif action == "activity-invite":
         expenses.invite(body["id"], body["ids"])
+    elif action == "activity-guest":
+        expenses.add_guest(body["id"], str(body["name"]))
+    elif action == "activity-archive":
+        expenses.set_archived(body["id"], body["archived"] is True)
+    elif action == "expense-transfer":
+        cents = int(body["cents"])
+        expenses.record_transfer(body["id"], body["sender"], body["recipient"], cents, now_tw().date())
     elif action in {"expense-save", "expense-void"}:
         activity_id = body["id"]
         previous = body.get("previous")
@@ -315,6 +330,15 @@ def write_action(action, body, db, email, profile, calendar, expenses):
     return {"ok": True}
 
 
+STALE_CONNECTION = (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError, httpx.ConnectError)
+
+
+def user_message(exc):
+    """程式自己寫的中文錯誤訊息直接告訴使用者；其他內部錯誤（例如型別轉換）只回一般說明。"""
+    message = str(exc.args[0]) if exc.args and isinstance(exc.args[0], str) else ""
+    return message if re.search(r"[\u4e00-\u9fff]", message) else "請確認欄位內容或伺服器設定。"
+
+
 async def api(request):
     try:
         if request.method == "POST":
@@ -328,11 +352,17 @@ async def api(request):
                 raise ValueError()
         else:
             body = {}
-        return JSONResponse(await run_in_threadpool(handle, request, body), headers={"Cache-Control": "no-store"})
+        try:
+            result = await run_in_threadpool(handle, request, body)
+        except STALE_CONNECTION:
+            # 閒置太久後，和 Supabase 之間保留的連線可能已被對方關閉，請求根本沒送到；重試一次就會換新連線。
+            LOG.info("Retrying after a stale Supabase connection")
+            result = await run_in_threadpool(handle, request, body)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
     except HTTPException as exc:
         return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
-    except (ValueError, TypeError, KeyError, AttributeError):
-        return JSONResponse({"error": "請確認欄位內容或伺服器設定。"}, status_code=400)
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        return JSONResponse({"error": user_message(exc)}, status_code=400)
     except APIError as exc:
         LOG.warning("Supabase operation failed: %s", exc.code)
         return JSONResponse({"error": "資料暫時無法讀取或儲存。"}, status_code=503)

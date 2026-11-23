@@ -10,6 +10,7 @@ import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
 import {Expenses, Transport} from './Community';
 import {InstallApp, useAppInstall} from './InstallApp';
+import Tutorial from './Tutorial';
 import interfaceMessages from '../../data/interface_messages.tsv?raw';
 import './site.css';
 
@@ -38,7 +39,7 @@ function viewName() {
 
 const pageHeaders = {
   schedule: ['行事曆', '查看行程、課表與好友共同空檔'],
-  expense: ['活動分帳', '各自記帳，最後看誰需要轉給誰'],
+  expense: ['活動分帳', '各自記帳，找出最少轉帳次數'],
   transport: ['校園通勤', '單車、校車與市區公車，出門前先看下一班'],
   friends: ['好友', '管理好友邀請，查看好友分享的課表'],
   profile: ['個人檔案', '編輯你的校園名片與課表分享設定'],
@@ -55,7 +56,7 @@ function PageHeader({page, t}) {
   </div>;
 }
 
-function Profile({profile, name, t, save, signOut, setNotice, install}) {
+function Profile({profile, name, t, save, signOut, setNotice, install, onTutorial}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // 選好、還在裁切中的檔案
@@ -130,6 +131,7 @@ function Profile({profile, name, t, save, signOut, setNotice, install}) {
     </form>
     <div className="profile-footer">
       {install}
+      {onTutorial && <button className="secondary" onClick={onTutorial}>{t('使用教學')}</button>}
       <button className="secondary" onClick={signOut}>{t('登出')}</button>
     </div>
   </section>;
@@ -200,6 +202,7 @@ function App() {
   const [page, setPage] = useState(viewName);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  const [tutorial, setTutorial] = useState(false);
   const token = session?.access_token;
   const {data: account, error} = useData('profile', token, revision);
   const language = account?.profile?.preferred_language || 'zh-TW';
@@ -231,6 +234,8 @@ function App() {
       return result;
     } catch (error) {
       setNotice(error.message);
+      // 失敗時也重新讀取，畫面才會和伺服器上的實際狀態一致
+      setRevision(value => value + 1);
       return null;
     }
   }
@@ -269,7 +274,11 @@ function App() {
       {account && <PageHeader page="onboarding" t={t}/>}
       <div className="sheet-body">
         {!account ? <p role="status">{t('載入中')}</p> : <Profile key="new" profile={null}
-          name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
+          name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={async body => {
+            const result = await act('profile', body);
+            if (result) setTutorial(true);
+            return result;
+          }}
           install={<InstallApp {...install} language={language}/>}/>}
       </div>
     </section>
@@ -284,11 +293,12 @@ function App() {
       <PageHeader page={page} t={t}/>
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
-        install={<InstallApp {...install} language={language}/>}/> :
+        install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial(true)}/> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
         page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
     </div></div></main>}
     {feedback}
+    {tutorial && <Tutorial t={t} onClose={() => setTutorial(false)}/>}
     <nav aria-label={t('設定')} className="tabbar">
       {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>
         <Icon name={icon} size={24}/><span className="tab-label">{t(label)}</span></a>)}
