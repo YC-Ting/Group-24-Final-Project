@@ -96,6 +96,6 @@ def friend_schedule(db, user_id, friend_id, *, schedule_db=None):
             .eq("id", friend_id).execute().data)
     if not rows or not rows[0]["share_schedule"]:
         return None
-    selected, custom = user_store.load(rows[0]["email"], schedule_db) if schedule_db is not None else user_store.load(rows[0]["email"])
+    selected, custom = user_store.load(rows[0]["email"], schedule_db if schedule_db is not None else db)
     courses = {**schedule.load_courses(), **custom}
     return [courses[code] for code in selected if code in courses]

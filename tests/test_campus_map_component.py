@@ -38,8 +38,8 @@ class CampusMapComponentTests(unittest.TestCase):
 
     def test_maplibre_module_has_its_companion_worker(self):
         assets = Path(__file__).parents[1] / "static"
-        self.assertTrue((assets / "maplibre-gl-6.19.0.js").is_file())
-        self.assertTrue((assets / "maplibre-gl-worker.js").is_file())
+        self.assertTrue((assets / "maplibre-gl-6.19.0.mjs").is_file())
+        self.assertTrue((assets / "maplibre-gl-worker.mjs").is_file())
 
 
 if __name__ == "__main__":

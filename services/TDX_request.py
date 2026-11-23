@@ -11,18 +11,9 @@ TOKEN_URL = (
 )
 
 def _credentials():
+    """讀出 TDX 金鑰：優先用環境變數（正式部署），讀不到才退回本地的 secrets.toml。"""
     if os.getenv("TDX_CLIENT_ID") and os.getenv("TDX_CLIENT_SECRET"):
         return os.environ["TDX_CLIENT_ID"], os.environ["TDX_CLIENT_SECRET"]
-    """讀出 TDX 金鑰。
-
-    優先用 Streamlit 的 st.secrets（雲端部署時金鑰放在平台後台，
-    不是檔案裡），讀不到才退回本地檔案。
-    """
-    try:
-        import streamlit as st
-        return st.secrets["TDX_CLIENT_ID"], st.secrets["TDX_CLIENT_SECRET"]
-    except Exception:
-        pass
 
     import tomllib
     _SECRETS_FILE = Path(__file__).parent.parent / ".streamlit" / "secrets.toml"

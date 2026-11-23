@@ -23,19 +23,18 @@ function viewName() {
 }
 
 const pageHeaders = {
-  schedule: ['SCHEDULE', '行事曆', '查看行程、課表與好友共同空檔'],
-  expense: ['SHARED EXPENSES', '活動分帳', '各自記帳，最後看誰需要轉給誰'],
-  transport: ['MOBILITY', '校園通勤', '單車、校車與市區公車，出門前先看下一班'],
-  friends: ['FRIENDS', '好友', '管理好友邀請，查看好友分享的課表'],
-  profile: ['PROFILE', '個人檔案', '編輯你的校園名片與課表分享設定'],
-  welcome: ['FRIEND MAP', '校園生活，從地圖開始', '看見朋友在哪裡，也找到今天要去的地方'],
-  onboarding: ['FRIEND MAP', '建立你的校園名片', '朋友會在地圖上看到這個暱稱'],
+  schedule: ['行事曆', '查看行程、課表與好友共同空檔'],
+  expense: ['活動分帳', '各自記帳，最後看誰需要轉給誰'],
+  transport: ['校園通勤', '單車、校車與市區公車，出門前先看下一班'],
+  friends: ['好友', '管理好友邀請，查看好友分享的課表'],
+  profile: ['個人檔案', '編輯你的校園名片與課表分享設定'],
+  welcome: ['校園生活，從地圖開始', '看見朋友在哪裡，也找到今天要去的地方'],
+  onboarding: ['建立你的校園名片', '朋友會在地圖上看到這個暱稱'],
 };
 
 function PageHeader({page, t}) {
-  const [section, title, subtitle] = pageHeaders[page];
-  return <header className="campus-page-header">
-    <div className="campus-eyebrow">{t(section)}</div>
+  const [title, subtitle] = pageHeaders[page];
+  return <header className="page-header">
     <h1>{t(title)}</h1>
     <p>{t(subtitle)}</p>
   </header>;
@@ -86,7 +85,7 @@ function Profile({profile, name, t, save, signOut, setNotice, install}) {
       setBusy(false);
     }
   }
-  return <section className={profile ? 'card' : 'card campus-login-card'}>
+  return <section className="sheet">
     {!profile && <p>選擇語言 · Choose your language · Pilih bahasa · ဘာသာစကား ရွေးပါ</p>}
     {profile?.avatar && !removeAvatar && <img className="avatar" src={profile.avatar} alt=""/>}
     <form onSubmit={submit}>
@@ -113,8 +112,10 @@ function Profile({profile, name, t, save, signOut, setNotice, install}) {
       </label>
       <button disabled={busy}>{t('儲存變更')}</button>
     </form>
-    <button className="secondary" onClick={signOut}>{t('登出')}</button>
-    {install}
+    <div className="profile-footer">
+      {install}
+      <button className="secondary" onClick={signOut}>{t('登出')}</button>
+    </div>
   </section>;
 }
 
@@ -123,50 +124,55 @@ function Friends({token, revision, act, t}) {
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id}), token, revision);
   const selected = data?.friends.find(item => item.id === id);
-  if (selected) return <section className="card">
-    <button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button>
+  if (selected) return <section className="sheet">
+    <div><button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button></div>
     <h2>{selected.name} · {t('好友課表')}</h2>
     {friend.data === undefined && !friend.error && <p role="status">{t('載入中')}</p>}
     <Timetable courses={friend.data} error={friend.error} t={t}/>
   </section>;
-  return <section className="card">
-    <h2>{t('新增好友')}</h2>
-    <form className="inline" onSubmit={event => {
-      event.preventDefault();
-      act('friend-request', {code: new FormData(event.currentTarget).get('code')});
-    }}><input name="code" placeholder={t('對方的好友 ID')} required/><button>{t('送出邀請')}</button></form>
-    {error && <p role="alert">{t(error)}</p>}
-    {data?.incoming.length > 0 && <section>
+  return <div className="stack">
+    <section className="sheet">
+      <h2>{t('新增好友')}</h2>
+      <form className="inline" onSubmit={event => {
+        event.preventDefault();
+        act('friend-request', {code: new FormData(event.currentTarget).get('code')});
+      }}><input name="code" aria-label={t('對方的好友 ID')} placeholder={t('對方的好友 ID')} required/><button>{t('送出邀請')}</button></form>
+      {error && <p role="alert">{t(error)}</p>}
+      {data?.outgoing > 0 && <p role="status">{t('{0} 份邀請等待對方確認').replace('{0}', data.outgoing)}</p>}
+    </section>
+    {data?.incoming.length > 0 && <section className="sheet">
       <h2>{t('待回覆邀請')}</h2>
-      {data.incoming.map(item => <div className="row" key={item.id}>
+      <div>{data.incoming.map(item => <div className="row invite" key={item.id}>
         <strong>{item.name}</strong><button onClick={() => act('friend-accept', {id: item.id})}>{t('接受')}</button>
-      </div>)}
+      </div>)}</div>
     </section>}
-    {data?.outgoing > 0 && <p>{t('{0} 份邀請等待對方確認').replace('{0}', data.outgoing)}</p>}
-    <h2>{t('好友清單')}</h2>
-    {data?.friends.length === 0 && <p>{t('目前還沒有好友。')}</p>}
-    <ul className="friend-list">
-      {(data?.friends || []).map(item => <li key={item.id}>
-        <span className="friend-avatar" aria-hidden="true">
-          {item.avatar ? <img src={item.avatar} alt=""/> : Array.from(item.name || '?')[0]}
-        </span>
-        <div className="friend-identity">
-          <strong>{item.name}</strong>
-          {item.department && <span className="friend-department">{item.department}</span>}
-        </div>
-        <button type="button" className="secondary friend-timetable" onClick={() => setId(item.id)}
-          aria-label={item.name + ' · ' + t('好友課表')} title={t('好友課表')}>
-          <span className="campus-icon" aria-hidden="true">calendar_month</span>
-        </button>
-      </li>)}
-    </ul>
-  </section>;
+    <section className="sheet">
+      <h2>{t('好友清單')}</h2>
+      {data?.friends.length === 0 && <p role="status">{t('目前還沒有好友。')}</p>}
+      <ul className="friend-list">
+        {(data?.friends || []).map(item => <li key={item.id}>
+          <span className="friend-avatar" aria-hidden="true">
+            {item.avatar ? <img src={item.avatar} alt=""/> : Array.from(item.name || '?')[0]}
+          </span>
+          <div className="friend-identity">
+            <strong>{item.name}</strong>
+            {item.department && <span className="friend-department">{item.department}</span>}
+          </div>
+          <button type="button" className="secondary icon-button" onClick={() => setId(item.id)}
+            aria-label={item.name + ' · ' + t('好友課表')} title={t('好友課表')}>
+            <span className="icon" aria-hidden="true">calendar_month</span>
+          </button>
+        </li>)}
+      </ul>
+    </section>
+  </div>;
 }
 
 function Schedule({token, revision, act, t}) {
   const [tab, setTab] = useState('行程總覽');
   return <>
-    <div className="tabs">{['行程總覽','課表','揪團'].map(label => <button className={tab === label ? '' : 'secondary'} key={label} onClick={() => setTab(label)}>{t(label)}</button>)}</div>
+    <div className="tabs" role="group" aria-label={t('行事曆')}>{['行程總覽','課表','揪團'].map(label =>
+      <button aria-pressed={tab === label} key={label} onClick={() => setTab(label)}>{t(label)}</button>)}</div>
     {tab === '行程總覽' && <Agenda {...{token, revision, act, t}}/>}
     {tab === '課表' && <Timetable {...{token, revision, act, t}}/>}
     {tab === '揪團' && <CalendarGroups {...{token, revision, act, t}}/>}
@@ -229,17 +235,13 @@ function App() {
   }
 
   const feedback = (error || notice) && <div className="notice" role="alert">{t(error || notice)}</div>;
-  if (!session) return <main className="content">
+  if (!session) return <main className="content login">
     <PageHeader page="welcome" t={t}/>
-    <section className="card campus-login-card">
-      <div className="campus-login-art" aria-hidden="true">
-        <div className="campus-login-building one"/>
-        <div className="campus-login-building two"/>
-        <div className="campus-login-pin">清</div>
-      </div>
-      <h2 className="campus-login-title">{t('一起探索清大')}</h2>
-      <p className="campus-login-copy">{t('登入後即可查看好友位置與校園 3D 地圖。')}</p>
-      <button disabled={!client || session === undefined} onClick={async () => {
+    <section className="sheet">
+      <img className="login-photo" src="/app/static/campus-preview.webp" alt=""/>
+      <h2>{t('一起探索清大')}</h2>
+      <p className="login-copy">{t('登入後即可查看好友位置與校園 3D 地圖。')}</p>
+      <button className="login-button" disabled={!client || session === undefined} onClick={async () => {
         const {error} = await client.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + '/'}});
         if (error) setNotice('服務暫時無法使用。');
       }}>{t('使用 Google 登入')}</button>
@@ -262,8 +264,8 @@ function App() {
           page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
       </main>}
     {account?.profile && <nav aria-label={t('設定')} className="dock">
-      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}
-        className={key === 'map' ? 'dock-map' : ''}><span className="campus-icon" aria-hidden="true">{icon}</span>{t(label)}</a>)}
+      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>
+        <span className="icon" aria-hidden="true">{icon}</span>{t(label)}</a>)}
     </nav>}
   </>;
 }

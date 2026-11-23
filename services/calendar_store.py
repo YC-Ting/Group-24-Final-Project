@@ -1,23 +1,9 @@
 """Calendar storage. The browser only receives events it owns or aggregate free time."""
 
 from datetime import timedelta
-from functools import lru_cache
 
 from services.calendar_model import class_blocks, common_free, event_blocks
 from services.campus_profiles import friend_connections
-
-
-def calendar_db():
-    import streamlit as st
-
-    return _calendar_db(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SERVICE_ROLE_KEY"])
-
-
-@lru_cache(maxsize=1)
-def _calendar_db(url, key):
-    from supabase import create_client
-
-    return create_client(url, key)
 
 
 class CalendarStore:

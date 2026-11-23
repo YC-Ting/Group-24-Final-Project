@@ -21,9 +21,9 @@ const monday = () => {
 function WeekPicker({week, setWeek, t}) {
   const currentWeek = monday();
   return <div className="week-picker">
-    <button aria-label={t('上一週')} onClick={() => setWeek(addDays(week, -7))}>‹</button>
+    <button className="week-step" aria-label={t('上一週')} onClick={() => setWeek(addDays(week, -7))}>‹</button>
     <strong>{week} – {addDays(week, 6)}</strong>
-    <button aria-label={t('下一週')} onClick={() => setWeek(addDays(week, 7))}>›</button>
+    <button className="week-step" aria-label={t('下一週')} onClick={() => setWeek(addDays(week, 7))}>›</button>
     {week !== currentWeek && <button className="secondary week-today" onClick={() => setWeek(currentWeek)}>{t('回到今天')}</button>}
   </div>;
 }
@@ -102,7 +102,7 @@ function WeekGrid({data, week, t, available = false}) {
 export function Agenda({token, revision, act, t}) {
   const [week, setWeek] = useState(monday);
   const {data, error} = useData(query('agenda', {week}), token, revision);
-  return <section className="card"><WeekPicker {...{week, setWeek, t}}/>
+  return <section className="sheet"><WeekPicker {...{week, setWeek, t}}/>
     {error && <p role="alert">{t(error)}</p>}
     <details><summary>{t('新增行程')}</summary><form onSubmit={async event => {
       event.preventDefault();
@@ -123,7 +123,7 @@ export function Agenda({token, revision, act, t}) {
     <WeekGrid data={data?.days} {...{week, t}}/>
     <details><summary>{t('管理本週自訂行程')}</summary>
       {!data ? <p role="status">{t(error || '載入中')}</p> : data.events.length === 0 ?
-        <p>{t('本週沒有可管理的自訂行程。')}</p> : data.events.map(event => <div className="row" key={event.id}>
+        <p role="status">{t('本週沒有可管理的自訂行程。')}</p> : data.events.map(event => <div className="row invite" key={event.id}>
       <span>{event.title} · {event.event_date}</span><button className="secondary" onClick={() => {
         if (confirm(t('刪除行程或整個循環'))) act('event-remove', {id: event.id});
       }}>{t('刪除行程或整個循環')}</button></div>)}</details>
@@ -181,10 +181,10 @@ export function Timetable({token, revision, act, courses, error, t}) {
   const ownView = !!token && view === 'mine';
   const shown = token ? (ownView ? saved.data : friend.data) : courses;
   const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
-  return <section className={token ? 'card' : ''}>
-    {token && <div className="tabs" role="group" aria-label={t('課表')}>
-      <button className={ownView ? '' : 'secondary'} aria-pressed={ownView} onClick={() => setView('mine')}>{t('我的課表')}</button>
-      <button className={ownView ? 'secondary' : ''} aria-pressed={!ownView} onClick={() => setView('friend')}>{t('好友課表')}</button>
+  return <section className={token ? 'sheet' : 'stack'}>
+    {token && <div className="chips" role="group" aria-label={t('課表')}>
+      <button aria-pressed={ownView} onClick={() => setView('mine')}>{t('我的課表')}</button>
+      <button aria-pressed={!ownView} onClick={() => setView('friend')}>{t('好友課表')}</button>
     </div>}
     {ownView && <>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
@@ -200,7 +200,7 @@ export function Timetable({token, revision, act, courses, error, t}) {
         <label>{t('老師（選填）')}<input name="teacher"/></label>
         <label>{t('學分')}<input type="number" name="credits" defaultValue="0" min="0" max="30" step="0.5"/></label>
         <fieldset><legend>{t('上課星期（選填）')}</legend>{days.map(day => <details key={day}><summary>{t('星期' + day)}</summary>
-          <div className="inline">{periods.map(period => <label key={period}><input type="checkbox" name={'period-' + day} value={period}/> {period}</label>)}</div>
+          <div className="checks">{periods.map(period => <label key={period}><input type="checkbox" name={'period-' + day} value={period}/> {period}</label>)}</div>
         </details>)}</fieldset>
         <button>{t('加入自訂課程')}</button>
       </form></details>
@@ -229,8 +229,8 @@ export function InviteForm({names, submit, t}) {
   if (!entries.length) return null;
   return <details><summary>{t('邀請好友')}</summary><form onSubmit={event => {
     event.preventDefault(); submit(new FormData(event.currentTarget).getAll('friends'));
-  }}>{entries.map(([id, name]) => <label key={id}><input type="checkbox" value={id} name="friends"/> {name?.name || name}</label>)}
-    <button>{t('送出邀請')}</button></form></details>;
+  }}><div className="checks">{entries.map(([id, name]) => <label key={id}><input type="checkbox" value={id} name="friends"/> {name?.name || name}</label>)}</div>
+    <div><button>{t('送出邀請')}</button></div></form></details>;
 }
 
 export function CalendarGroups({token, revision, act, t}) {
@@ -240,15 +240,15 @@ export function CalendarGroups({token, revision, act, t}) {
   const groups = useData('groups', token, revision);
   const free = useData(id && query('availability', {id, week}), token, revision);
   const [joined, pending] = groups.data || [[], []];
-  return <section className="card"><h2>{t('揪團')}</h2>
+  return <section className="sheet"><h2>{t('揪團')}</h2>
     {(groups.error || free.error) && <p role="alert">{t(groups.error || free.error)}</p>}
-    <div className="tabs group-menu" role="group" aria-label={t('揪團')}>
-        {joined.map(group => <button className={!creating && id === group.id ? '' : 'secondary'}
+    <div className="chips" role="group" aria-label={t('揪團')}>
+        {joined.map(group => <button
           aria-pressed={!creating && id === group.id} key={group.id} onClick={() => {
             setId(group.id);
             setCreating(false);
           }}>{group.name}</button>)}
-      <button className="group-add" type="button" aria-expanded={creating} onClick={() => setCreating(open => !open)}>
+      <button className="chip-add" type="button" aria-expanded={creating} onClick={() => setCreating(open => !open)}>
         {t('新增群組')}
       </button>
     </div>
@@ -260,14 +260,14 @@ export function CalendarGroups({token, revision, act, t}) {
         setCreating(false);
       }
     }}><input required maxLength={60} name="name" aria-label={t('群組名稱')} placeholder={t('群組名稱')}/><button>{t('建立群組')}</button></form>}
-    {pending.map(group => <div className="row" key={group.id}><b>{group.name}</b>
+    {pending.map(group => <div className="row invite" key={group.id}><strong>{group.name}</strong>
       <button onClick={() => act('group-respond', {id: group.id, accept: true})}>{t('接受')}</button>
       <button className="secondary" onClick={() => act('group-respond', {id: group.id, accept: false})}>{t('婉拒')}</button>
     </div>)}
     {id && !creating && <><InviteForm names={free.data?.invitees} t={t} submit={ids => act('group-invite', {id, ids})}/>
       <WeekPicker {...{week, setWeek, t}}/>
-      {free.data && <p>{Object.values(free.data.members).join(' · ')}</p>}
-      {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available data={free.data.days} {...{week, t}}/> : free.data && <p>{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
+      {free.data && <p role="status">{Object.values(free.data.members).join(' · ')}</p>}
+      {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available data={free.data.days} {...{week, t}}/> : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
     </>}
   </section>;
 }

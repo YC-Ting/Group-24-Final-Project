@@ -16,6 +16,8 @@ npm --prefix react_app install
 npm --prefix react_app run dev
 ```
 
+課程資料 `data/courses.json` 不會自動更新，需要時從儲存庫根目錄執行 `python -m services.update_course`。
+
 本機 React 網址是 `http://localhost:5173`。正式環境從儲存庫根目錄執行 `docker build -f react_app/Dockerfile -t nthu-friends .`。容器預設使用 8000 埠，可用 `PORT` 覆寫。
 
 ## 從網站安裝

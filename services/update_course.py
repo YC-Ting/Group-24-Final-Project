@@ -71,3 +71,8 @@ def update():
     info["Last-Modified"] = last_modified
     _write_state(state)
     return True
+
+
+if __name__ == "__main__":
+    # 舊版由 Streamlit 課表頁觸發；React 版改為手動或排程執行：python -m services.update_course
+    print("課程資料已更新" if update() else "課程資料沒有變更")
