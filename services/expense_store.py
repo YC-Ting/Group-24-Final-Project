@@ -117,19 +117,24 @@ class ExpenseStore:
         return activity, members, entries
 
     def invited_friends(self, activity_id):
-        self._activity(activity_id, require_owner=True)
+        """自己的好友中，還沒加入、也還沒受邀的人。活動的任何成員都可以邀請自己的好友。"""
+        activity = self._activity(activity_id)
         friends, _, _ = friend_connections(self.db, self.actor_id)
-        invited = {row["profile_id"] for row in self._memberships(activity_id)}
+        invited = {activity["owner_id"]} | {row["profile_id"] for row in self._memberships(activity_id)}
         return self.profiles(friends - invited)
 
     def invite(self, activity_id, profile_ids):
-        available = self.invited_friends(activity_id)
+        activity = self._activity(activity_id)
+        friends, _, _ = friend_connections(self.db, self.actor_id)
         profile_ids = set(profile_ids)
-        if not profile_ids or not profile_ids <= available.keys():
-            raise ValueError("請選擇尚未受邀的好友。")
-        rows = [{"activity_id": activity_id, "profile_id": profile_id} for profile_id in sorted(profile_ids)]
-        (self.db.table("expense_members")
-         .upsert(rows, on_conflict="activity_id,profile_id", ignore_duplicates=True).execute())
+        if not profile_ids or not profile_ids <= friends:
+            raise ValueError("請選擇要邀請的好友。")
+        # 已經加入或受邀過的好友直接略過，不當成錯誤
+        new = profile_ids - {activity["owner_id"]} - {row["profile_id"] for row in self._memberships(activity_id)}
+        if new:
+            rows = [{"activity_id": activity_id, "profile_id": profile_id} for profile_id in sorted(new)]
+            (self.db.table("expense_members")
+             .upsert(rows, on_conflict="activity_id,profile_id", ignore_duplicates=True).execute())
 
     def save_entry(self, activity_id, title, payer_id, amount_cents, weights, occurred_on, note, previous=None):
         activity = self._activity(activity_id)

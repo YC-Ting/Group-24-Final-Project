@@ -46,7 +46,8 @@ function Ledger({id, token, revision, act, t}) {
         if (await act('activity-guest', {id, name: new FormData(form).get('name')})) form.reset();
       }}><input name="name" maxLength={20} required aria-label={t('成員名稱（不需帳號）')} placeholder={t('成員名稱（不需帳號）')}/>
         <button className="secondary">{t('新增成員')}</button></form>}
-      {!archived && <InviteForm names={data.invitees} t={t} submit={ids => act('activity-invite', {id, ids})}/>}
+      {!archived && <InviteForm names={data.invitees} t={t} emptyText="你的好友都已加入或受邀了。"
+        submit={ids => act('activity-invite', {id, ids})}/>}
     </section>
 
     {!archived && <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>

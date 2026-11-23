@@ -238,7 +238,7 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         settlement = minimize_transfers(balances)
         completed = [{"id": entry["id"], "sender": entry["payer_id"], "recipient": next(iter(entry["weights"])),
                       "cents": entry["amount_cents"], "entry": entry} for entry in entries if entry.get("kind") == "transfer"]
-        invites = expenses.invited_friends(params["id"]) if activity["owner_id"] == pid else {}
+        invites = expenses.invited_friends(params["id"])
         people = {**expenses.profiles(ids), **{key: {"id": key, "name": name, "guest": True} for key, name in guests.items()}}
         return {"activity": activity, "people": people, "members": memberships,
                 "entries": [entry for entry in entries if entry.get("kind") != "transfer"], "completed": completed,

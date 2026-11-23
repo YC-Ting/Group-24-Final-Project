@@ -1,5 +1,6 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {query, useData} from './api';
+import usePinchZoom from './usePinchZoom';
 
 const days = ['一','二','三','四','五','六','日'];
 const periods = ['1','2','3','4','n','5','6','7','8','9','a','b','c','d'];
@@ -71,6 +72,10 @@ function timeLanes(blocks) {
 
 function WeekGrid({data, week, t, available = false, onEvent}) {
   const [full, setFull] = useState(false);
+  const scroller = useRef(null);
+  const zoom = usePinchZoom(scroller);
+  const hour = 48 * zoom;          // 每小時的高度（px）
+  const perMinute = hour / 60;
   const dates = days.map((_, index) => addDays(week, index));
   const all = Object.values(data || {}).flat().filter(block => block.start !== 0 || block.end !== 1440);
   const start = full ? 0 : (available ? 480 : Math.min(420, ...all.map(block => Math.floor(block.start / 60) * 60)));
@@ -78,7 +83,7 @@ function WeekGrid({data, week, t, available = false, onEvent}) {
   const hours = (finish - start) / 60;
   return <>
     {available && <label><input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)}/> {t('顯示全天時段')}</label>}
-    <div className="grid-scroll"><div className="week-grid">
+    <div className="grid-scroll" ref={scroller}><div className="week-grid" style={{'--zoom': zoom}}>
       <div className="day-axis">GMT+8</div>
       {dates.map((date, i) => <div className={'day-heading' + (date === localDate() ? ' today' : '')} key={date}>{t('星期' + days[i])}<b>{date.slice(5).replace('-', '/')}</b></div>)}
       {!available && <><div className="day-axis">{t('全天')}</div>{dates.map(date => <div className="all-day" key={date}>
@@ -86,8 +91,8 @@ function WeekGrid({data, week, t, available = false, onEvent}) {
           <button type="button" className={'all-day-event block-' + block.kind} key={i} onClick={() => onEvent(block.event_id)}>{block.title}</button> :
           <small className={'block-' + block.kind} key={i}>{block.title}</small>)}
       </div>)}</>}
-      <div className="time-axis" style={{height: hours * 48}}>{Array.from({length: hours}, (_, i) => <span key={i}>{clock(start + i * 60)}</span>)}</div>
-      {dates.map(date => <div className="time-day" key={date} style={{height: hours * 48}}>
+      <div className="time-axis" style={{height: hours * hour}}>{Array.from({length: hours}, (_, i) => <span key={i}>{clock(start + i * 60)}</span>)}</div>
+      {dates.map(date => <div className="time-day" key={date} style={{height: hours * hour}}>
         {timeLanes((available ? data?.[date] || [] : mergeAgendaCourses(data?.[date] || [])).filter(block => (available || block.start !== 0 || block.end !== 1440) && block.start < finish && block.end > start)
           .map(block => ({...block, start: Math.max(start, block.start), end: Math.min(finish, block.end)}))).map((block, i) => {
             const title = available ? t('大家都有空') : block.title;
@@ -98,7 +103,7 @@ function WeekGrid({data, week, t, available = false, onEvent}) {
               role={editable ? 'button' : undefined}
               onClick={editable ? () => onEvent(block.event_id) : undefined}
               onKeyDown={editable ? event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onEvent(block.event_id);}} : undefined}
-              style={{top: (block.start - start) * .8, height: (block.end - block.start) * .8, left: (100 * block.lane / block.lanes) + '%', width: (100 / block.lanes) + '%'}}>
+              style={{top: (block.start - start) * perMinute, height: (block.end - block.start) * perMinute, left: (100 * block.lane / block.lanes) + '%', width: (100 / block.lanes) + '%'}}>
               <b>{title}</b><small>{time}</small></div>;
           })}
       </div>)}
@@ -224,9 +229,12 @@ function TimetableGrid({courses, showWeekend, t}) {
   const detailId = useId();
   const details = useRef(null);
   const [slot, setSlot] = useState(null);
+  const scroller = useRef(null);
+  const zoom = usePinchZoom(scroller);
   return <>
-    <section className="timetable" aria-label={t('每週課表')}
-      style={{'--timetable-days': visibleDays.length, '--timetable-periods': periods.length}}>
+    <div className="timetable-scroll" ref={scroller}>
+    <section className="timetable" aria-label={t('每週課表')} data-zoomed={zoom > 1.2 || undefined}
+      style={{'--timetable-days': visibleDays.length, '--timetable-periods': periods.length, '--timetable-zoom': zoom}}>
       <div className="timetable-ruler" aria-hidden="true">
         <span className="timetable-day-heading"><span className="timetable-full-label">{t('節次')}</span></span>
         <div className="timetable-track">{periods.map((period, index) => <div className="timetable-tick" key={period}>
@@ -262,6 +270,7 @@ function TimetableGrid({courses, showWeekend, t}) {
         </section>;
       })}
     </section>
+    </div>
     <dialog ref={details} className="card timetable-dialog" aria-labelledby={detailId}>
       <h3 id={detailId}>{slot && slot.dayLabel + ' · ' + slot.time}</h3>
       {slot && <CourseRows courses={[slot.course]} t={t}/>}
@@ -315,9 +324,10 @@ export function Timetable({token, revision, act, courses, error, t}) {
         <label>{t('課名')}<input required name="title"/></label><label>{t('教室（選填）')}<input name="room"/></label>
         <label>{t('老師（選填）')}<input name="teacher"/></label>
         <label>{t('學分')}<input type="number" name="credits" defaultValue="0" min="0" max="30" step="0.5"/></label>
-        <fieldset><legend>{t('上課星期（選填）')}</legend>{days.map(day => <details key={day}><summary>{t('星期' + day)}</summary>
+        <div className="weights-group" role="group" aria-labelledby="custom-days">
+          <span className="weights-title" id="custom-days">{t('上課星期（選填）')}</span>{days.map(day => <details key={day}><summary>{t('星期' + day)}</summary>
           <div className="checks">{periods.map(period => <label key={period}><input type="checkbox" name={'period-' + day} value={period}/> {period}</label>)}</div>
-        </details>)}</fieldset>
+        </details>)}</div>
         <button>{t('加入自訂課程')}</button>
       </form></details>
     </>}
@@ -328,9 +338,10 @@ export function Timetable({token, revision, act, courses, error, t}) {
   </section>;
 }
 
-export function InviteForm({names, submit, t}) {
+// emptyText 有給的時候，沒有可邀請的好友也保留「邀請好友」，展開後說明原因，不會整個消失
+export function InviteForm({names, submit, t, emptyText}) {
   const entries = Object.entries(names || {});
-  if (!entries.length) return null;
+  if (!entries.length) return emptyText ? <details><summary>{t('邀請好友')}</summary><p role="status">{t(emptyText)}</p></details> : null;
   return <details><summary>{t('邀請好友')}</summary><form onSubmit={event => {
     event.preventDefault(); submit(new FormData(event.currentTarget).getAll('friends'));
   }}><div className="checks">{entries.map(([id, name]) => <label key={id}><input type="checkbox" value={id} name="friends"/> {name?.name || name}</label>)}</div>

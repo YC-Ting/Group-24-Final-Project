@@ -41,9 +41,12 @@ export default function Tutorial({t, onClose}) {
       }
       const box = tab.getBoundingClientRect();
       const width = dialog.current.offsetWidth;
+      const height = dialog.current.offsetHeight;
       const center = box.left + box.width / 2;
       const left = Math.min(Math.max(MARGIN, center - width / 2), innerWidth - width - MARGIN);
-      setPlace({left, bottom: innerHeight - box.top + GAP, arrow: center - left,
+      // 用上緣定位（按鈕上緣往上扣掉彈窗高度），不依賴瀏覽器對 bottom 與預設高度的處理
+      const top = Math.max(MARGIN, box.top - GAP - height);
+      setPlace({left, top, arrow: center - left,
         ring: {left: box.left - 3, top: box.top - 3, width: box.width + 6, height: box.height + 6}});
     };
     update();
@@ -53,10 +56,10 @@ export default function Tutorial({t, onClose}) {
       cancelAnimationFrame(frame);
       removeEventListener('resize', update);
     };
-  }, [page]);
+  }, [page, step]);
 
   return <dialog ref={dialog} className={'card tutorial' + (place ? ' is-anchored' : '')} aria-labelledby="tutorial-title"
-    onClose={onClose} style={place ? {left: place.left, bottom: place.bottom, '--arrow': place.arrow + 'px'} : undefined}>
+    onClose={onClose} style={place ? {left: place.left, top: place.top, '--arrow': place.arrow + 'px'} : undefined}>
     {place && <span className="tutorial-ring" aria-hidden="true" style={place.ring}/>}
     <span className="tutorial-icon"><Icon name={icon} size={36}/></span>
     <h2 id="tutorial-title">{t(title)}</h2>

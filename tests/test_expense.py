@@ -95,6 +95,24 @@ class ExpenseStoreTests(unittest.TestCase):
         meal = {"payer_id": "host", "amount_cents": 300, "weights": {"host": 1, "b": 1}}
         self.assertEqual(calculate_balances(["host", "b"], [meal, transfer]), {"host": 0, "b": 0})
 
+    def test_any_member_can_invite_and_existing_members_are_skipped(self):
+        store = ExpenseStore(MagicMock(), "member")
+        with patch.object(store, "_activity", return_value={"owner_id": "host"}), \
+             patch.object(store, "_memberships", return_value=[{"profile_id": "member", "status": "accepted"},
+                                                              {"profile_id": "a", "status": "pending"}]), \
+             patch("services.expense_store.friend_connections", return_value=({"host", "a", "b"}, set(), set())):
+            store.invite("event", ["host", "a", "b"])
+        rows = store.db.table.return_value.upsert.call_args.args[0]
+        self.assertEqual(rows, [{"activity_id": "event", "profile_id": "b"}])
+
+    def test_invite_list_never_offers_the_activity_owner(self):
+        store = ExpenseStore(MagicMock(), "member")
+        with patch.object(store, "_activity", return_value={"owner_id": "host"}), \
+             patch.object(store, "_memberships", return_value=[{"profile_id": "member", "status": "accepted"}]), \
+             patch("services.expense_store.friend_connections", return_value=({"host", "b"}, set(), set())), \
+             patch.object(store, "profiles", side_effect=lambda ids: {key: {} for key in ids}):
+            self.assertEqual(set(store.invited_friends("event")), {"b"})
+
     def test_transfer_must_be_between_activity_members(self):
         store = ExpenseStore(MagicMock(), "host")
         with patch.object(store, "_activity", return_value={"owner_id": "host"}), \
