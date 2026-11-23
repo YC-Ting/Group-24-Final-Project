@@ -4,6 +4,7 @@ COPY react_app/package.json ./
 RUN npm install --no-audit --no-fund
 COPY react_app/index.html react_app/vite.config.js ./
 COPY react_app/src ./src
+COPY react_app/public ./public
 RUN npm run build
 
 FROM python:3.12-slim

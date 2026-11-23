@@ -18,6 +18,16 @@ npm --prefix react_app run dev
 
 本機 React 網址是 `http://localhost:5173`。正式環境從儲存庫根目錄執行 `docker build -f react_app/Dockerfile -t nthu-friends .`。容器預設使用 8000 埠，可用 `PORT` 覆寫。
 
+## 從網站安裝
+
+用 HTTPS 部署同一個 React 容器，並把正式網址加到 Supabase 的 Redirect URLs。安裝入口在登入頁和個人檔案頁。
+
+- Android Chrome 與桌面的 Chrome 或 Edge 可以點「安裝 App」，也可從瀏覽器選單安裝。
+- iPhone 和 iPad 用 Safari 開啟網站，點「分享」→「加入主畫面」→「加入」。如果有「以網頁 App 開啟」選項，請保持開啟。
+- 登入、好友、地圖與即時通勤資料需要網路。安裝後若在離線狀態開啟 App，會看見重試頁面。
+
+在本機測試安裝和離線頁面時，先執行 `npm --prefix react_app run build`，再開啟 Python 服務的 `http://localhost:8000`。瀏覽器只會在正式建置中註冊 service worker。
+
 ## Supabase 設定
 
 - 伺服器環境變數包括 `SUPABASE_URL`、`SUPABASE_PUBLISHABLE_KEY` 和 `SUPABASE_SERVICE_ROLE_KEY`。後者接受 Supabase Secret key 或舊版 service-role key，僅存放在伺服器。

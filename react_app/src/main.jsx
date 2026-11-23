@@ -7,6 +7,7 @@ import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
 import {Expenses, Transport} from './Community';
+import {InstallApp, useAppInstall} from './InstallApp';
 import './site.css';
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
@@ -40,7 +41,7 @@ function PageHeader({page, t}) {
   </header>;
 }
 
-function Profile({profile, name, t, save, signOut, setNotice}) {
+function Profile({profile, name, t, save, signOut, setNotice, install}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
   const [crop, setCrop] = useState(null);
@@ -113,6 +114,7 @@ function Profile({profile, name, t, save, signOut, setNotice}) {
       <button disabled={busy}>{t('儲存變更')}</button>
     </form>
     <button className="secondary" onClick={signOut}>{t('登出')}</button>
+    {install}
   </section>;
 }
 
@@ -172,6 +174,7 @@ function Schedule({token, revision, act, t}) {
 }
 
 function App() {
+  const install = useAppInstall();
   const [client, setClient] = useState(null);
   const [session, setSession] = useState(undefined);
   const [page, setPage] = useState(viewName);
@@ -239,7 +242,10 @@ function App() {
       <button disabled={!client || session === undefined} onClick={async () => {
         const {error} = await client.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + '/'}});
         if (error) setNotice('服務暫時無法使用。');
-      }}>{t('使用 Google 登入')}</button>{feedback}</section>
+      }}>{t('使用 Google 登入')}</button>
+      <InstallApp {...install}/>
+      {feedback}
+    </section>
   </main>;
 
   const shared = {token, revision, act, t};
@@ -250,7 +256,8 @@ function App() {
         {account && <PageHeader page={account.profile ? page : 'onboarding'} t={t}/>}
         {!account ? <p role="status">{t('載入中')}</p> :
           !account.profile || page === 'profile' ? <Profile key={account.profile?.id || 'new'} profile={account.profile}
-            name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}/> :
+            name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
+            install={<InstallApp {...install} language={language}/>}/> :
           page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
           page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
       </main>}
@@ -262,3 +269,9 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(error => {
+    console.warn('NTHU Friends could not register its service worker.', error);
+  });
+}

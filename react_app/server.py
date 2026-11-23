@@ -351,6 +351,11 @@ def index(request):
     return FileResponse(DIST / "index.html")
 
 
+def service_worker(request):
+    return FileResponse(DIST / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
 app = Starlette(routes=[
     Route("/api/{action}", api, methods=["GET", "POST"]),
     Route("/campus-map.mjs", map_module),
@@ -359,5 +364,9 @@ app = Starlette(routes=[
     Route("/interface-messages.tsv", lambda _: FileResponse(DATA / "interface_messages.tsv")),
     Mount("/app/static", app=StaticFiles(directory=ROOT / "static")),
     Mount("/assets", app=StaticFiles(directory=DIST / "assets", check_dir=False)),
+    Mount("/pwa", app=StaticFiles(directory=DIST / "pwa", check_dir=False)),
+    Route("/manifest.webmanifest", lambda _: FileResponse(
+        DIST / "manifest.webmanifest", media_type="application/manifest+json")),
+    Route("/sw.js", service_worker),
     Route("/", index),
 ])

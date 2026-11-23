@@ -166,6 +166,9 @@ details[open] > summary + input {display:block;margin-top:.65rem}
 .campus-page-header p {margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65}
 .campus-login-card {max-width: 720px; margin: 22px auto 0; padding: 28px; border-radius: 26px}
 .campus-login-card > button {width: 100%; min-height: 46px; margin: 0}
+.app-install {margin-top: .75rem}
+.app-install > button {margin: 0}
+.app-install p {margin: .5rem 0 0; color: var(--muted)}
 .campus-login-art {
     position: relative;
     height: 210px;
