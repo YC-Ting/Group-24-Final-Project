@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {API_BASE, request} from './api';
 import Sheet from './Sheet';
 import {Avatar, Segmented} from './ui';
-import {Doodle, Icon} from './art';
+import {Icon} from './art';
 
 const CAMPUS = {lat: 24.793, lon: 120.994};
 const MODULE_PATH = API_BASE + '/campus-map.mjs';
@@ -128,15 +128,11 @@ export default function Map({token, t, messages, active, name}) {
       <Sheet className="sheet-map" snap={snap} onSnap={setSnap} label={t('地圖')}
         header={<div className="sheet-title">
           <div><h1>{t(greeting()).replace('{0}', name || '')}</h1><p>{t('看見朋友在哪裡，也找到今天要去的地方')}</p></div>
-          <Doodle name="map"/>
         </div>}>
         <div className="action-block">
           <button type="button" className="action-tile" aria-pressed={online} onClick={() => share(!online)}>
             <span className="tile-icon"><Icon name="wave" size={26}/></span>{t('分享狀態')}
           </button>
-          <a className="action-tile" href="#transport">
-            <span className="tile-icon"><Icon name="bus" size={26}/></span>{t('通勤資訊')}
-          </a>
           <button type="button" className="action-tile" aria-pressed={settings} onClick={() => {
             setSettings(!settings);
             if (!settings) setSnap('full');

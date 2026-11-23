@@ -27,7 +27,7 @@
   --shadow-paper: 0 1px 0 rgb(92 70 38 / .16), 0 8px 18px -10px rgb(92 70 38 / .45);
   --shadow-float: 0 10px 30px rgb(36 56 49 / .22);
   --sheet-peek: calc(296px + env(safe-area-inset-bottom));
-  --tabbar-clear: calc(96px + env(safe-area-inset-bottom));
+  --tabbar-clear: calc(84px + env(safe-area-inset-bottom));
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.55;
@@ -189,8 +189,9 @@ details[open] > summary::after {transform: rotate(90deg)}
 details[open] > summary ~ * {margin-top: .8rem}
 
 /* ---------- 版面骨架 ---------- */
-.app {position: fixed; inset: 0 0 auto; height: var(--app-height, 100dvh); overflow: hidden; background: var(--mist)}
-.backdrop, .map-screen, .map-fallback, .landscape {position: absolute; inset: 0; width: 100%; height: 100%}
+.app {position: fixed; inset: 0; overflow: hidden; background: var(--mist)}
+.backdrop, .map-screen, .map-fallback {position: absolute; inset: 0; width: 100%; height: 100%}
+.backdrop img {width: 100%; height: 100%; object-fit: cover}
 .map-fallback {object-fit: cover}
 .map-screen {
   overflow: hidden;
@@ -243,7 +244,6 @@ details[open] > summary ~ * {margin-top: .8rem}
 .sheet-title {display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; color: var(--ink)}
 .sheet-title > div {min-width: 0}
 .sheet-title p {margin-top: .15rem; color: rgb(45 63 57 / .72); font-size: .86rem}
-.doodle {flex: none; width: 96px; height: 68px; margin: -10px -4px -4px 0; color: var(--ink)}
 .sheet-body {
   flex: 1;
   min-height: 0;
@@ -258,7 +258,7 @@ details[open] > summary ~ * {margin-top: .8rem}
 .sheet[data-snap="peek"] .sheet-body {overflow: hidden}
 
 /* 地圖首頁：三個地圖相關動作（和底部分頁列分開，做成紙片而不是第二條導覽列） */
-.action-block {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px}
+.action-block {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px}
 .action-tile {
   display: grid;
   place-items: center;
@@ -280,7 +280,6 @@ details[open] > summary ~ * {margin-top: .8rem}
 .tile-icon {display: grid; place-items: center; width: 46px; height: 46px; border: 1.5px solid var(--pine-deep); border-radius: 50%; background: var(--sage-100); color: var(--pine-deep); transition: background-color .15s}
 .action-tile[aria-pressed="true"] .tile-icon {background: var(--pine); color: var(--paper)}
 .action-tile[aria-pressed="true"] {color: var(--pine)}
-.back-link {display: inline-block; margin-bottom: .15rem; color: var(--pine); font-size: .92rem; text-decoration: none}
 .banner {
   padding: .45rem .9rem;
   border: 1.5px dashed var(--sage-500);
@@ -306,6 +305,7 @@ details[open] > summary ~ * {margin-top: .8rem}
   letter-spacing: .12em;
   line-height: 1.2;
   text-align: center;
+  text-shadow: 0 0 6px var(--mist), 0 0 12px var(--mist), 0 0 2px var(--mist);
 }
 .app-mark {width: 68px; height: 68px; border: 2px solid var(--pine-deep); border-radius: 22px; background: url("/pwa/icon-192.png") center / cover; box-shadow: 0 4px 0 var(--pine-deep)}
 .sheet-static {height: auto; max-height: calc(100% - env(safe-area-inset-top) - 16px); padding: 26px 20px calc(20px + env(safe-area-inset-bottom)); gap: 16px}
@@ -317,41 +317,41 @@ details[open] > summary ~ * {margin-top: .8rem}
 .login-button {width: 100%; min-height: 52px; border-radius: 14px; font-size: 1.08rem}
 .login .app-install {color: rgb(45 63 57 / .8)}
 
-/* 浮動分頁列：松綠底、縫線邊 */
+/* 浮動分頁列：六個並排、扁平簡潔 */
 .tabbar {
   position: absolute;
   z-index: 40;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
   transform: translateX(-50%);
-  width: min(460px, calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))));
+  width: min(480px, calc(100% - 2 * max(10px, env(safe-area-inset-left), env(safe-area-inset-right))));
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
-  padding: 7px;
-  border-radius: 26px;
-  background: var(--pine);
-  box-shadow: 0 3px 0 var(--pine-deep), var(--shadow-float);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgb(251 249 241 / .96);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgb(36 56 49 / .12);
 }
-.tabbar::after {content: ""; position: absolute; inset: 3px; border: 1.5px dashed rgb(251 249 241 / .32); border-radius: 23px; pointer-events: none}
 .tabbar a {
-  position: relative;
-  z-index: 1;
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 1px;
-  min-height: 54px;
-  border-radius: 20px;
-  color: rgb(251 249 241 / .82);
-  font-size: 11px;
+  gap: 2px;
+  min-height: 50px;
+  border-radius: 15px;
+  color: var(--muted);
+  font-size: 10.5px;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
 }
 .tab-label {max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px}
-.tabbar a:hover {color: var(--paper)}
-.tabbar a[aria-current] {background: var(--paper); color: var(--pine-deep); box-shadow: 0 2px 0 rgb(0 0 0 / .18)}
+.tabbar a:hover {color: var(--ink)}
+.tabbar a[aria-current] {background: var(--sage-50); color: var(--pine); font-weight: 600}
 
 /* ---------- 內容卡片與清單：米白紙張 ---------- */
 .card {display: grid; gap: 14px; padding: 16px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-paper)}
@@ -630,7 +630,6 @@ button.danger {color: var(--danger)}
 
 @media (max-width: 380px) {
   .tabbar a {font-size: 10px}
-  .doodle {width: 80px; height: 56px}
 }
 @media (max-width: 640px) {
   /* 課表在手機上盡量一頁看完整週 */

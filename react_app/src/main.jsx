@@ -5,7 +5,7 @@ import {query, request, useData} from './api';
 import Map from './Map';
 import Sheet from './Sheet';
 import {Avatar} from './ui';
-import {Doodle, HandFilter, Icon, Landscape} from './art';
+import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
@@ -29,14 +29,12 @@ const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
 const nav = [
   ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar'], ['expense', '分帳', 'wallet'],
-  ['friends', '好友', 'friends'], ['profile', '個人檔案', 'person'],
+  ['transport', '通勤資訊', 'bus'], ['friends', '好友', 'friends'], ['profile', '個人檔案', 'person'],
 ];
-// 通勤資訊屬於地圖的延伸頁：從地圖面板進入，分頁列上仍標示「地圖」。
-const subpages = {transport: 'map'};
 
 function viewName() {
   const page = location.hash.slice(1);
-  return nav.some(([key]) => key === page) || page in subpages ? page : 'map';
+  return nav.some(([key]) => key === page) ? page : 'map';
 }
 
 const pageHeaders = {
@@ -53,24 +51,9 @@ function PageHeader({page, t}) {
   const [title, subtitle] = pageHeaders[page];
   return <div className="sheet-title">
     <div>
-      {subpages[page] && <a className="back-link" href={'#' + subpages[page]}>‹ {t('地圖')}</a>}
       <h1>{t(title)}</h1><p>{t(subtitle)}</p>
     </div>
-    <Doodle name={page === 'onboarding' ? 'profile' : page}/>
   </div>;
-}
-
-// iOS 主畫面 App 使用半透明狀態列時，可視高度會少算狀態列那一段，畫面底部因此留白；
-// 這時改用整個螢幕的高度。
-function fitStandaloneHeight() {
-  if (!navigator.standalone) return;
-  const update = () => {
-    const landscape = matchMedia('(orientation: landscape)').matches;
-    const full = landscape ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-    document.documentElement.style.setProperty('--app-height', Math.max(full, innerHeight) + 'px');
-  };
-  update();
-  addEventListener('resize', update);
 }
 
 function Profile({profile, name, t, save, signOut, setNotice, install}) {
@@ -259,7 +242,7 @@ function App() {
   }
 
   const feedback = (error || notice) && <div className="toast" role="alert">{t(error || notice)}</div>;
-  const backdrop = <div className="backdrop"><Landscape/><HandFilter/></div>;
+  const backdrop = <div className="backdrop"><img src="/app/static/campus-preview.webp" alt=""/><HandFilter/></div>;
   if (!session) return <div className="app">
     {backdrop}
     <div className="login-hero">
@@ -307,14 +290,12 @@ function App() {
     </Sheet>}
     {feedback}
     <nav aria-label={t('設定')} className="tabbar">
-      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key}
-        aria-current={page === key ? 'page' : subpages[page] === key ? 'true' : undefined}>
-        <Icon name={icon} size={26}/><span className="tab-label">{t(label)}</span></a>)}
+      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>
+        <Icon name={icon} size={24}/><span className="tab-label">{t(label)}</span></a>)}
     </nav>
   </div>;
 }
 
-fitStandaloneHeight();
 createRoot(document.getElementById('root')).render(<App/>);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
