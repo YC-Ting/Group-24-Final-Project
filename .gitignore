@@ -1,6 +1,9 @@
 __pycache__/
 *.pyc
 .venv/
+react_app/node_modules/
+react_app/dist/
+react_app/.env*
 data/my_schedule.json
 .streamlit/secrets.toml
 data/custom_courses.json

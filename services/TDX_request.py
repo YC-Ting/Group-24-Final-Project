@@ -1,7 +1,9 @@
 import requests
 
 from pathlib import Path
-import streamlit as st
+import os
+from threading import Lock
+from time import monotonic
 
 TOKEN_URL = (
     "https://tdx.transportdata.tw/auth/realms/TDXConnect"
@@ -9,6 +11,8 @@ TOKEN_URL = (
 )
 
 def _credentials():
+    if os.getenv("TDX_CLIENT_ID") and os.getenv("TDX_CLIENT_SECRET"):
+        return os.environ["TDX_CLIENT_ID"], os.environ["TDX_CLIENT_SECRET"]
     """讀出 TDX 金鑰。
 
     優先用 Streamlit 的 st.secrets（雲端部署時金鑰放在平台後台，
@@ -26,7 +30,6 @@ def _credentials():
     return data["TDX_CLIENT_ID"], data["TDX_CLIENT_SECRET"]
 
 
-@st.cache_data(ttl=86400)
 def _get_token():
     """用金鑰換一張 Access Token。
 
@@ -44,8 +47,18 @@ def _get_token():
         timeout=15,
     )
     r.raise_for_status()
-    return r.json()["access_token"]
+    return r.json()
 
+
+_token_lock = Lock()
+_token = None
+_expires = 0
 
 def get_token():
-    return _get_token()
+    global _token, _expires
+    with _token_lock:
+        if _token is None or monotonic() >= _expires:
+            response = _get_token()
+            _token = response["access_token"]
+            _expires = monotonic() + max(0, int(response.get("expires_in", 86400)) - 60)
+        return _token

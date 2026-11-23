@@ -1,0 +1,363 @@
+"""Serve the React application and authorize access to the existing Supabase data."""
+
+import base64
+import json
+import logging
+import os
+import tomllib
+from dataclasses import asdict
+from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
+from uuid import uuid4
+
+from postgrest.exceptions import APIError
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+from supabase import create_client
+
+from services import campus_profiles, schedule, user_store
+from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
+from services.calendar_store import CalendarStore
+from services.campus_bus import (campus_arrivals, campus_bus_paths, campus_bus_route_plan, campus_bus_stop_markers,
+                                 is_expired, load_campus_bus, load_nanda, nanda_departures, now_tw, scheduled_campus_trips)
+from services.city_bus import get_arrivals, load_config
+from services.expense_math import calculate_balances, minimize_transfers, parse_money
+from services.expense_store import ExpenseStore
+from services.presence_status import infer_activity
+from services.campus_places import load_places
+from services.ubike import campus_bike_stations
+
+
+ROOT = Path(__file__).resolve().parent.parent
+DIST = ROOT / "react_app" / "dist"
+DATA = ROOT / "data"
+LANGUAGES = {"zh-TW", "en", "my", "id"}
+LOG = logging.getLogger(__name__)
+
+
+@lru_cache
+def departments():
+    return json.loads((DATA / "nthu_departments.json").read_text(encoding="utf-8"))
+
+
+@lru_cache
+def catalogue():
+    return schedule.load_courses()
+
+
+@lru_cache
+def local_secrets():
+    try:
+        with (ROOT / ".streamlit" / "secrets.toml").open("rb") as file:
+            return tomllib.load(file)
+    except FileNotFoundError:
+        return {}
+
+
+def supabase_setting(name):
+    return os.environ.get(name) or local_secrets().get(name)
+
+
+def credentials():
+    url = supabase_setting("SUPABASE_URL")
+    key = supabase_setting("SUPABASE_PUBLISHABLE_KEY")
+    if not url or not isinstance(key, str) or not key.startswith("sb_publishable_") or key == supabase_setting("SUPABASE_SERVICE_ROLE_KEY"):
+        raise HTTPException(503, "請設定 Supabase 網址與 publishable key。")
+    return url, key
+
+
+@lru_cache
+def admin_client():
+    url, _ = credentials()
+    key = supabase_setting("SUPABASE_SERVICE_ROLE_KEY")
+    if not key:
+        raise HTTPException(503, "請設定 Supabase 伺服器金鑰。")
+    return create_client(url, key)
+
+
+def identity(request):
+    prefix, _, token = request.headers.get("authorization", "").partition(" ")
+    if prefix.lower() != "bearer" or not token:
+        raise HTTPException(401, "請先登入。")
+    try:
+        user = create_client(*credentials()).auth.get_user(token).user
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(401, "登入已失效。") from exc
+    if not user or not user.email or not user.email_confirmed_at or not any(
+        item.provider == "google" and (item.identity_data or {}).get("email_verified") is True
+        and str((item.identity_data or {}).get("email", "")).casefold() == user.email.casefold()
+        for item in user.identities or ()
+    ):
+        raise HTTPException(403, "請用已驗證電子郵件的 Google 帳號登入。")
+    return user.email.lower(), (user.user_metadata or {}).get("name", "")
+
+
+def selected_courses(db, email):
+    ids, custom = user_store.load(email, db)
+    combined = {**catalogue(), **custom}
+    return ids, custom, [combined[code] for code in ids if isinstance(code, str) and code in combined]
+
+
+def own_profile(db, email):
+    rows = db.table("profiles").select(campus_profiles.PROFILE_COLUMNS + ",preferred_language").eq("email", email).limit(2).execute().data
+    if len(rows) > 1:
+        raise HTTPException(409, "帳號資料重複，請聯絡管理員。")
+    return rows[0] if rows else None
+
+
+def presence(db, email, profile, body):
+    profile_id = profile["id"]
+    if not body.get("online"):
+        db.table("presence").delete().eq("user_id", profile_id).execute()
+        return
+    lat, lon = float(body["lat"]), float(body["lon"])
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError()
+    activity = str(body.get("activity", ""))[:30]
+    if body.get("mode") == "auto":
+        _, _, courses = selected_courses(db, email)
+        activity = infer_activity(lat, lon, float(body.get("accuracy", 0)), courses, load_places(), datetime.now(timezone.utc))
+    db.table("presence").upsert({"user_id": profile_id, "lat": lat, "lon": lon, "activity": activity or "在線",
+                                 "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="user_id").execute()
+
+
+def map_people(db, profile_id):
+    friends, _, _ = campus_profiles.friend_connections(db, profile_id)
+    ids = friends | {profile_id}
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    rows = db.table("presence").select("user_id,lat,lon,activity").in_("user_id", sorted(ids)).gte("updated_at", cutoff).execute().data
+    profiles = campus_profiles.profiles_by_id(db, ids, True)
+    return [{"id": row["user_id"], "lat": row["lat"], "lon": row["lon"], "activity": row["activity"],
+             "is_me": row["user_id"] == profile_id, "name": profiles[row["user_id"]]["name"],
+             "avatar": campus_profiles.safe_avatar(profiles[row["user_id"]].get("avatar"))}
+            for row in rows if row["user_id"] in profiles and row["lat"] is not None and row["lon"] is not None]
+
+
+def handle(request, body):
+    action = request.path_params["action"]
+    params = request.query_params
+    if action == "config" and request.method == "GET":
+        url, key = credentials()
+        return {"url": url, "key": key}
+    email, name = identity(request)
+    db = admin_client()
+    profile = own_profile(db, email)
+    if action == "profile":
+        if request.method == "GET":
+            return {"profile": profile, "name": name}
+        language = body["preferred_language"]
+        if language not in LANGUAGES or body["department"] not in departments() and body["department"] != (profile or {}).get("department"):
+            raise ValueError()
+        fields = campus_profiles.profile_fields(body["name"], body["department"], body["friend_code"])
+        fields.update(preferred_language=language, share_schedule=body.get("share_schedule") is True)
+        if body.get("avatar") is not None:
+            raw = body["avatar"]
+            if not isinstance(raw, str) or len(raw) > 6_700_000:
+                raise ValueError()
+            fields["avatar"] = campus_profiles.avatar_from_upload(base64.b64decode(raw, validate=True)) if raw else None
+        if profile:
+            db.table("profiles").update(fields).eq("id", profile["id"]).execute()
+        else:
+            db.table("profiles").insert({**fields, "email": email}).execute()
+        return own_profile(db, email)
+    if profile is None:
+        raise HTTPException(403, "請先建立個人檔案。")
+    pid = profile["id"]
+    calendar = CalendarStore(db, pid)
+    expenses = ExpenseStore(db, pid)
+    if request.method == "GET":
+        return read_action(action, params, db, email, pid, calendar, expenses)
+    return write_action(action, body, db, email, profile, calendar, expenses)
+
+
+def read_action(action, params, db, email, pid, calendar, expenses):
+    now = now_tw()
+    if action == "map":
+        bus = load_campus_bus()
+        return {"people": map_people(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
+                "bus_trips": scheduled_campus_trips(now, bus, campus_bus_paths(), horizon_seconds=120),
+                "server_time_ms": int(now.timestamp() * 1000), "bus_stops": campus_bus_stop_markers(bus)}
+    if action == "friends":
+        friends, incoming, outgoing = campus_profiles.friend_connections(db, pid)
+        people = campus_profiles.profiles_by_id(db, friends | incoming, True)
+        return {"friends": [people[key] for key in friends if key in people],
+                "incoming": [people[key] for key in incoming if key in people], "outgoing": len(outgoing)}
+    if action == "friend-schedule":
+        return campus_profiles.friend_schedule(db, pid, params["id"], schedule_db=db)
+    if action == "schedule":
+        return selected_courses(db, email)[2]
+    if action == "courses":
+        term = params.get("q", "").strip()
+        return schedule.search_courses(catalogue(), term)[:100]
+    if action in {"agenda", "availability"}:
+        week = week_start(date.fromisoformat(params.get("week", now.date().isoformat())))
+        if action == "availability":
+            free, names, pending = calendar.availability(params["id"], week, catalogue(), 0, 1440)
+            return {"days": {day.isoformat(): [asdict(block) for block in blocks] for day, blocks in free.items()},
+                    "members": names, "pending": pending, "invitees": calendar.invite_options(params["id"])}
+        events = calendar.events(week)
+        courses = selected_courses(db, email)[2]
+        days = [week + timedelta(days=n) for n in range(7)]
+        return {"days": {day.isoformat(): [asdict(block) for block in (
+                            *class_blocks(day, courses, merge_consecutive=True), *event_blocks(day, events))]
+                         for day in days}, "events": events}
+    if action == "groups":
+        return calendar.groups()
+    if action == "activities":
+        return expenses.activities()
+    if action == "ledger":
+        activity, memberships, entries = expenses.ledger(params["id"])
+        entries = [{**entry, "editable": entry["created_by"] == pid} for entry in entries]
+        ids = {activity["owner_id"]} | {row["profile_id"] for row in memberships if row["status"] == "accepted"}
+        balances = calculate_balances(ids, entries)
+        settlement = minimize_transfers(balances)
+        invites = expenses.invited_friends(params["id"]) if activity["owner_id"] == pid else {}
+        return {"activity": activity, "people": expenses.profiles(ids), "members": memberships, "entries": entries,
+                "settlement": asdict(settlement), "balances": balances, "invitees": invites}
+    if action == "transport":
+        bus, shuttle = load_campus_bus(), load_nanda()
+        return {"bikes": campus_bike_stations(wait_seconds=2),
+                "campus": {stop: [{**row, "time": row["time"].strftime("%H:%M")} for row in campus_arrivals(stop, now, bus)]
+                           for stop in bus["stops"]},
+                "shuttle": {direction: [{**row, "time": row["time"].strftime("%H:%M")} for row in nanda_departures(direction, now, shuttle)]
+                            for direction in shuttle["directions"]},
+                "expired": is_expired(now, bus) or is_expired(now, shuttle), "city": get_arrivals(load_config())}
+    raise HTTPException(404)
+
+
+def write_action(action, body, db, email, profile, calendar, expenses):
+    pid = profile["id"]
+    if action == "presence":
+        presence(db, email, profile, body)
+    elif action == "friend-request":
+        campus_profiles.send_friend_request(db, pid, body["code"])
+    elif action == "friend-accept":
+        campus_profiles.accept_friend_request(db, pid, body["id"])
+    elif action in {"course-add", "course-remove", "course-custom"}:
+        ids, custom, _ = selected_courses(db, email)
+        if action == "course-custom":
+            code = f"custom-{uuid4().hex}"
+            title = body["title"].strip()
+            credits = float(body.get("credits", 0))
+            if not 1 <= len(title) <= 100 or not 0 <= credits <= 30:
+                raise ValueError()
+            slots = {}
+            for day, values in body.get("slots", {}).items():
+                if day not in schedule.DAY_ORDER or not isinstance(values, list) or not set(values) <= set(schedule.PERIOD_ORDER):
+                    raise ValueError()
+                if values:
+                    slots[day] = list(dict.fromkeys(values))
+            custom[code] = {"course_id": code, "course_name": title, "course_english_name": "",
+                            "course_classroom": body.get("room", "")[:100], "course_teacher_name": body.get("teacher", "")[:100],
+                            "course_credits": credits, "course_time": slots}
+        else:
+            code = body["id"]
+        if action == "course-remove":
+            ids = [item for item in ids if item != code]
+            custom.pop(code, None)
+        elif code not in ids and (code in catalogue() or code in custom):
+            ids.append(code)
+        user_store.save(email, ids, custom, db)
+    elif action == "event-add":
+        start, end = int(body["start_minute"]), int(body["end_minute"])
+        recurrence, first = body["recurrence"], date.fromisoformat(body["event_date"])
+        title = body["title"].strip()
+        until = date.fromisoformat(body["repeat_until"]) if body.get("repeat_until") and recurrence != "once" else None
+        if not (0 <= start < 1440 and start < end <= start + 1440 and end < 2880 and recurrence in RECURRENCES
+                and 1 <= len(title) <= 80 and (until is None or until >= first)):
+            raise ValueError()
+        calendar.add_event({"title": title, "event_date": first.isoformat(), "start_minute": start, "end_minute": end,
+                            "recurrence": recurrence, "repeat_until": until.isoformat() if until else None})
+    elif action == "event-remove":
+        calendar.delete_event(body["id"])
+    elif action == "group-create":
+        name = body["name"].strip()
+        if not 1 <= len(name) <= 60:
+            raise ValueError()
+        return {"id": calendar.create_group(name)}
+    elif action == "group-respond":
+        calendar.respond(body["id"], body["accept"] is True)
+    elif action == "group-invite":
+        calendar.invite(body["id"], body["ids"])
+    elif action == "activity-create":
+        return {"id": expenses.create_activity(body["name"])}
+    elif action == "activity-respond":
+        expenses.respond(body["id"], body["accept"] is True)
+    elif action == "activity-invite":
+        expenses.invite(body["id"], body["ids"])
+    elif action in {"expense-save", "expense-void"}:
+        activity_id = body["id"]
+        previous = body.get("previous")
+        if action == "expense-save":
+            expenses.save_entry(activity_id, body["title"], body["payer_id"], parse_money(body["amount"]),
+                                body["weights"], date.fromisoformat(body["date"]), body.get("note", ""), previous)
+        elif isinstance(previous, dict):
+            expenses.void_entry(activity_id, previous)
+        else:
+            raise ValueError()
+    else:
+        raise HTTPException(404)
+    return {"ok": True}
+
+
+async def api(request):
+    try:
+        if request.method == "POST":
+            raw = bytearray()
+            async for chunk in request.stream():
+                raw.extend(chunk)
+                if len(raw) > 7_000_000:
+                    raise HTTPException(413, "資料太大。")
+            body = json.loads(raw)
+            if not isinstance(body, dict):
+                raise ValueError()
+        else:
+            body = {}
+        return JSONResponse(await run_in_threadpool(handle, request, body), headers={"Cache-Control": "no-store"})
+    except HTTPException as exc:
+        return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return JSONResponse({"error": "請確認欄位內容或伺服器設定。"}, status_code=400)
+    except APIError as exc:
+        LOG.warning("Supabase operation failed: %s", exc.code)
+        return JSONResponse({"error": "資料暫時無法讀取或儲存。"}, status_code=503)
+    except Exception:
+        LOG.exception("NTHU Friends request failed")
+        return JSONResponse({"error": "服務暫時無法使用。"}, status_code=503)
+
+
+def map_module(request):
+    definitions = {
+        "CAMPUS_MAP_DATA": json.loads((ROOT / "static/campus_map_data.json").read_text(encoding="utf-8")),
+        "CAMPUS_BUS_ROUTES": campus_bus_route_plan(load_campus_bus(), campus_bus_paths()),
+        "CAMPUS_SPORTS_GROUND": json.loads((DATA / "campus_sports_ground.geojson").read_text(encoding="utf-8")),
+        "NTHU_EMBLEM_URL": "/app/static/nthu-emblem.jpg",
+    }
+    source = "\n".join(f"const {key} = {json.dumps(value, ensure_ascii=False)};" for key, value in definitions.items())
+    source += "\n" + (ROOT / "services/campus_map.js").read_text(encoding="utf-8")
+    return Response(source, media_type="application/javascript")
+
+
+def index(request):
+    if not (DIST / "index.html").is_file():
+        return Response("Build the React frontend before starting the production server.", status_code=503)
+    return FileResponse(DIST / "index.html")
+
+
+app = Starlette(routes=[
+    Route("/api/{action}", api, methods=["GET", "POST"]),
+    Route("/campus-map.mjs", map_module),
+    Route("/campus-map.css", lambda _: FileResponse(ROOT / "services/campus_map.css", media_type="text/css")),
+    Route("/departments.json", lambda _: FileResponse(DATA / "nthu_departments.json")),
+    Route("/interface-messages.tsv", lambda _: FileResponse(DATA / "interface_messages.tsv")),
+    Mount("/app/static", app=StaticFiles(directory=ROOT / "static")),
+    Mount("/assets", app=StaticFiles(directory=DIST / "assets", check_dir=False)),
+    Route("/", index),
+])
