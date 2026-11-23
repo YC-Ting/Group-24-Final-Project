@@ -99,7 +99,8 @@ details[open] > summary ~ * {margin-top: 1rem}
   gap: 1.5rem;
   max-width: 880px;
   margin: auto;
-  padding: 3rem 1.5rem calc(120px + env(safe-area-inset-bottom));
+  padding: calc(3rem + env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    calc(120px + env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
 }
 .content > * {min-width: 0}
 .page-header h1 {font-size: clamp(1.7rem, 5vw, 2.1rem)}
@@ -268,19 +269,94 @@ details[open] > summary ~ * {margin-top: 1rem}
 .block-recurring {background: var(--yamabuki)}
 .block-free {background: var(--wakakusa)}
 
-/* 課表 */
-.timetable {width: 100%; min-width: 540px; border-collapse: collapse; table-layout: fixed; font-size: .85rem; line-height: 1.4}
-.timetable:has(col:nth-child(8)) {min-width: 720px}
-.timetable-period {width: 92px}
-.timetable th, .timetable td {padding: .4rem; border: 1px solid var(--line); overflow-wrap: anywhere}
-.timetable tr:first-child > * {border-top: 0}
-.timetable tr:last-child > * {border-bottom: 0}
-.timetable tr > :first-child {border-left: 0}
-.timetable tr > :last-child {border-right: 0}
-.timetable th {background: var(--paper); color: var(--muted); font-weight: 500}
-.timetable th small {display: block; font-size: .7rem; white-space: nowrap}
-.timetable td div {padding: .25rem .4rem; border-radius: 6px; background: var(--mizu)}
-.timetable td div + div {margin-top: 3px}
+/* 課表（連續節次區塊） */
+.timetable-view {gap: 1rem}
+.timetable-toolbar {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem}
+.timetable-friend-select select {margin-top: .3rem}
+.timetable {
+  --timetable-row: 40px;
+  --timetable-heading: 36px;
+  display: grid;
+  grid-template-columns: 88px repeat(var(--timetable-days), minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.timetable-day {border-left: 1px solid var(--line)}
+.timetable-day-heading {
+  display: grid;
+  place-items: center;
+  height: var(--timetable-heading);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.timetable-day-heading > span {max-width: 100%; overflow: hidden; text-overflow: ellipsis}
+.timetable-short-day {display: none}
+.timetable-track {
+  display: grid;
+  grid-template: repeat(var(--timetable-periods), var(--timetable-row)) / minmax(0, 1fr);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--timetable-row) - 1px),
+    var(--line) calc(var(--timetable-row) - 1px) var(--timetable-row));
+}
+.timetable-tick {
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.timetable-tick small {font-size: .66rem}
+.timetable-block {position: relative; grid-column: 1; min-width: 0; min-height: 0; padding: 2px}
+.timetable-slot {
+  --course-surface: var(--wakakusa);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 3px 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--course-surface);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: start;
+}
+.timetable-slot:hover {border: 0; background: var(--course-surface); filter: brightness(.96)}
+.timetable-slot[data-tone="blue"] {--course-surface: var(--mizu)}
+.timetable-slot[data-tone="sand"] {--course-surface: var(--yamabuki)}
+.timetable-slot[data-tone="lilac"] {--course-surface: #ebe6f2}
+.timetable-slot[data-tone="rose"] {--course-surface: var(--sakura)}
+.timetable-slot-long {justify-content: flex-start; padding-top: 5px}
+.timetable-course-name, .timetable-classroom {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.timetable-slot-long .timetable-course-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.timetable-classroom {color: var(--muted); font-size: .7rem}
+.timetable-dialog {
+  width: min(400px, calc(100% - 24px));
+  max-height: min(70dvh, 520px);
+  overflow: auto;
+  color: inherit;
+}
+.timetable-dialog::backdrop {background: #2f3a3759}
+.timetable-dialog form {justify-items: end}
 
 /* 底部導覽 */
 .dock {
@@ -289,7 +365,7 @@ details[open] > summary ~ * {margin-top: 1rem}
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px));
+  width: min(560px, calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))));
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
@@ -327,15 +403,28 @@ details[open] > summary ~ * {margin-top: 1rem}
 
 /* 地圖頁的浮動控制項 */
 .map-screen, .map-fallback {position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden}
+.map-screen {
+  --map-hud-top: calc(16px + env(safe-area-inset-top));
+  --map-hud-left: max(16px, env(safe-area-inset-left));
+  --map-hud-right: max(16px, env(safe-area-inset-right));
+  --map-credit-bottom: calc(92px + env(safe-area-inset-bottom));
+}
 .map-fallback {object-fit: cover}
-.map-topbar {
+.map-hud {
   position: absolute;
   z-index: 100;
-  top: max(16px, env(safe-area-inset-top));
-  left: 16px;
-  width: min(260px, calc(100vw - 32px));
+  top: var(--map-hud-top);
+  left: var(--map-hud-left);
+  width: min(260px, calc(100% - var(--map-hud-left) - var(--map-hud-right)));
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-hud > * {pointer-events: auto}
+.map-topbar {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -346,16 +435,17 @@ details[open] > summary ~ * {margin-top: 1rem}
   backdrop-filter: blur(14px);
   box-shadow: 0 6px 24px #2f3a3714;
 }
-.map-topbar strong {font-family: var(--display); font-size: 1.05rem; letter-spacing: .02em}
-.map-topbar [role="status"] {width: 100%; padding-bottom: 4px; font-size: 12px}
-.map-settings > summary {min-height: 40px; padding: 0 .8rem; font-size: 13px}
+.map-topbar strong {font-family: var(--display); font-size: 1.05rem; letter-spacing: .02em; white-space: nowrap}
+.map-settings {min-width: 0}
+.map-settings > summary {min-height: 40px; max-width: 100%; padding: 0 .8rem; font-size: 13px}
 .map-settings > summary::before {content: none}
-.map-settings > summary .icon {font-size: 18px}
+.map-settings > summary .icon {flex: none; font-size: 18px}
+.map-settings-label {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 .map-settings > .map-settings-panel {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  width: min(340px, calc(100vw - 32px));
+  width: min(340px, calc(100vw - var(--map-hud-left) - var(--map-hud-right)));
   max-height: min(64dvh, 480px);
   margin: 0;
   overflow: auto;
@@ -364,11 +454,7 @@ details[open] > summary ~ * {margin-top: 1rem}
   padding: 1.1rem;
   box-shadow: 0 8px 28px #2f3a371f;
 }
-.map-legend {
-  position: absolute;
-  z-index: 99;
-  top: calc(max(16px, env(safe-area-inset-top)) + 70px);
-  left: 16px;
+.map-legend, .map-error {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -396,13 +482,65 @@ details[open] > summary ~ * {margin-top: 1rem}
 .map-friend span {grid-column: 1; color: var(--muted); font-size: .88rem}
 .map-friend button {grid-area: 1 / 2 / span 2}
 
+@media (max-width: 719px) {
+  .map-screen {
+    --map-hud-top: calc(12px + env(safe-area-inset-top));
+    --map-hud-left: max(12px, env(safe-area-inset-left));
+    --map-hud-right: max(12px, env(safe-area-inset-right));
+    --map-header-height: 60px;
+    --map-control-size: 44px;
+    --map-control-gap: 6px;
+    --map-control-top: calc(var(--map-hud-top) + (var(--map-header-height) - var(--map-control-size)) / 2);
+  }
+  .map-hud {
+    width: min(260px, calc(100% - var(--map-hud-left) - var(--map-hud-right)
+      - 2 * (var(--map-control-size) + var(--map-control-gap))));
+  }
+  .map-topbar {height: var(--map-header-height); padding: 8px 8px 8px 12px}
+  .map-topbar strong {font-size: 1rem}
+}
+@media (max-width: 359px) {
+  .map-settings > summary {width: 40px; padding: 0; justify-content: center}
+  .map-settings-label {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+}
 @media (max-width: 640px) {
-  .content {gap: 1.25rem; padding: 1.75rem 1rem calc(108px + env(safe-area-inset-bottom))}
+  .content {
+    gap: 1.25rem;
+    padding: calc(1.75rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      calc(108px + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+  /* 課表在手機上盡量一頁看完整週 */
+  .content:has(.timetable-view) {
+    gap: .75rem;
+    padding-top: calc(1rem + env(safe-area-inset-top));
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .content:has(.timetable-view) .page-header {padding-inline: 8px}
+  .content:has(.timetable-view) .page-header p {display: none}
+  .sheet.timetable-view, .friend-schedule-card {padding: 10px; border-radius: 14px}
+  .friend-schedule-card > h2 {font-size: 1rem}
+  .timetable-toolbar .chips button {min-height: 36px; padding: .2rem .8rem; font-size: .85rem}
+  .timetable-toolbar > label {font-size: .8rem}
+  .timetable {
+    --timetable-row: clamp(22px, 3.1dvh, 28px);
+    --timetable-heading: var(--timetable-row);
+    grid-template-columns: 22px repeat(var(--timetable-days), minmax(0, 1fr));
+  }
+  .timetable-day-heading {font-size: .72rem}
+  .timetable .timetable-full-label {display: none}
+  .timetable-short-day {display: block}
+  .timetable-tick {font-size: .66rem}
+  .timetable-slot {padding: 1px 3px; font-size: .72rem}
+  .timetable-slot-long {padding-top: 3px}
+  .timetable-classroom {font-size: .62rem}
   .sheet {border-radius: 16px}
   .tabs {gap: 1.1rem}
   .dock {bottom: calc(8px + env(safe-area-inset-bottom))}
   .week-today {position: static; order: 2}
   .week-picker:has(.week-today)::after {content: ""; flex-basis: 100%; order: 1}
+}
+@media (max-width: 640px) and (max-height: 759px) {
+  .timetable-classroom {display: none}
 }
 @media (prefers-reduced-motion: reduce) {
   * {transition: none !important}

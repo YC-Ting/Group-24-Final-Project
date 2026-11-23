@@ -25,8 +25,8 @@ const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
 const nav = [
-  ['schedule', '行事曆', 'calendar_month'], ['expense', '分帳', 'account_balance_wallet'],
-  ['map', '地圖', 'map'], ['transport', '通勤資訊', 'directions_bus'],
+  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar_month'],
+  ['expense', '分帳', 'account_balance_wallet'], ['transport', '通勤資訊', 'directions_bus'],
   ['friends', '好友', 'group'], ['profile', '個人檔案', 'person'],
 ];
 
@@ -137,7 +137,7 @@ function Friends({token, revision, act, t}) {
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id}), token, revision);
   const selected = data?.friends.find(item => item.id === id);
-  if (selected) return <section className="sheet">
+  if (selected) return <section className="sheet friend-schedule-card">
     <div><button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button></div>
     <h2>{selected.name} · {t('好友課表')}</h2>
     {friend.data === undefined && !friend.error && <p role="status">{t('載入中')}</p>}
@@ -184,7 +184,7 @@ function Friends({token, revision, act, t}) {
 function Schedule({token, revision, act, t}) {
   const [tab, setTab] = useState('行程總覽');
   return <>
-    <div className="tabs" role="group" aria-label={t('行事曆')}>{['行程總覽','課表','揪團'].map(label =>
+    <div className="tabs schedule-tabs" role="group" aria-label={t('行事曆')}>{['行程總覽','課表','揪團'].map(label =>
       <button aria-pressed={tab === label} key={label} onClick={() => setTab(label)}>{t(label)}</button>)}</div>
     {tab === '行程總覽' && <Agenda {...{token, revision, act, t}}/>}
     {tab === '課表' && <Timetable {...{token, revision, act, t}}/>}

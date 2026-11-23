@@ -1188,7 +1188,7 @@ function watchMapSize(state, host) {
   }
 }
 
-export default function({data, parentElement, setTriggerValue}) {
+export default function({data, parentElement, setTriggerValue, compactAttribution = true}) {
   const host = parentElement.querySelector(".campus-map-root");
   const container = host?.querySelector(".campus-map");
   const preview = host?.querySelector(".campus-preview");
@@ -1280,7 +1280,7 @@ export default function({data, parentElement, setTriggerValue}) {
         "AttributionControl.MapFeedback": tr(state, "地圖意見回饋"),
         "Popup.Close": tr(state, "關閉"),
       },
-      attributionControl: {compact: true},
+      attributionControl: {compact: compactAttribution},
     });
     state.map = map;
     map.on("dragstart", () => { state.manualMapView = true; });
