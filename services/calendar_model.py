@@ -30,6 +30,7 @@ class Block:
     title: str = ""
     kind: str = "once"
     detail: str = ""
+    event_id: str = ""  # 自訂行程的 id，前端點擊區塊時用來開啟編輯
 
 
 def week_start(day):
@@ -91,9 +92,9 @@ def event_blocks(day, events):
         recurrence = event["recurrence"]
         kind = "once" if recurrence == "once" else "recurring"
         if end > DAY_MINUTES and _occurs(day - timedelta(days=1), first, recurrence, until):
-            yield Block(0, end - DAY_MINUTES, event.get("title", ""), kind)
+            yield Block(0, end - DAY_MINUTES, event.get("title", ""), kind, event_id=str(event.get("id") or ""))
         if _occurs(day, first, recurrence, until):
-            yield Block(start, min(end, DAY_MINUTES), event.get("title", ""), kind)
+            yield Block(start, min(end, DAY_MINUTES), event.get("title", ""), kind, event_id=str(event.get("id") or ""))
 
 
 def common_free(blocks, start=0, end=DAY_MINUTES):

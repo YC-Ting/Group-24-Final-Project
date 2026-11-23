@@ -2,14 +2,14 @@ const offlinePage = `<!doctype html>
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f7f3">
+<meta name="theme-color" content="#eef0e6">
 <title>NTHU Friends</title>
 <style>
-  body { margin: 0; padding: 2rem 1rem; background: #f6f7f3; color: #2f3a37; font: 1rem/1.7 system-ui, sans-serif; }
+  body { margin: 0; padding: 2rem 1rem; background: #eef0e6; color: #2f3a37; font: 1rem/1.7 system-ui, sans-serif; }
   main { max-width: 28rem; margin: 8vh auto; padding: 1.75rem; background: #fff; border: 1px solid #e3e7e0; border-radius: 1.25rem; }
   h1 { margin: 0 0 .5rem; font-size: 1.5rem; }
   p { margin: 0 0 .5rem; color: #6c7a75; }
-  a { display: inline-block; margin-top: .75rem; padding: .6rem 1.25rem; color: #fff; background: #3f7a63; border-radius: 999px; text-decoration: none; }
+  a { display: inline-block; margin-top: .75rem; padding: .6rem 1.25rem; color: #fff; background: #4a6b5f; border-radius: 999px; text-decoration: none; }
 </style>
 <main>
   <h1>NTHU Friends</h1>

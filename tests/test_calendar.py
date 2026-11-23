@@ -18,6 +18,11 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(list(event_blocks(date(2026, 11, 17), [event])), [Block(0, 60, "Night event", "recurring")])
         self.assertEqual(list(event_blocks(date(2026, 11, 30), [event])), [])
 
+    def test_own_event_blocks_carry_their_id_for_editing(self):
+        event = {"id": 42, "event_date": "2026-11-16", "start_minute": 600, "end_minute": 660,
+                 "recurrence": "once", "repeat_until": None, "title": "Meeting"}
+        self.assertEqual([block.event_id for block in event_blocks(date(2026, 11, 16), [event])], ["42"])
+
     def test_monthly_event_keeps_original_day(self):
         event = {"event_date": "2026-01-31", "start_minute": 0, "end_minute": 1440,
                  "recurrence": "monthly", "repeat_until": None}

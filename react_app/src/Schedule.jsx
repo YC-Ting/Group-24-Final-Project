@@ -1,4 +1,4 @@
-import React, {useId, useRef, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import {query, useData} from './api';
 
 const days = ['一','二','三','四','五','六','日'];
@@ -69,7 +69,7 @@ function timeLanes(blocks) {
   return result;
 }
 
-function WeekGrid({data, week, t, available = false}) {
+function WeekGrid({data, week, t, available = false, onEvent}) {
   const [full, setFull] = useState(false);
   const dates = days.map((_, index) => addDays(week, index));
   const all = Object.values(data || {}).flat().filter(block => block.start !== 0 || block.end !== 1440);
@@ -82,7 +82,9 @@ function WeekGrid({data, week, t, available = false}) {
       <div className="day-axis">GMT+8</div>
       {dates.map((date, i) => <div className={'day-heading' + (date === localDate() ? ' today' : '')} key={date}>{t('星期' + days[i])}<b>{date.slice(5).replace('-', '/')}</b></div>)}
       {!available && <><div className="day-axis">{t('全天')}</div>{dates.map(date => <div className="all-day" key={date}>
-        {(data?.[date] || []).filter(block => block.start === 0 && block.end === 1440).map((block, i) => <small className={'block-' + block.kind} key={i}>{block.title}</small>)}
+        {(data?.[date] || []).filter(block => block.start === 0 && block.end === 1440).map((block, i) => block.event_id && onEvent ?
+          <button type="button" className={'all-day-event block-' + block.kind} key={i} onClick={() => onEvent(block.event_id)}>{block.title}</button> :
+          <small className={'block-' + block.kind} key={i}>{block.title}</small>)}
       </div>)}</>}
       <div className="time-axis" style={{height: hours * 48}}>{Array.from({length: hours}, (_, i) => <span key={i}>{clock(start + i * 60)}</span>)}</div>
       {dates.map(date => <div className="time-day" key={date} style={{height: hours * 48}}>
@@ -90,7 +92,12 @@ function WeekGrid({data, week, t, available = false}) {
           .map(block => ({...block, start: Math.max(start, block.start), end: Math.min(finish, block.end)}))).map((block, i) => {
             const title = available ? t('大家都有空') : block.title;
             const time = clock(block.start) + '–' + clock(block.end);
-            return <div tabIndex={0} title={title + ' · ' + time + (block.detail ? ' · ' + block.detail : '')} className={'time-block block-' + block.kind} key={i}
+            const editable = !available && block.event_id && onEvent;
+            return <div tabIndex={0} title={title + ' · ' + time + (block.detail ? ' · ' + block.detail : '')}
+              className={'time-block block-' + block.kind + (editable ? ' editable' : '')} key={i}
+              role={editable ? 'button' : undefined}
+              onClick={editable ? () => onEvent(block.event_id) : undefined}
+              onKeyDown={editable ? event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onEvent(block.event_id);}} : undefined}
               style={{top: (block.start - start) * .8, height: (block.end - block.start) * .8, left: (100 * block.lane / block.lanes) + '%', width: (100 / block.lanes) + '%'}}>
               <b>{title}</b><small>{time}</small></div>;
           })}
@@ -99,34 +106,80 @@ function WeekGrid({data, week, t, available = false}) {
   </>;
 }
 
+const RECURRENCES = {once: '一次性', daily: '每天', weekly: '每週', biweekly: '每兩週', monthly: '每月'};
+
+// 新增與編輯共用的行程視窗；event 有 id 時是編輯模式。
+function EventDialog({event, date, act, t, onClose}) {
+  const ref = useRef(null);
+  const titleId = useId();
+  const editing = Boolean(event?.id);
+  const [allDay, setAllDay] = useState(event ? event.start_minute === 0 && event.end_minute === 1440 : false);
+  const [recurrence, setRecurrence] = useState(event?.recurrence || 'once');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {ref.current.showModal();}, []);
+  const close = () => ref.current.close();
+
+  async function run(action, body) {
+    setBusy(true);
+    const result = await act(action, body);
+    setBusy(false);
+    if (result) close();
+  }
+
+  function submit(submitEvent) {
+    submitEvent.preventDefault();
+    const fields = Object.fromEntries(new FormData(submitEvent.currentTarget));
+    const start = allDay ? 0 : minutes(fields.start);
+    let end = allDay ? 1440 : minutes(fields.end);
+    if (end < start) end += 1440;
+    const body = {title: fields.title, event_date: fields.event_date, recurrence,
+      repeat_until: recurrence === 'once' ? '' : fields.repeat_until || '', start_minute: start, end_minute: end};
+    run(editing ? 'event-update' : 'event-add', editing ? {...body, id: event.id} : body);
+  }
+
+  return <dialog ref={ref} className="card event-dialog" aria-labelledby={titleId} onClose={onClose}>
+    <form onSubmit={submit}>
+      <div className="dialog-head">
+        <h2 id={titleId}>{t(editing ? '編輯行程' : '新增行程')}</h2>
+        <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={close}>✕</button>
+      </div>
+      <label>{t('行程名稱')}<input name="title" required maxLength={80} defaultValue={event?.title} autoFocus={!editing}/></label>
+      <label>{t('行程日期')}<input name="event_date" type="date" required defaultValue={event?.event_date || date}/></label>
+      <label className="switch-row"><span>{t('全天')}</span>
+        <input type="checkbox" role="switch" className="switch" checked={allDay} onChange={change => setAllDay(change.target.checked)}/></label>
+      {!allDay && <div className="time-range">
+        <label>{t('開始時間')}<input name="start" type="time" required defaultValue={event && !allDay ? clock(event.start_minute) : '09:00'}/></label>
+        <span aria-hidden="true">→</span>
+        <label>{t('結束時間')}<input name="end" type="time" required defaultValue={event && !allDay ? clock(event.end_minute % 1440) : '10:00'}/></label>
+      </div>}
+      <label>{t('重複頻率')}<select name="recurrence" value={recurrence} onChange={change => setRecurrence(change.target.value)}>
+        {Object.entries(RECURRENCES).map(([key, label]) => <option value={key} key={key}>{t(label)}</option>)}
+      </select></label>
+      {recurrence !== 'once' && <label>{t('重複截止日（選填）')}<input name="repeat_until" type="date" defaultValue={event?.repeat_until || ''}/></label>}
+      <div className="dialog-actions">
+        {editing && <button type="button" className="ghost danger" disabled={busy} onClick={() => {
+          if (confirm(t('刪除行程或整個循環'))) run('event-remove', {id: event.id});
+        }}>{t('刪除')}</button>}
+        <button type="button" className="secondary" onClick={close}>{t('取消')}</button>
+        <button disabled={busy}>{t('儲存行程')}</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 export function Agenda({token, revision, act, t}) {
   const [week, setWeek] = useState(monday);
+  const [dialog, setDialog] = useState(null);
   const {data, error} = useData(query('agenda', {week}), token, revision);
-  return <section className="sheet"><WeekPicker {...{week, setWeek, t}}/>
+  function edit(id) {
+    const event = data?.events.find(item => String(item.id) === String(id));
+    if (event) setDialog({event});
+  }
+  return <section className="card"><WeekPicker {...{week, setWeek, t}}/>
     {error && <p role="alert">{t(error)}</p>}
-    <details><summary>{t('新增行程')}</summary><form onSubmit={async event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const fields = Object.fromEntries(new FormData(form));
-      let start = fields.allDay ? 0 : minutes(fields.start);
-      let end = fields.allDay ? 1440 : minutes(fields.end);
-      if (end < start) end += 1440;
-      if (await act('event-add', {...fields, start_minute: start, end_minute: end})) form.reset();
-    }}>
-      <label>{t('行程名稱')}<input name="title" required maxLength={80}/></label>
-      <label>{t('行程日期')}<input name="event_date" type="date" required defaultValue={week} key={week}/></label>
-      <label><input type="checkbox" name="allDay"/> {t('全天')}</label>
-      <div className="inline"><label>{t('開始時間')}<input name="start" type="time" required defaultValue="09:00"/></label><label>{t('結束時間')}<input name="end" type="time" required defaultValue="10:00"/></label></div>
-      <label>{t('重複頻率')}<select name="recurrence">{Object.entries({once:'一次性',daily:'每天',weekly:'每週',biweekly:'每兩週',monthly:'每月'}).map(([key,label]) => <option value={key} key={key}>{t(label)}</option>)}</select></label>
-      <label>{t('重複截止日（選填）')}<input name="repeat_until" type="date"/></label><button>{t('儲存行程')}</button>
-    </form></details>
-    <WeekGrid data={data?.days} {...{week, t}}/>
-    <details><summary>{t('管理本週自訂行程')}</summary>
-      {!data ? <p role="status">{t(error || '載入中')}</p> : data.events.length === 0 ?
-        <p role="status">{t('本週沒有可管理的自訂行程。')}</p> : data.events.map(event => <div className="row invite" key={event.id}>
-      <span>{event.title} · {event.event_date}</span><button className="secondary" onClick={() => {
-        if (confirm(t('刪除行程或整個循環'))) act('event-remove', {id: event.id});
-      }}>{t('刪除行程或整個循環')}</button></div>)}</details>
+    <button type="button" className="add-event" onClick={() => setDialog({})}>＋ {t('新增行程')}</button>
+    <WeekGrid data={data?.days} onEvent={edit} {...{week, t}}/>
+    {dialog && <EventDialog event={dialog.event} date={localDate() >= week && localDate() <= addDays(week, 6) ? localDate() : week} {...{act, t}} onClose={() => setDialog(null)}/>}
   </section>;
 }
 
@@ -209,7 +262,7 @@ function TimetableGrid({courses, showWeekend, t}) {
         </section>;
       })}
     </section>
-    <dialog ref={details} className="sheet timetable-dialog" aria-labelledby={detailId}>
+    <dialog ref={details} className="card timetable-dialog" aria-labelledby={detailId}>
       <h3 id={detailId}>{slot && slot.dayLabel + ' · ' + slot.time}</h3>
       {slot && <CourseRows courses={[slot.course]} t={t}/>}
       <form method="dialog"><button autoFocus>{t('關閉')}</button></form>
@@ -231,7 +284,7 @@ export function Timetable({token, revision, act, courses, error, t}) {
   const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
   const weekendsVisible = showWeekend ?? Boolean(shown?.some(course =>
     days.slice(5).some(day => course.course_time?.[day]?.length)));
-  return <section className={token ? 'sheet timetable-view' : 'stack timetable-view'}>
+  return <section className={token ? 'card timetable-view' : 'stack timetable-view'}>
     <div className="timetable-toolbar">
       {token ? <div className="chips" role="group" aria-label={t('課表')}>
         <button aria-pressed={ownView} onClick={() => setView('mine')}>{t('我的課表')}</button>
@@ -291,7 +344,7 @@ export function CalendarGroups({token, revision, act, t}) {
   const groups = useData('groups', token, revision);
   const free = useData(id && query('availability', {id, week}), token, revision);
   const [joined, pending] = groups.data || [[], []];
-  return <section className="sheet"><h2>{t('揪團')}</h2>
+  return <section className="card"><h2>{t('揪團')}</h2>
     {(groups.error || free.error) && <p role="alert">{t(groups.error || free.error)}</p>}
     <div className="chips" role="group" aria-label={t('揪團')}>
         {joined.map(group => <button

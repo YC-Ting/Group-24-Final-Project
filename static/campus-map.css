@@ -31,10 +31,11 @@ button.person-marker { cursor: pointer; }
   .campus-map .maplibregl-ctrl-bottom-right { bottom: calc(91px + env(safe-area-inset-bottom)); }
 }
 
-.landmark-marker { display: flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #f9f4e9; border-radius: 999px; background: #315f51; color: #fffdf5; font: 700 11px/1.2 system-ui, "Microsoft JhengHei", sans-serif; white-space: nowrap; box-shadow: 0 3px 12px #233c3266; cursor: pointer; }
-.landmark-marker:focus-visible { outline: 3px solid #e6c874; outline-offset: 2px; }
-.landmark-marker.lake { background: #5d8588; }
-.landmark-marker.sport { background: #825044; }
+.landmark-marker { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border: 1px solid rgb(74 107 95 / .22); border-radius: 999px; background: rgb(251 249 241 / .94); color: #34514a; font: 600 11px/1.2 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; letter-spacing: .04em; white-space: nowrap; box-shadow: 0 2px 8px rgb(36 56 49 / .16); cursor: pointer; }
+.landmark-marker::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #6f9583; }
+.landmark-marker:focus-visible { outline: 2px dashed #4a6b5f; outline-offset: 2px; }
+.landmark-marker.lake::before { background: #7fb3ad; }
+.landmark-marker.sport::before { background: #c99a86; }
 .campus-map .maplibregl-popup { max-width: min(260px, calc(100vw - 36px)) !important; }
 .campus-map .maplibregl-popup-content { padding: 12px; }
 .campus-map .maplibregl-popup-content p { margin: 8px 0; }
@@ -122,46 +123,27 @@ button.person-marker { cursor: pointer; }
 }
 .campus-preview .campus-location-dot { position: absolute; transform: translate(-50%, -50%); }
 
-.map-screen .campus-map .maplibregl-ctrl-bottom-right {
-  bottom: var(--map-credit-bottom);
-  left: var(--map-hud-left);
-  right: var(--map-hud-right);
-}
-.map-screen .campus-map .maplibregl-ctrl-attrib {
-  float: left; margin: 0; border-radius: 5px; padding: 2px 5px;
-  color: #385a4b; font-size: 10px; line-height: 1.4;
-}
-.map-screen .campus-preview-credit {
-  bottom: var(--map-credit-bottom); left: var(--map-hud-left); right: auto;
-}
-.map-screen .campus-preview-status { bottom: var(--map-credit-bottom); }
 
-@media (max-width: 719px) {
-  .map-screen .campus-map .maplibregl-ctrl-top-right {
-    top: var(--map-control-top); right: var(--map-hud-right);
-  }
-  .map-screen .campus-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
-    margin: 0; border-radius: 13px; box-shadow: 0 4px 16px #183c2c30;
-  }
-  .map-screen .campus-map .maplibregl-ctrl-compass {
-    width: var(--map-control-size); height: var(--map-control-size);
-    margin: 0; padding: 0; border: 1px solid #dce9df; border-radius: inherit;
-  }
-  .map-screen .campus-location-control {
-    top: var(--map-control-top);
-    right: calc(var(--map-hud-right) + var(--map-control-size) + var(--map-control-gap));
-    bottom: auto;
-  }
-  .map-screen .campus-locate {
-    width: var(--map-control-size); height: var(--map-control-size);
-    margin: 0; border-radius: 13px;
-  }
-  .map-screen .campus-location-status {
-    position: absolute; top: calc(100% + var(--map-control-gap));
-    right: calc(-1 * (var(--map-control-size) + var(--map-control-gap)));
-    width: max-content;
-  }
-  .map-screen .landmark-marker {
-    min-height: 24px; margin: 0; padding: 3px 6px;
-  }
+/* React 版：控制鈕靠右排在頂列下方，地圖來源標示避開底部面板。
+   --map-top / --map-side / --map-bottom 由 react_app/src/site.css 的 .map-screen 定義。 */
+.map-screen .campus-map .maplibregl-ctrl-top-right {top: var(--map-top); right: var(--map-side)}
+.map-screen .campus-map .maplibregl-ctrl-top-right .maplibregl-ctrl {margin: 0}
+.map-screen .campus-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group,
+.map-screen .campus-locate {
+  overflow: hidden; border: 1.5px solid rgb(45 63 57 / .3); border-radius: 14px;
+  background: var(--paper, #fbf9f1); color: var(--pine, #4a6b5f);
+  box-shadow: 0 2px 0 rgb(45 63 57 / .25), 0 10px 30px rgb(36 56 49 / .2);
 }
+.map-screen .campus-map .maplibregl-ctrl-group button {width: 44px; height: 44px}
+.map-screen .campus-location-control {
+  top: calc(var(--map-top) + 54px); right: var(--map-side); bottom: auto;
+  flex-direction: row-reverse;
+}
+.map-screen .campus-locate {width: 46px; height: 46px; font-size: 24px}
+.map-screen .campus-location-status {width: max-content; border-radius: 14px; background: var(--paper, #fbf9f1); box-shadow: 0 10px 30px rgb(36 56 49 / .2)}
+.map-screen .campus-map .maplibregl-ctrl-bottom-right {bottom: var(--map-bottom); right: var(--map-side)}
+.map-screen .campus-map .maplibregl-ctrl-attrib {margin: 0; border-radius: 12px; font-size: 10px}
+.map-screen .campus-preview-credit, .map-screen .campus-preview-status {right: var(--map-side); background: var(--paper, #fbf9f1); border-radius: 10px}
+.map-screen .campus-preview-credit {bottom: var(--map-bottom)}
+.map-screen .campus-preview-status {bottom: calc(var(--map-bottom) + 28px)}
+.map-screen .transport-preview-card {top: calc(var(--map-top) + 58px); border-radius: 14px; background: var(--paper, #fbf9f1); box-shadow: 0 10px 30px rgb(36 56 49 / .2)}

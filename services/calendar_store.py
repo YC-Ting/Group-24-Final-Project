@@ -36,6 +36,10 @@ class CalendarStore:
     def add_event(self, fields):
         self.db.table("calendar_events").insert({**fields, "profile_id": self.actor_id}).execute()
 
+    def update_event(self, event_id, fields):
+        (self.db.table("calendar_events").update(fields)
+         .eq("id", event_id).eq("profile_id", self.actor_id).execute())
+
     def delete_event(self, event_id):
         self.db.table("calendar_events").delete().eq("id", event_id).eq("profile_id", self.actor_id).execute()
 

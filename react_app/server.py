@@ -142,6 +142,18 @@ def map_people(db, profile_id):
             for row in rows if row["user_id"] in profiles and row["lat"] is not None and row["lon"] is not None]
 
 
+def event_fields(body):
+    start, end = int(body["start_minute"]), int(body["end_minute"])
+    recurrence, first = body["recurrence"], date.fromisoformat(body["event_date"])
+    title = body["title"].strip()
+    until = date.fromisoformat(body["repeat_until"]) if body.get("repeat_until") and recurrence != "once" else None
+    if not (0 <= start < 1440 and start < end <= start + 1440 and end < 2880 and recurrence in RECURRENCES
+            and 1 <= len(title) <= 80 and (until is None or until >= first)):
+        raise ValueError()
+    return {"title": title, "event_date": first.isoformat(), "start_minute": start, "end_minute": end,
+            "recurrence": recurrence, "repeat_until": until.isoformat() if until else None}
+
+
 def handle(request, body):
     action = request.path_params["action"]
     params = request.query_params
@@ -268,15 +280,9 @@ def write_action(action, body, db, email, profile, calendar, expenses):
             ids.append(code)
         user_store.save(email, ids, custom, db)
     elif action == "event-add":
-        start, end = int(body["start_minute"]), int(body["end_minute"])
-        recurrence, first = body["recurrence"], date.fromisoformat(body["event_date"])
-        title = body["title"].strip()
-        until = date.fromisoformat(body["repeat_until"]) if body.get("repeat_until") and recurrence != "once" else None
-        if not (0 <= start < 1440 and start < end <= start + 1440 and end < 2880 and recurrence in RECURRENCES
-                and 1 <= len(title) <= 80 and (until is None or until >= first)):
-            raise ValueError()
-        calendar.add_event({"title": title, "event_date": first.isoformat(), "start_minute": start, "end_minute": end,
-                            "recurrence": recurrence, "repeat_until": until.isoformat() if until else None})
+        calendar.add_event(event_fields(body))
+    elif action == "event-update":
+        calendar.update_event(body["id"], event_fields(body))
     elif action == "event-remove":
         calendar.delete_event(body["id"])
     elif action == "group-create":

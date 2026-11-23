@@ -28,7 +28,6 @@ function Ledger({id, token, revision, act, t}) {
   const names = Object.entries(data.people);
   const display = key => data.people[key]?.name || '—';
   return <div className="stack">
-    <h2>{data.activity.name}</h2>
     <InviteForm names={data.invitees} t={t} submit={ids => act('activity-invite', {id, ids})}/>
     <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
       <form onSubmit={async event => {
@@ -68,23 +67,41 @@ function Ledger({id, token, revision, act, t}) {
 export function Expenses({token, revision, act, t}) {
   const list = useData('activities', token, revision);
   const [id, setId] = useState('');
+  const [creating, setCreating] = useState(false);
   const [joined, pending] = list.data || [[], []];
+  const active = joined.some(item => item.id === id) ? id : joined[0]?.id || '';
+  const showForm = creating || (list.data && !joined.length);
   return <div className="stack">
-    <section className="sheet">
-      {list.error && <p role="alert">{t(list.error)}</p>}
-      <form className="inline" onSubmit={async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const result = await act('activity-create', {name: new FormData(form).get('name')});
-        if (result) {setId(result.id); form.reset();}
-      }}><input name="name" aria-label={t('活動名稱')} placeholder={t('活動名稱')} maxLength={60} required/><button>{t('建立活動')}</button></form>
-      {pending.map(item => <div key={item.id} className="row invite"><strong>{item.name}</strong><button onClick={() => act('activity-respond', {id: item.id, accept: true})}>{t('接受')}</button>
-        <button className="secondary" onClick={() => act('activity-respond', {id: item.id, accept: false})}>{t('婉拒')}</button></div>)}
-      {joined.length > 0 && <div className="chips" role="group" aria-label={t('活動分帳')}>
-        {joined.map(item => <button key={item.id} aria-pressed={item.id === id} onClick={() => setId(item.id)}>{item.name}</button>)}
-      </div>}
-    </section>
-    {id && <section className="sheet"><Ledger key={id} {...{id, token, revision, act, t}}/></section>}
+    {list.error && <p role="alert">{t(list.error)}</p>}
+    {pending.length > 0 && <section className="card">
+      <h2>{t('待回覆邀請')}</h2>
+      <div>{pending.map(item => <div key={item.id} className="row invite"><strong>{item.name}</strong>
+        <button onClick={() => act('activity-respond', {id: item.id, accept: true})}>{t('接受')}</button>
+        <button className="secondary" onClick={() => act('activity-respond', {id: item.id, accept: false})}>{t('婉拒')}</button>
+      </div>)}</div>
+    </section>}
+    <div className="folder">
+      <div className="folder-tabs">
+        <div className="folder-tab-list" role="tablist" aria-label={t('活動分帳')}>
+          {joined.map(item => <button type="button" role="tab" key={item.id} aria-selected={!showForm && item.id === active}
+            onClick={() => {setId(item.id); setCreating(false);}}>{item.name}</button>)}
+        </div>
+        <button type="button" className="folder-add" aria-label={t('建立活動')} title={t('建立活動')}
+          aria-pressed={Boolean(showForm)} onClick={() => setCreating(!creating)}>＋</button>
+      </div>
+      <section className="card folder-body" role={showForm ? undefined : 'tabpanel'}>
+        {showForm ? <form className="inline" onSubmit={async event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const result = await act('activity-create', {name: new FormData(form).get('name')});
+          if (result) {setId(result.id); setCreating(false); form.reset();}
+        }}><input name="name" aria-label={t('活動名稱')} placeholder={t('活動名稱')} maxLength={60} required autoFocus/>
+          <button>{t('建立活動')}</button>
+          {joined.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
+        </form> : active ? <Ledger key={active} id={active} {...{token, revision, act, t}}/> :
+          <p role="status">{t('載入中')}</p>}
+      </section>
+    </div>
   </div>;
 }
 
@@ -97,7 +114,7 @@ export function Transport({token, t}) {
   const label = key => t(key).replace(/^[🏫🚉🔄]\s*/u, '');
   const stops = Object.keys(tab !== 'bikes' ? data?.[tab] || {} : {});
   const activeStop = stops.includes(stop) ? stop : stops[0];
-  return <section className="sheet">
+  return <section className="card">
     <div className="tabs" role="group" aria-label={t('校園通勤')}>{Object.entries(titles).map(([key,title]) =>
       <button key={key} aria-pressed={tab === key} onClick={() => {setStop(''); setTab(key);}}>{label(title)}</button>)}</div>
     <div className="row">

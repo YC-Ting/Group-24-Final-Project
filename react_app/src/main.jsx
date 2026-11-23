@@ -3,6 +3,9 @@ import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
 import {query, request, useData} from './api';
 import Map from './Map';
+import Sheet from './Sheet';
+import {Avatar} from './ui';
+import {Doodle, HandFilter, Icon, Landscape} from './art';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
@@ -25,14 +28,15 @@ const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
 const nav = [
-  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar_month'],
-  ['expense', '分帳', 'account_balance_wallet'], ['transport', '通勤資訊', 'directions_bus'],
-  ['friends', '好友', 'group'], ['profile', '個人檔案', 'person'],
+  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar'], ['expense', '分帳', 'wallet'],
+  ['friends', '好友', 'friends'], ['profile', '個人檔案', 'person'],
 ];
+// 通勤資訊屬於地圖的延伸頁：從地圖面板進入，分頁列上仍標示「地圖」。
+const subpages = {transport: 'map'};
 
 function viewName() {
   const page = location.hash.slice(1);
-  return nav.some(([key]) => key === page) ? page : 'map';
+  return nav.some(([key]) => key === page) || page in subpages ? page : 'map';
 }
 
 const pageHeaders = {
@@ -47,10 +51,26 @@ const pageHeaders = {
 
 function PageHeader({page, t}) {
   const [title, subtitle] = pageHeaders[page];
-  return <header className="page-header">
-    <h1>{t(title)}</h1>
-    <p>{t(subtitle)}</p>
-  </header>;
+  return <div className="sheet-title">
+    <div>
+      {subpages[page] && <a className="back-link" href={'#' + subpages[page]}>‹ {t('地圖')}</a>}
+      <h1>{t(title)}</h1><p>{t(subtitle)}</p>
+    </div>
+    <Doodle name={page === 'onboarding' ? 'profile' : page}/>
+  </div>;
+}
+
+// iOS 主畫面 App 使用半透明狀態列時，可視高度會少算狀態列那一段，畫面底部因此留白；
+// 這時改用整個螢幕的高度。
+function fitStandaloneHeight() {
+  if (!navigator.standalone) return;
+  const update = () => {
+    const landscape = matchMedia('(orientation: landscape)').matches;
+    const full = landscape ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    document.documentElement.style.setProperty('--app-height', Math.max(full, innerHeight) + 'px');
+  };
+  update();
+  addEventListener('resize', update);
 }
 
 function Profile({profile, name, t, save, signOut, setNotice, install}) {
@@ -98,7 +118,7 @@ function Profile({profile, name, t, save, signOut, setNotice, install}) {
       setBusy(false);
     }
   }
-  return <section className="sheet">
+  return <section className="card">
     {!profile && <p>選擇語言 · Choose your language · Pilih bahasa · ဘာသာစကား ရွေးပါ</p>}
     {profile?.avatar && !removeAvatar && <img className="avatar" src={profile.avatar} alt=""/>}
     <form onSubmit={submit}>
@@ -137,14 +157,14 @@ function Friends({token, revision, act, t}) {
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id}), token, revision);
   const selected = data?.friends.find(item => item.id === id);
-  if (selected) return <section className="sheet friend-schedule-card">
+  if (selected) return <section className="card friend-schedule-card">
     <div><button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button></div>
     <h2>{selected.name} · {t('好友課表')}</h2>
     {friend.data === undefined && !friend.error && <p role="status">{t('載入中')}</p>}
     <Timetable courses={friend.data} error={friend.error} t={t}/>
   </section>;
   return <div className="stack">
-    <section className="sheet">
+    <section className="card">
       <h2>{t('新增好友')}</h2>
       <form className="inline" onSubmit={event => {
         event.preventDefault();
@@ -153,27 +173,25 @@ function Friends({token, revision, act, t}) {
       {error && <p role="alert">{t(error)}</p>}
       {data?.outgoing > 0 && <p role="status">{t('{0} 份邀請等待對方確認').replace('{0}', data.outgoing)}</p>}
     </section>
-    {data?.incoming.length > 0 && <section className="sheet">
+    {data?.incoming.length > 0 && <section className="card">
       <h2>{t('待回覆邀請')}</h2>
       <div>{data.incoming.map(item => <div className="row invite" key={item.id}>
         <strong>{item.name}</strong><button onClick={() => act('friend-accept', {id: item.id})}>{t('接受')}</button>
       </div>)}</div>
     </section>}
-    <section className="sheet">
+    <section className="card">
       <h2>{t('好友清單')}</h2>
       {data?.friends.length === 0 && <p role="status">{t('目前還沒有好友。')}</p>}
       <ul className="friend-list">
         {(data?.friends || []).map(item => <li key={item.id}>
-          <span className="friend-avatar" aria-hidden="true">
-            {item.avatar ? <img src={item.avatar} alt=""/> : Array.from(item.name || '?')[0]}
-          </span>
+          <Avatar person={item}/>
           <div className="friend-identity">
             <strong>{item.name}</strong>
             {item.department && <span className="friend-department">{item.department}</span>}
           </div>
           <button type="button" className="secondary icon-button" onClick={() => setId(item.id)}
             aria-label={item.name + ' · ' + t('好友課表')} title={t('好友課表')}>
-            <span className="icon" aria-hidden="true">calendar_month</span>
+            <Icon name="calendar"/>
           </button>
         </li>)}
       </ul>
@@ -240,42 +258,63 @@ function App() {
     location.hash = '';
   }
 
-  const feedback = (error || notice) && <div className="notice" role="alert">{t(error || notice)}</div>;
-  if (!session) return <main className="content login">
-    <PageHeader page="welcome" t={t}/>
-    <section className="sheet">
-      <img className="login-photo" src="/app/static/campus-preview.webp" alt=""/>
-      <h2>{t('一起探索清大')}</h2>
-      <p className="login-copy">{t('登入後即可查看好友位置與校園 3D 地圖。')}</p>
+  const feedback = (error || notice) && <div className="toast" role="alert">{t(error || notice)}</div>;
+  const backdrop = <div className="backdrop"><Landscape/><HandFilter/></div>;
+  if (!session) return <div className="app">
+    {backdrop}
+    <div className="login-hero">
+      <span className="app-mark" aria-hidden="true"/>
+      <strong>NTHU<br/>Friends</strong>
+    </div>
+    <section className="sheet sheet-static login">
+      <div className="login-copy">
+        <h1>{t('一起探索清大')}</h1>
+        <p>{t('登入後即可查看好友位置與校園 3D 地圖。')}</p>
+      </div>
       <button className="login-button" disabled={!client || session === undefined} onClick={async () => {
         const {error} = await client.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + '/'}});
         if (error) setNotice('服務暫時無法使用。');
       }}>{t('使用 Google 登入')}</button>
       <InstallApp {...install}/>
-      {feedback}
     </section>
-  </main>;
+    {feedback}
+  </div>;
+
+  if (!account?.profile) return <div className="app">
+    {backdrop}
+    <section className="sheet sheet-static sheet-tall">
+      {account && <PageHeader page="onboarding" t={t}/>}
+      <div className="sheet-body">
+        {!account ? <p role="status">{t('載入中')}</p> : <Profile key="new" profile={null}
+          name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
+          install={<InstallApp {...install} language={language}/>}/>}
+      </div>
+    </section>
+    {feedback}
+  </div>;
 
   const shared = {token, revision, act, t};
-  return <>
+  return <div className="app">
+    <HandFilter/>
+    <Map key={account.profile.id} active={page === 'map'} name={account.profile.name} {...{token, t, messages}}/>
+    {page !== 'map' && <Sheet key={page} defaultSnap="full" label={t(pageHeaders[page][0])}
+      header={<PageHeader page={page} t={t}/>}>
+      {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
+        name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
+        install={<InstallApp {...install} language={language}/>}/> :
+        page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
+        page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
+    </Sheet>}
     {feedback}
-    {account?.profile && page === 'map' ? <Map key={account.profile.id} {...{token, t, messages}}/> :
-      <main className="content">
-        {account && <PageHeader page={account.profile ? page : 'onboarding'} t={t}/>}
-        {!account ? <p role="status">{t('載入中')}</p> :
-          !account.profile || page === 'profile' ? <Profile key={account.profile?.id || 'new'} profile={account.profile}
-            name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
-            install={<InstallApp {...install} language={language}/>}/> :
-          page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
-          page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
-      </main>}
-    {account?.profile && <nav aria-label={t('設定')} className="dock">
-      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>
-        <span className="icon" aria-hidden="true">{icon}</span>{t(label)}</a>)}
-    </nav>}
-  </>;
+    <nav aria-label={t('設定')} className="tabbar">
+      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key}
+        aria-current={page === key ? 'page' : subpages[page] === key ? 'true' : undefined}>
+        <Icon name={icon} size={26}/><span className="tab-label">{t(label)}</span></a>)}
+    </nav>
+  </div>;
 }
 
+fitStandaloneHeight();
 createRoot(document.getElementById('root')).render(<App/>);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
