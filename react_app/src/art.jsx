@@ -28,6 +28,11 @@ const ICONS = {
     <path d="M5 20.2c.7-4.1 3.5-6.4 7-6.4s6.3 2.3 7 6.4"/>
   </>,
   close: <path d="M6.2 6.4c3.9 3.6 7.7 7.4 11.6 11.3M17.6 6.2c-3.8 3.9-7.6 7.8-11.4 11.6"/>,
+  hang: <>
+    <path d="M2.5 5.2c6.2 2.6 12.8 2.6 19 0"/>
+    <path d="M6.6 7.4 5.4 15.6l5.5.8 1.2-8.2M13.4 7.6l.7 8.3 5.5-.5-.7-8.2"/>
+    <path d="M8.9 6.3v2.6M15.7 6.5v2.6"/>
+  </>,
   pin: <>
     <path d="M12 21.2c-3.6-4-6.4-7.3-6.4-10.6a6.4 6.4 0 0 1 12.8 0c0 3.3-2.8 6.6-6.4 10.6Z"/>
     <path d="M12 12.7c1.2 0 2.2-1 2.2-2.2s-1-2.2-2.2-2.2-2.2 1-2.2 2.2 1 2.2 2.2 2.2Z"/>
@@ -50,6 +55,18 @@ export function HandFilter() {
       <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7"/>
       <feDisplacementMap in="SourceGraphic" scale="1.5"/>
     </filter>
+    {/* 粉筆／蠟筆筆觸：用細碎雜訊把線條咬出顆粒與斷點，再輕微扭曲，線條不是實心的 */}
+    <filter id="crayon" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="3" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.3 1.85" result="mask"/>
+      <feComposite in="SourceGraphic" in2="mask" operator="in" result="textured"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" result="warp"/>
+      <feDisplacementMap in="textured" in2="warp" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    {/* 用斜線排線代替實心塗色 */}
+    <pattern id="hatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <path d="M0 0v3.2" stroke="#2a2a28" strokeWidth=".9"/>
+    </pattern>
   </svg>;
 }
 
@@ -59,7 +76,7 @@ const INK = {fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap
 const DOODLES = {
   map: <>
     <path d="M30 70c8-1 52-2 62 0" {...INK}/>
-    <path d="M40 69V58M40 22 28 40h7l-9 11h8l-10 12h33l-10-12h8l-9-11h7Z" {...INK} fill="var(--sage-100)"/>
+    <path d="M40 69V58M40 22 28 40h7l-9 11h8l-10 12h33l-10-12h8l-9-11h7Z" {...INK} fill="url(#hatch)"/>
     <path d="M80 50c-6-7-10-12-10-17a10 10 0 0 1 20 0c0 5-4 10-10 17Z" {...INK} fill="var(--paper)"/>
     <circle cx="80" cy="33" r="3.5" {...INK}/>
     <path d="M96 22c2-2 5-2 7 0M99 16c4-3 9-3 12 1" {...INK} strokeWidth="1.6"/>
@@ -67,44 +84,47 @@ const DOODLES = {
   schedule: <>
     <path d="M34 18c13-1 27-1 40 0 1 17 1 35 0 52-13 1-27 1-40 0-1-17-1-35 0-52Z" {...INK} fill="var(--paper)"/>
     <path d="M40 14v8M50 13v8M60 13v8M70 14v8M41 34h26M41 43h20M41 52h24" {...INK}/>
-    <path d="m82 64 16-30 6 3-16 30-7 3Z" {...INK} fill="var(--sand)"/>
+    <path d="m82 64 16-30 6 3-16 30-7 3Z" {...INK} fill="url(#hatch)"/>
     <path d="m95 40 6 3" {...INK}/>
-    <path d="M16 62c4-6 10-8 14-5-3 5-8 7-14 5ZM22 60l8-4" {...INK} strokeWidth="1.6" fill="var(--sage-100)"/>
+    <path d="M16 62c4-6 10-8 14-5-3 5-8 7-14 5ZM22 60l8-4" {...INK} strokeWidth="1.6" fill="url(#hatch)"/>
   </>,
   expense: <>
     <path d="M42 30c-3 0-4-8 0-8h32c4 0 3 8 0 8M42 30c-6 6-8 30-2 38 9 4 27 4 36 0 6-8 4-32-2-38Z" {...INK} fill="var(--paper)"/>
-    <circle cx="52" cy="54" r="7" {...INK} fill="var(--sand)"/>
-    <circle cx="65" cy="58" r="6" {...INK} fill="var(--sand)"/>
+    <circle cx="52" cy="54" r="7" {...INK} fill="url(#hatch)"/>
+    <circle cx="65" cy="58" r="6" {...INK} fill="url(#hatch)"/>
     <path d="M52 51v6M65 55v6" {...INK} strokeWidth="1.6"/>
-    <circle cx="92" cy="22" r="7" {...INK} fill="var(--sand)"/>
+    <circle cx="92" cy="22" r="7" {...INK} fill="url(#hatch)"/>
     <path d="M92 19v6M84 32l-4 4M100 32l3 4" {...INK} strokeWidth="1.6"/>
   </>,
   transport: <>
     <path d="M8 72c30-2 74-2 104 0" {...INK}/>
     <path d="M18 34c0-5 3-8 8-8h50c8 0 13 8 15 20l1 14H18Z" {...INK} fill="var(--paper)"/>
-    <path d="M25 34h14v10H25ZM45 34h14v10H45ZM65 34h12l3 10H65Z" {...INK} fill="var(--sage-100)"/>
+    <path d="M25 34h14v10H25ZM45 34h14v10H45ZM65 34h12l3 10H65Z" {...INK} fill="url(#hatch)"/>
     <circle cx="32" cy="62" r="6" {...INK} fill="var(--paper)"/>
     <circle cx="78" cy="62" r="6" {...INK} fill="var(--paper)"/>
-    <path d="M104 70V58M104 30 95 44h5l-7 9h22l-7-9h5Z" {...INK} fill="var(--sage-100)"/>
+    <path d="M104 70V58M104 30 95 44h5l-7 9h22l-7-9h5Z" {...INK} fill="url(#hatch)"/>
   </>,
   friends: <>
     <path d="M10 66c30-3 70-4 100-1" {...INK}/>
     <path d="M30 64c-10 0-14-9-12-18 2-8 9-13 17-12 9 1 14 9 12 18-1 7-8 12-17 12Z" {...INK} fill="var(--paper)"/>
     <path d="M45 40l8 2-7 4M30 44h.1M24 64v6M33 64v6" {...INK}/>
-    <path d="M78 64c-9 0-15-7-14-16 1-8 7-14 15-14 9 0 15 7 14 16-1 8-7 14-15 14Z" {...INK} fill="var(--sage-100)"/>
+    <path d="M78 64c-9 0-15-7-14-16 1-8 7-14 15-14 9 0 15 7 14 16-1 8-7 14-15 14Z" {...INK} fill="url(#hatch)"/>
     <path d="M64 44l-8 2 7 4M78 44h.1M74 64v6M83 64v6" {...INK}/>
-    <path d="M52 22c2-4 6-4 6 0 0-4 4-4 6 0 1 4-6 8-6 8s-7-4-6-8Z" {...INK} strokeWidth="1.6" fill="var(--blush)"/>
+    <path d="M52 22c2-4 6-4 6 0 0-4 4-4 6 0 1 4-6 8-6 8s-7-4-6-8Z" {...INK} strokeWidth="1.6" fill="url(#hatch)"/>
   </>,
   profile: <>
     <path d="M24 24c24-2 48-2 72 0 2 14 2 30 0 44-24 2-48 2-72 0-2-14-2-30 0-44Z" {...INK} fill="var(--paper)"/>
-    <circle cx="44" cy="44" r="10" {...INK} fill="var(--sage-100)"/>
+    <circle cx="44" cy="44" r="10" {...INK} fill="url(#hatch)"/>
     <path d="M40 43h.1M48 43h.1M41 48c2 2 4 2 6 0M62 38h22M62 46h16M62 54h20" {...INK}/>
-    <path d="M52 16c4 0 8 0 16 0v10H52Z" {...INK} fill="var(--tape)"/>
+    <path d="M52 16c4 0 8 0 16 0v10H52Z" {...INK} fill="url(#hatch)"/>
   </>,
 };
 
 export function Doodle({name}) {
-  return <svg className="doodle hand" viewBox="0 0 120 84" aria-hidden="true">{DOODLES[name] || DOODLES.map}</svg>;
+  const art = DOODLES[name] || DOODLES.map;
+  return <svg className="doodle crayon" viewBox="0 0 120 84" aria-hidden="true">
+    <g className="sketch-pass">{art}</g>{art}
+  </svg>;
 }
 
 // 登入頁的層疊山林（取自霧中松林的色調）。用固定亂數種子，每次畫出來都一樣。

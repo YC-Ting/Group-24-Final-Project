@@ -3,9 +3,9 @@ import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
 import {query, request, useData} from './api';
 import Map from './Map';
-import Sheet from './Sheet';
 import {Avatar} from './ui';
 import {Doodle, HandFilter, Icon, Landscape} from './art';
+import HangingMenu from './HangingMenu';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
@@ -27,9 +27,11 @@ const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE
   : null;
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
+// 功能選單上的紙卡：[頁面, 名稱, 圖示, 紙卡照片區底色]
 const nav = [
-  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar'], ['expense', '分帳', 'wallet'],
-  ['friends', '好友', 'friends'], ['profile', '個人檔案', 'person'],
+  ['map', '地圖', 'map', 'var(--sage-100)'], ['schedule', '行事曆', 'calendar', 'var(--mizu)'],
+  ['expense', '分帳', 'wallet', 'var(--sand)'], ['transport', '通勤資訊', 'bus', 'var(--moss)'],
+  ['friends', '好友', 'friends', 'var(--blush)'], ['profile', '個人檔案', 'person', 'var(--fuji)'],
 ];
 // 通勤資訊屬於地圖的延伸頁：從地圖面板進入，分頁列上仍標示「地圖」。
 const subpages = {transport: 'map'};
@@ -58,19 +60,6 @@ function PageHeader({page, t}) {
     </div>
     <Doodle name={page === 'onboarding' ? 'profile' : page}/>
   </div>;
-}
-
-// iOS 主畫面 App 使用半透明狀態列時，可視高度會少算狀態列那一段，畫面底部因此留白；
-// 這時改用整個螢幕的高度。
-function fitStandaloneHeight() {
-  if (!navigator.standalone) return;
-  const update = () => {
-    const landscape = matchMedia('(orientation: landscape)').matches;
-    const full = landscape ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-    document.documentElement.style.setProperty('--app-height', Math.max(full, innerHeight) + 'px');
-  };
-  update();
-  addEventListener('resize', update);
 }
 
 function Profile({profile, name, t, save, signOut, setNotice, install}) {
@@ -296,25 +285,20 @@ function App() {
   const shared = {token, revision, act, t};
   return <div className="app">
     <HandFilter/>
-    <Map key={account.profile.id} active={page === 'map'} name={account.profile.name} {...{token, t, messages}}/>
-    {page !== 'map' && <Sheet key={page} defaultSnap="full" label={t(pageHeaders[page][0])}
-      header={<PageHeader page={page} t={t}/>}>
+    <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages}}/>
+    {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-inner">
+      <PageHeader page={page} t={t}/>
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
         install={<InstallApp {...install} language={language}/>}/> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
         page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
-    </Sheet>}
+    </div></main>}
     {feedback}
-    <nav aria-label={t('設定')} className="tabbar">
-      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key}
-        aria-current={page === key ? 'page' : subpages[page] === key ? 'true' : undefined}>
-        <Icon name={icon} size={26}/><span className="tab-label">{t(label)}</span></a>)}
-    </nav>
+    <HangingMenu items={nav} page={page} t={t}/>
   </div>;
 }
 
-fitStandaloneHeight();
 createRoot(document.getElementById('root')).render(<App/>);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

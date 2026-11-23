@@ -11,6 +11,7 @@
   font: 700 11px system-ui, sans-serif; box-shadow: 0 2px 9px #16392b55;
 }
 button.person-marker { cursor: pointer; }
+.person-marker.is-stale { opacity: .6; filter: grayscale(.5); }
 .person-avatar {
   position: relative; flex: 0 0 27px; width: 27px; height: 27px; display: grid; place-items: center;
   border-radius: 50%; overflow: hidden; background: var(--campus-mint, #96caa4); color: #253b30;
@@ -31,11 +32,6 @@ button.person-marker { cursor: pointer; }
   .campus-map .maplibregl-ctrl-bottom-right { bottom: calc(91px + env(safe-area-inset-bottom)); }
 }
 
-.landmark-marker { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border: 1px solid rgb(74 107 95 / .22); border-radius: 999px; background: rgb(251 249 241 / .94); color: #34514a; font: 600 11px/1.2 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; letter-spacing: .04em; white-space: nowrap; box-shadow: 0 2px 8px rgb(36 56 49 / .16); cursor: pointer; }
-.landmark-marker::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #6f9583; }
-.landmark-marker:focus-visible { outline: 2px dashed #4a6b5f; outline-offset: 2px; }
-.landmark-marker.lake::before { background: #7fb3ad; }
-.landmark-marker.sport::before { background: #c99a86; }
 .campus-map .maplibregl-popup { max-width: min(260px, calc(100vw - 36px)) !important; }
 .campus-map .maplibregl-popup-content { padding: 12px; }
 .campus-map .maplibregl-popup-content p { margin: 8px 0; }
@@ -43,18 +39,23 @@ button.person-marker { cursor: pointer; }
 .landmark-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 7px; margin-top: 8px; }
 .landmark-credit { display: inline-block; margin-top: 5px; font-size: 10px; }
 
-.construction-sign {
-  display: flex; align-items: center; gap: 7px; padding: 5px 9px 5px 6px;
-  border: 1px solid #fff4e4; border-bottom: 3px solid #e5a630; border-radius: 7px;
-  background: #49265f; color: #fffdf5; white-space: nowrap; pointer-events: none;
-  font: 700 10px/1.35 system-ui, "Microsoft JhengHei", sans-serif;
-  box-shadow: 0 3px 12px #32253d60;
+/* 重要地點與施工告示：和一般建築名稱同樣的字樣，前面加一個圓點 */
+.landmark-marker, .construction-sign {
+  display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  color: #f9f5e9; font: 800 11px/1.35 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; white-space: nowrap;
+  -webkit-text-stroke: 1.7px #526353; paint-order: stroke fill; text-shadow: 0 1px 2px #3d4f42b8;
 }
-.construction-sign img { width: 27px; height: 27px; object-fit: contain; border-radius: 50%; }
-.construction-sign strong { font-size: 11px; }
-@media (max-width: 719px) {
-  .construction-sign strong { font-size: 10px; }
+.landmark-marker { cursor: pointer; }
+.construction-sign { pointer-events: none; }
+.construction-sign strong { font: inherit; }
+.landmark-marker::before, .construction-sign::before {
+  content: ""; flex: none; width: 9px; height: 9px; border: 2px solid #fbf9f1; border-radius: 50%;
+  background: #4a6b5f; box-shadow: 0 1px 3px rgb(36 56 49 / .45);
 }
+.landmark-marker.lake::before { background: #5f9a95; }
+.landmark-marker.sport::before { background: #b9806b; }
+.construction-sign::before { background: #8a6fa8; }
+.landmark-marker:focus-visible { outline: 2px dashed #4a6b5f; outline-offset: 2px; }
 .campus-preview .construction-sign { position: absolute; transform: translate(-50%, -100%); }
 
 .campus-map.is-loading { visibility: hidden; }

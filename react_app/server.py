@@ -130,13 +130,19 @@ def presence(db, email, profile, body):
                                  "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="user_id").execute()
 
 
+# 網頁 App 關閉或手機鎖定後就無法回報位置，所以保留最後一次的位置一段時間，並附上更新時間。
+LAST_SEEN_HOURS = 12
+
+
 def map_people(db, profile_id):
     friends, _, _ = campus_profiles.friend_connections(db, profile_id)
     ids = friends | {profile_id}
-    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
-    rows = db.table("presence").select("user_id,lat,lon,activity").in_("user_id", sorted(ids)).gte("updated_at", cutoff).execute().data
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=LAST_SEEN_HOURS)).isoformat()
+    rows = (db.table("presence").select("user_id,lat,lon,activity,updated_at").in_("user_id", sorted(ids))
+            .gte("updated_at", cutoff).execute().data)
     profiles = campus_profiles.profiles_by_id(db, ids, True)
     return [{"id": row["user_id"], "lat": row["lat"], "lon": row["lon"], "activity": row["activity"],
+             "updated_at": row["updated_at"],
              "is_me": row["user_id"] == profile_id, "name": profiles[row["user_id"]]["name"],
              "avatar": campus_profiles.safe_avatar(profiles[row["user_id"]].get("avatar"))}
             for row in rows if row["user_id"] in profiles and row["lat"] is not None and row["lon"] is not None]

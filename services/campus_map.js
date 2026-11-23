@@ -84,12 +84,9 @@ const CONSTRUCTION_SLOGAN = "打造未來的清華";
 function constructionSign(state) {
   const sign = document.createElement("div");
   sign.className = "construction-sign";
-  const emblem = document.createElement("img");
-  emblem.src = NTHU_EMBLEM_URL;
-  emblem.alt = tr(state, "國立清華大學校徽");
   const slogan = document.createElement("strong");
   slogan.textContent = tr(state, CONSTRUCTION_SLOGAN);
-  sign.append(emblem, slogan);
+  sign.append(slogan);
   return sign;
 }
 
@@ -853,8 +850,11 @@ function layoutLabels(state) {
 function personMarker(state, person) {
   const element = document.createElement(person.is_me ? "div" : "button");
   if (!person.is_me) element.type = "button";
-  element.className = `person-marker${person.is_me ? " is-me" : ""}`;
-  element.title = `${person.name} · ${person.activity || tr(state, "在線")}`;
+  const minutes = person.updated_at ? Math.floor((Date.now() - Date.parse(person.updated_at)) / 60000) : 0;
+  const stale = !person.is_me && minutes >= 5;
+  element.className = `person-marker${person.is_me ? " is-me" : ""}${stale ? " is-stale" : ""}`;
+  element.title = `${person.name} · ${person.activity || tr(state, "在線")}` +
+    (stale ? ` · ${tr(state, "{0} 分鐘前").replace("{0}", minutes)}` : "");
   element.setAttribute("aria-label", element.title);
 
   const avatar = document.createElement("span");
@@ -1293,6 +1293,8 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       attributionControl: {compact: compactAttribution},
     });
     state.map = map;
+    // 地圖資料來源只留一個 ⓘ 按鈕，預設收起，點了才展開。
+    map.on("load", () => parentElement.querySelector(".maplibregl-ctrl-attrib")?.removeAttribute("open"));
     map.on("dragstart", () => { state.manualMapView = true; });
     map.on("zoomstart", event => { if (event.originalEvent) state.manualMapView = true; });
     map.addControl(new lib.NavigationControl({showCompass: true, showZoom: !state.compact}), "top-right");

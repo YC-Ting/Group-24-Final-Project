@@ -409,9 +409,8 @@ zh-TW	en	my	id
 你沒有這個群組的存取權限。	You do not have access to this group.	ဤအဖွဲ့ကို ဝင်ကြည့်ခွင့် မရှိပါ။	Anda tidak memiliki akses ke grup ini.
 共同空檔依已登錄的課程與行程計算。	Shared availability is calculated from saved classes and events.	သိမ်းထားသည့် အတန်းများနှင့် အစီအစဉ်များမှ အားလပ်ချိန်ကို တွက်ချက်သည်။	Waktu luang bersama dihitung dari kelas dan acara yang tersimpan.
 接受後會將你的課表與行程納入這個群組的空檔計算。	Accepting includes your timetable and events in this group’s availability calculation.	လက်ခံလျှင် ဤအဖွဲ့၏ အားလပ်ချိန် တွက်ချက်ရာတွင် သင့်အတန်းဇယားနှင့် အစီအစဉ်များ ပါဝင်မည်။	Menerima undangan akan menyertakan jadwal dan acara Anda dalam perhitungan waktu luang grup ini.
-早安，{0}	Good morning, {0}	မင်္ဂလာနံနက်ခင်းပါ {0}	Selamat pagi, {0}
-午安，{0}	Good afternoon, {0}	မင်္ဂလာနေ့လယ်ခင်းပါ {0}	Selamat siang, {0}
-晚安，{0}	Good evening, {0}	မင်္ဂလာညနေခင်းပါ {0}	Selamat malam, {0}
 編輯行程	Edit event	အစီအစဉ် ပြင်ရန်	Ubah acara
 取消	Cancel	ပယ်ဖျက်ရန်	Batal
 刪除	Delete	ဖျက်ရန်	Hapus
+功能	Menu	မီနူး	Menu
+{0} 分鐘前	{0} min ago	လွန်ခဲ့သော {0} မိနစ်	{0} menit lalu
