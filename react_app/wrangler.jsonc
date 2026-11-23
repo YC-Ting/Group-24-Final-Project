@@ -1,0 +1,9 @@
+// Cloudflare Workers 靜態資源部署設定：只上傳 `npm run build` 產生的 dist。
+// 建置環境變數（VITE_API_BASE、VITE_SUPABASE_URL、VITE_SUPABASE_PUBLISHABLE_KEY）在 Cloudflare 後台設定。
+{
+  "name": "group-24-final-project",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}
