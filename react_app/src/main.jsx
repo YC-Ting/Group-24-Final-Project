@@ -12,8 +12,8 @@ import './site.css';
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
 const nav = [
-  ['schedule', '行事曆', 'calendar_month'], ['expense', '分帳', 'account_balance_wallet'],
-  ['map', '地圖', 'map'], ['transport', '通勤資訊', 'directions_bus'],
+  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar_month'],
+  ['expense', '分帳', 'account_balance_wallet'], ['transport', '通勤資訊', 'directions_bus'],
   ['friends', '好友', 'group'], ['profile', '個人檔案', 'person'],
 ];
 

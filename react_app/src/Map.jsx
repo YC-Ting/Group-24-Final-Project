@@ -24,7 +24,7 @@ export default function Map({token, t, messages, profile}) {
     }).catch(() => {
       if (active) setError('3D 地圖無法啟動 · 平面地圖');
     });
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/campus-map.css?v=transport-icons'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/campus-map.css'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
@@ -54,6 +54,7 @@ export default function Map({token, t, messages, profile}) {
         center, center_mode: center === CAMPUS ? 'campus' : 'device',
         style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
       parentElement: ref.current,
+      compactAttribution: false,
       setTriggerValue: (_name, value) => setFriend(value),
     });
   }, [renderer, map, center, style, density, online, messages]);
@@ -99,23 +100,26 @@ export default function Map({token, t, messages, profile}) {
         <a className="campus-preview-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
       </div>
       <div className="campus-location-control">
-        <div className="campus-location-status" hidden/>
+        <div className="campus-location-status" role="status" hidden/>
         <button className="campus-locate" type="button" aria-label={t('我的位置')}>◎</button>
       </div>
     </div></div>
-    <div className="map-topbar"><strong>NTHU Friends</strong>
-      <details className="map-settings"><summary><span className="campus-icon" aria-hidden="true">settings</span>{t('設定')}</summary>
-        <div className="map-settings-panel card">
+    <div className="map-hud">
+      <div className="map-topbar"><strong>NTHU Friends</strong>
+        <details className="map-settings">
+          <summary><span className="campus-icon" aria-hidden="true">settings</span><span className="map-settings-label">{t('設定')}</span></summary>
+          <div className="map-settings-panel card">
             <label><input type="checkbox" checked={online} onChange={share}/> {t('分享狀態')}</label>
             {online && <label>{t('自訂狀態')}<input maxLength={30} value={activity} onChange={event => setActivity(event.target.value)}/></label>}
             <label>{t('底圖樣式')} <select value={style} onChange={event => setStyle(event.target.value)}>{['校園柔和','街道細節','夜間'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
             <label>{t('建築名稱')} <select value={density} onChange={event => setDensity(event.target.value)}>{['精簡','完整','關閉'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
-          <a href="#transport">{t('通勤資訊')}</a>
-        </div>
-      </details>
-      {error && <span role="status">{t(error)}</span>}
+            <a href="#transport">{t('通勤資訊')}</a>
+          </div>
+        </details>
+      </div>
+      <div className="map-legend">{t('{0} 位好友在地圖上').replace('{0}', map?.people.filter(item => !item.is_me).length || 0)}</div>
+      {error && <span className="map-error" role="status">{t(error)}</span>}
     </div>
-    <div className="map-legend">{t('{0} 位好友在地圖上').replace('{0}', map?.people.filter(item => !item.is_me).length || 0)}</div>
     {person && <aside className="map-friend card"><b>{person.name}</b><span>{person.activity}</span><button onClick={() => setFriend(null)}>{t('關閉')}</button></aside>}
   </div>;
 }
