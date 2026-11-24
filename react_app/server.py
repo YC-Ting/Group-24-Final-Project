@@ -134,13 +134,27 @@ def presence(db, email, profile, body):
                                  "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="user_id").execute()
 
 
+def seconds_since(timestamp, now):
+    """Supabase 回傳的 ISO 時間距今幾秒；讀不懂時當作剛剛更新。"""
+    try:
+        moment = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
+    except ValueError:
+        return 0
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return max(0, int((now - moment).total_seconds()))
+
+
 def map_people(db, profile_id):
     friends, _, _ = campus_profiles.friend_connections(db, profile_id)
     ids = friends | {profile_id}
-    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
-    rows = db.table("presence").select("user_id,lat,lon,activity").in_("user_id", sorted(ids)).gte("updated_at", cutoff).execute().data
+    # App 關掉後瀏覽器就不能再回報位置，所以保留最後一次的位置，並附上距今多久；
+    # 直到本人再次開啟分享（更新位置）或關閉分享（刪除這筆）為止。
+    rows = db.table("presence").select("user_id,lat,lon,activity,updated_at").in_("user_id", sorted(ids)).execute().data
     profiles = campus_profiles.profiles_by_id(db, ids, True)
+    now = datetime.now(timezone.utc)
     return [{"id": row["user_id"], "lat": row["lat"], "lon": row["lon"], "activity": row["activity"],
+             "age": seconds_since(row.get("updated_at"), now),
              "building": building_at(row["lon"], row["lat"]),
              "is_me": row["user_id"] == profile_id, "name": profiles[row["user_id"]]["name"],
              "avatar": campus_profiles.safe_avatar(profiles[row["user_id"]].get("avatar"))}

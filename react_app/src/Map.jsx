@@ -8,6 +8,17 @@ const MODULE_PATH = API_BASE + '/campus-map.mjs';
 const STYLES = ['校園柔和', '街道細節', '夜間'];
 const DENSITIES = ['精簡', '完整', '關閉'];
 
+// 好友卡片上的狀態：超過兩分鐘沒更新就顯示「多久前在這裡」
+function personStatus(person, t) {
+  const age = person.age || 0;
+  if (age < 120) return t(person.activity || '在線');
+  const minutes = Math.floor(age / 60);
+  const ago = minutes < 60 ? t('{0} 分鐘前').replace('{0}', minutes)
+    : minutes < 1440 ? t('{0} 小時前').replace('{0}', Math.floor(minutes / 60))
+    : t('{0} 天前').replace('{0}', Math.floor(minutes / 1440));
+  return t('{0}在這裡').replace('{0}', ago);
+}
+
 // 地圖一直掛在最底層；切到其他分頁時只隱藏地圖自己的頂列與面板，地圖不必重新載入。
 export default function Map({token, t, messages, active}) {
   const ref = useRef(null);
@@ -30,7 +41,7 @@ export default function Map({token, t, messages, active}) {
     }).catch(() => {
       if (alive) setError('3D 地圖無法啟動 · 平面地圖');
     });
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=8'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=10'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
@@ -122,7 +133,7 @@ export default function Map({token, t, messages, active}) {
       {error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
       {person && <aside className="card person-card map-person">
         <Avatar person={person}/>
-        <div className="person-text"><strong>{person.name}</strong><span>{person.activity}</span></div>
+        <div className="person-text"><strong>{person.name}</strong><span>{personStatus(person, t)}</span></div>
         <button className="ghost icon-button" aria-label={t('關閉')} onClick={() => setFriend(null)}>
           <Icon name="close"/>
         </button>

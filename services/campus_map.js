@@ -528,8 +528,24 @@ function layoutLabels(state) {
   }
 }
 
+// 超過兩分鐘沒更新，代表對方已關掉 App：改成顯示「多久前在這裡」，時間會一直累加到他下次開啟
+const STALE_SECONDS = 120;
+
+function timeAgo(state, seconds) {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return tr(state, "{0} 分鐘前", Math.max(1, minutes));
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return tr(state, "{0} 小時前", hours);
+  return tr(state, "{0} 天前", Math.floor(hours / 24));
+}
+
+function isStale(person) {
+  return !person.is_me && (person.age || 0) >= STALE_SECONDS;
+}
+
 // 「在線」只代表有分享位置，不另外顯示；其他狀態（上課、休息、自訂）顯示在名字下方
 function personActivity(state, person) {
+  if (isStale(person)) return tr(state, "{0}在這裡", timeAgo(state, person.age));
   const activity = (person.activity || "").trim();
   return activity && activity !== "在線" ? tr(state, activity) : "";
 }
@@ -537,7 +553,7 @@ function personActivity(state, person) {
 function personMarker(state, person) {
   const element = document.createElement(person.is_me ? "div" : "button");
   if (!person.is_me) element.type = "button";
-  element.className = `person-marker${person.is_me ? " is-me" : ""}`;
+  element.className = `person-marker${person.is_me ? " is-me" : ""}${isStale(person) ? " is-stale" : ""}`;
   element.title = `${person.name} · ${person.activity || tr(state, "在線")}`;
   element.setAttribute("aria-label", element.title);
 

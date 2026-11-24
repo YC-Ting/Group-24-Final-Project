@@ -19,10 +19,14 @@ button.person-marker { cursor: pointer; }
 .person-marker.is-me .person-avatar { background: var(--campus-aqua, #96cfc1); }
 .person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 好友可能在做的事（上課、休息中、在偷卷…），顯示在名字下方 */
-.person-marker:has(.person-activity) { max-width: 170px; border-radius: 18px; }
+.person-marker:has(.person-activity) { max-width: 220px; border-radius: 18px; }
+.person-marker:has(.person-activity) .person-text { flex: none; }
 .person-text { display: grid; min-width: 0; line-height: 1.2; }
 .person-activity { overflow: hidden; color: #4f6f60; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .building-popup { display: grid; gap: 3px; }
+/* 已經關掉 App 的好友：停在最後的位置、顏色變淡 */
+.person-marker.is-stale { opacity: .72; filter: grayscale(.5); }
+.person-marker.is-stale .person-activity { color: #7b867f; }
 .person-marker:focus-visible { outline: 3px solid #f4b849; outline-offset: 2px; }
 .campus-map .maplibregl-popup-content { border-radius: 10px; color: #244337; font: 12px/1.4 system-ui, "Microsoft JhengHei", sans-serif; box-shadow: 0 5px 18px #183c2c2b; }
 .campus-map .maplibregl-popup-content strong { font-size: 13px; }
