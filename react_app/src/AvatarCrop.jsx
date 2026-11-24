@@ -112,7 +112,13 @@ export default function AvatarCrop({file, t, onApply, onCancel}) {
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, (size / 2 - width / 2 + view.x) * k, (size / 2 - height / 2 + view.y) * k, width * k, height * k);
     onApply(canvas.toDataURL('image/jpeg', .9));
-    dialog.current.close();
+    close();
+  }
+
+  // 關閉時直接通知外層，不只靠 dialog 的 close 事件（有些瀏覽器不會觸發，下次選照片就打不開）
+  function close() {
+    dialog.current?.close();
+    onCancel();
   }
 
   return <dialog ref={dialog} className="card crop-dialog" aria-label={t('裁切頭像')} onClose={onCancel}>
@@ -131,7 +137,7 @@ export default function AvatarCrop({file, t, onApply, onCancel}) {
       </label>
     </>}
     <div className="dialog-actions">
-      <button type="button" className="secondary" onClick={() => dialog.current.close()}>{t('取消')}</button>
+      <button type="button" className="secondary" onClick={close}>{t('取消')}</button>
       <button type="button" disabled={!image} onClick={apply}>{t('套用')}</button>
     </div>
   </dialog>;

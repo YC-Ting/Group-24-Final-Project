@@ -12,6 +12,8 @@ const periodTimes = [
   '18:30–19:20', '19:30–20:20', '20:30–21:20', '21:30–22:20',
 ];
 const clock = value => [Math.floor(value / 60), value % 60].map(x => String(x).padStart(2, '0')).join(':');
+// "09:30" → 570（從午夜起算的分鐘數），存行程時用
+const minutes = value => value.split(':').map(Number).reduce((h, m) => h * 60 + m);
 const localDate = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
 const addDays = (value, delta) => new Date(Date.parse(value + 'T00:00:00Z') + delta * 86400000).toISOString().slice(0, 10);
 const monday = () => {
@@ -80,7 +82,18 @@ function EventDialog({event, date, act, t, onClose}) {
   const [recurrence, setRecurrence] = useState(event?.recurrence || 'once');
   const [busy, setBusy] = useState(false);
   useEffect(() => {ref.current.showModal();}, []);
-  const close = () => ref.current.close();
+  // 有些瀏覽器關掉 dialog 時不會觸發 close 事件，外層就不知道視窗已關、下次按「新增行程」也打不開；
+  // 所以按鈕關閉時直接通知外層。
+  const closed = useRef(false);
+  const finish = () => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose();
+  };
+  const close = () => {
+    ref.current?.close();
+    finish();
+  };
 
   async function run(action, body) {
     setBusy(true);
@@ -100,7 +113,7 @@ function EventDialog({event, date, act, t, onClose}) {
     run(editing ? 'event-update' : 'event-add', editing ? {...body, id: event.id} : body);
   }
 
-  return <dialog ref={ref} className="card event-dialog" aria-labelledby={titleId} onClose={onClose}>
+  return <dialog ref={ref} className="card event-dialog" aria-labelledby={titleId} onClose={finish}>
     <form onSubmit={submit}>
       <div className="dialog-head">
         <h2 id={titleId}>{t(editing ? '編輯行程' : '新增行程')}</h2>
@@ -134,15 +147,17 @@ export function Agenda({token, revision, act, t}) {
   const [week, setWeek] = useState(monday);
   const [dialog, setDialog] = useState(null);
   const {data, error} = useData(query('agenda', {week}), token, revision);
+  // 每次打開都給新的 key，確保是全新的視窗（會重新 showModal）
+  const open = value => setDialog({...value, key: Date.now()});
   function edit(id) {
     const event = data?.events.find(item => String(item.id) === String(id));
-    if (event) setDialog({event});
+    if (event) open({event});
   }
   return <section className="card"><WeekPicker {...{week, setWeek, t}}/>
     {error && <p role="alert">{t(error)}</p>}
-    <button type="button" className="add-event" onClick={() => setDialog({})}>＋ {t('新增行程')}</button>
+    <button type="button" className="add-event" onClick={() => open({})}>＋ {t('新增行程')}</button>
     <WeekGrid data={data?.days} layout={data?.layout} onEvent={edit} {...{week, t}}/>
-    {dialog && <EventDialog event={dialog.event} date={localDate() >= week && localDate() <= addDays(week, 6) ? localDate() : week} {...{act, t}} onClose={() => setDialog(null)}/>}
+    {dialog && <EventDialog key={dialog.key} event={dialog.event} date={localDate() >= week && localDate() <= addDays(week, 6) ? localDate() : week} {...{act, t}} onClose={() => setDialog(null)}/>}
   </section>;
 }
 
