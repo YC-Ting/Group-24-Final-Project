@@ -31,7 +31,7 @@ function WeekPicker({week, setWeek, t}) {
 function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent}) {
   const [full, setFull] = useState(false);
   const scroller = useRef(null);
-  const zoom = usePinchZoom(scroller);
+  const zoom = usePinchZoom(scroller, {min: .5});  // 兩指可縮小到一半，一次看更多時段
   const hour = 48 * zoom;          // 每小時的高度（px）
   const perMinute = hour / 60;
   const dates = days.map((_, index) => addDays(week, index));
@@ -172,7 +172,7 @@ function TimetableGrid({courses, grid, showWeekend, t}) {
   const details = useRef(null);
   const [slot, setSlot] = useState(null);
   const scroller = useRef(null);
-  const zoom = usePinchZoom(scroller);
+  const zoom = usePinchZoom(scroller, {min: .7});
   return <>
     <div className="timetable-scroll" ref={scroller}>
     <section className="timetable" aria-label={t('每週課表')} data-zoomed={zoom > 1.2 || undefined}
@@ -230,6 +230,7 @@ export function Timetable({token, revision, act, timetable, error, t}) {
   const [id, setId] = useState('');
   const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1}), token, revision);
   const ownView = !!token && view === 'mine';
+  const sharing = (friends.data?.friends || []).filter(person => person.share_schedule);
   const viewData = token ? (ownView ? saved.data : friend.data) : timetable;
   const shown = viewData?.courses;
   const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
@@ -243,12 +244,15 @@ export function Timetable({token, revision, act, timetable, error, t}) {
       {Array.isArray(shown) && <label><input type="checkbox" checked={weekendsVisible}
         onChange={event => setShowWeekend(event.target.checked)}/> {t('顯示週末')}</label>}
     </div>
-    {token && !ownView && <label className="timetable-friend-select">{t('好友課表')}
-      <select value={id} onChange={event => setId(event.target.value)}>
-        <option value="">{t('選擇好友')}</option>
-        {(friends.data?.friends || []).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-      </select>
-    </label>}
+    {/* 只列出有公開課表的好友，橫排可左右滑動 */}
+    {token && !ownView && <div className="friend-picker">
+      {sharing.length > 0 && <div className="friend-scroll" role="group" aria-label={t('好友課表')}>
+        {sharing.map(person => <button type="button" key={person.id} aria-pressed={person.id === id}
+          onClick={() => setId(person.id)}>{person.name}</button>)}
+      </div>}
+      <p className="hint">{t(sharing.length ? '只會列出有公開課表的好友；找不到某位好友，代表他還沒開放分享。'
+        : '目前沒有好友公開課表，等他們在個人檔案開放分享後就會出現在這裡。')}</p>
+    </div>}
     {errorText && <p role="alert">{t(errorText)}</p>}
     {viewData === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
     {Array.isArray(shown) && <TimetableGrid courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}

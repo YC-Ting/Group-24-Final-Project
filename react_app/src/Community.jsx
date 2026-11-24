@@ -1,6 +1,5 @@
 import React, {useState} from 'react';
 import {query, useData, useLiveBikes} from './api';
-import {InviteForm} from './Schedule';
 import {Icon} from './art';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
@@ -17,6 +16,7 @@ function downloadTransfers(csv) {
 function Ledger({id, token, revision, act, t, language}) {
   const {data, error} = useData(query('ledger', {id, lang: language}), token, revision);
   const [edit, setEdit] = useState(null);
+  const [panel, setPanel] = useState(null);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!data) return <p role="status">{t('載入中')}</p>;
   const names = Object.entries(data.people);
@@ -30,21 +30,41 @@ function Ledger({id, token, revision, act, t, language}) {
       <button className="secondary" onClick={() => act('activity-archive', {id, archived: false})}>{t('重新開啟')}</button></div>}
 
     <section className="ledger-section">
-      <h3>{t('成員')}</h3>
+      <h3 className="section-title">{t('成員')}</h3>
       <ul className="member-chips">{names.map(([key, person]) => <li key={key}>
         {person.name}{person.guest && <small>{t('無帳號')}</small>}
       </li>)}</ul>
-      {!archived && <form className="inline" onSubmit={async event => {
+      {/* 左：邀請好友，右：新增沒有帳號的成員；點了才展開對應的表單 */}
+      {!archived && <div className="member-actions">
+        <button type="button" className="secondary" aria-expanded={panel === 'invite'}
+          onClick={() => setPanel(panel === 'invite' ? null : 'invite')}>{t('邀請好友')}</button>
+        <button type="button" className="secondary" aria-expanded={panel === 'guest'}
+          onClick={() => setPanel(panel === 'guest' ? null : 'guest')}>{t('新增成員')}</button>
+      </div>}
+      {!archived && panel === 'invite' && (Object.keys(data.invitees || {}).length ? <form onSubmit={async event => {
+        event.preventDefault();
+        if (await act('activity-invite', {id, ids: new FormData(event.currentTarget).getAll('friends')})) setPanel(null);
+      }}><div className="checks">{Object.entries(data.invitees).map(([key, person]) => <label key={key}>
+          <input type="checkbox" value={key} name="friends"/> {person?.name || person}</label>)}</div>
+        <div><button>{t('送出邀請')}</button></div></form>
+        : <p role="status">{t('你的好友都已加入或受邀了。')}</p>)}
+      {!archived && panel === 'guest' && <form className="inline" onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
-        if (await act('activity-guest', {id, name: new FormData(form).get('name')})) form.reset();
-      }}><input name="name" maxLength={20} required aria-label={t('成員名稱（不需帳號）')} placeholder={t('成員名稱（不需帳號）')}/>
-        <button className="secondary">{t('新增成員')}</button></form>}
-      {!archived && <InviteForm names={data.invitees} t={t} emptyText="你的好友都已加入或受邀了。"
-        submit={ids => act('activity-invite', {id, ids})}/>}
+        if (await act('activity-guest', {id, name: new FormData(form).get('name')})) {form.reset(); setPanel(null);}
+      }}><input name="name" maxLength={20} required autoFocus aria-label={t('成員名稱（不需帳號）')} placeholder={t('成員名稱（不需帳號）')}/>
+        <button>{t('新增')}</button></form>}
     </section>
 
-    {!archived && <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
+    <section className="ledger-section">
+      <h3 className="section-title">{t('支出')}</h3>
+      <ul className="entries">{data.entries.map(entry => <li key={entry.id}>
+        <div><strong>{entry.title}</strong> <span className="amount">{money(entry.amount_cents)}</span><small>{entry.occurred_on} · {display(entry.payer_id)} {entry.note}</small></div>
+        {entry.editable && !archived && <div className="actions"><button className="secondary" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="secondary" onClick={() => {
+          if (confirm(t('確定要刪除這筆支出嗎？'))) act('expense-void', {id, previous: entry});
+        }}>{t('刪除')}</button></div>}
+      </li>)}</ul>
+      {!archived && <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
       <form onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -64,21 +84,19 @@ function Ledger({id, token, revision, act, t, language}) {
         <label>{t('備註（選填）')}<input name="note" maxLength={300} defaultValue={edit?.note}/></label>
         <div className="actions"><button>{t('儲存支出')}</button>{edit && <button type="button" className="secondary" onClick={() => setEdit(null)}>{t('取消編輯')}</button>}</div>
       </form>
-    </details>}
+      </details>}
+    </section>
 
-    <ul className="entries">{data.entries.map(entry => <li key={entry.id}>
-      <div><strong>{entry.title}</strong> <span className="amount">{money(entry.amount_cents)}</span><small>{entry.occurred_on} · {display(entry.payer_id)} {entry.note}</small></div>
-      {entry.editable && !archived && <div className="actions"><button className="secondary" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="secondary" onClick={() => {
-        if (confirm(t('確定要刪除這筆支出嗎？'))) act('expense-void', {id, previous: entry});
-      }}>{t('刪除')}</button></div>}
-    </li>)}</ul>
-
-    <h3>{t('結算')}</h3>
+    <section className="ledger-section">
+    <h3 className="section-title">{t('結算')}</h3>
     <ul className="entries">{Object.entries(data.balances).map(([key, balance]) => <li key={key}>
       <span>{display(key)}</span><span className="amount">{money(balance)}</span>
     </li>)}</ul>
 
-    <h3>{t('轉帳')}</h3>
+    </section>
+
+    <section className="ledger-section">
+    <h3 className="section-title">{t('轉帳')}</h3>
     {remaining.length + completed.length > 0 ? <ul className="entries transfers">
       {remaining.map(({sender, recipient, cents}) => <li key={sender + recipient}>
         <div><span>{display(sender)} → {display(recipient)}</span> <strong className="amount">{money(cents)}</strong></div>
@@ -92,6 +110,7 @@ function Ledger({id, token, revision, act, t, language}) {
     </ul> : <p role="status">{t('目前沒有需要轉帳的款項。')}</p>}
     {remaining.length > 0 && <div><button className="secondary" onClick={() => downloadTransfers(data.csv)}>{t('下載轉帳清單')}</button></div>}
     {canFinish && <button className="finish-button" onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
+    </section>
   </div>;
 }
 

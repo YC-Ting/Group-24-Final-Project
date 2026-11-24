@@ -22,8 +22,8 @@
   --fuji: #dde3dc;
   --moss: #e1e6cf;
   --danger: #b4583f;
-  /* jf open 粉圓（Huninn）：圓潤、筆畫較粗；載入前或失敗時退回系統字體 */
-  --sans: "Huninn", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  /* 和地圖上建築名稱同一套系統字體（iPhone 為蘋方），整體用較粗的字重 */
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --hand: var(--sans);
   --shadow-paper: 0 1px 0 rgb(92 70 38 / .16), 0 8px 18px -10px rgb(92 70 38 / .45);
   --shadow-float: 0 10px 30px rgb(36 56 49 / .22);
@@ -31,6 +31,7 @@
   --tabbar-clear: calc(60px + max(12px, env(safe-area-inset-bottom)));
   font-family: var(--sans);
   font-size: 15px;
+  font-weight: 500;
   line-height: 1.45;
   color: var(--ink);
   background: var(--mist);
@@ -48,8 +49,7 @@ html, body {height: 100%}
 }
 body {margin: 0; overflow: hidden; overscroll-behavior: none}
 h1, h2, h3, p {margin: 0}
-/* 粉圓只有一種字重，本身已經夠粗，標題不再加粗（避免瀏覽器硬加粗糊掉） */
-h1, h2, h3 {font-weight: 400; letter-spacing: .01em; line-height: 1.3}
+h1, h2, h3 {font-weight: 800; letter-spacing: .01em; line-height: 1.3}
 h1 {font-size: 1.4rem}
 h2 {font-size: 1.06rem}
 h3 {font-size: 1rem}
@@ -170,6 +170,13 @@ input.switch:checked::before {transform: translateX(20px)}
 
 /* 標籤式選項 */
 .chips {display: flex; flex-wrap: wrap; gap: .5rem}
+/* 好友課表：一排可以左右滑動的好友 */
+.friend-picker {display: grid; gap: .35rem}
+.friend-scroll {display: flex; gap: .45rem; margin-inline: -2px; padding: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none}
+.friend-scroll::-webkit-scrollbar {display: none}
+.friend-scroll button {flex: none; min-height: 34px; padding: 0 .9rem; border: 1.5px solid var(--sage-300); border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: none; font-size: .88rem}
+.friend-scroll button[aria-pressed="true"] {border-color: var(--pine-deep); background: var(--pine); color: var(--paper)}
+.hint {color: var(--muted); font-size: .76rem}
 .chips button {min-height: 32px; padding: 0 .85rem; border: 1.5px solid var(--sage-300); border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: none; font-size: .9rem}
 .chips button:hover {background: var(--sage-50)}
 .chips button[aria-pressed="true"] {border-color: var(--pine-deep); background: var(--pine); color: var(--paper)}
@@ -471,7 +478,12 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .folder-body {border-top-left-radius: 0}
 
 /* 分帳：成員、轉帳完成、封存 */
-.ledger-section {display: grid; gap: .7rem}
+.ledger-section {display: grid; gap: .6rem}
+/* 分帳的各區（成員、支出、結算、轉帳）之間拉開距離，中間一條很淡的線 */
+.ledger-section + .ledger-section {margin-top: .5rem; padding-top: 1rem; border-top: 1px solid rgb(45 63 57 / .1)}
+.section-title {color: var(--pine-deep); font-size: 1.08rem; font-weight: 800; letter-spacing: .04em}
+.member-actions {display: grid; grid-template-columns: 1fr 1fr; gap: .5rem}
+.member-actions button[aria-expanded="true"] {border-color: var(--pine-deep); background: var(--sage-50)}
 .member-chips {display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none}
 .member-chips li {display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .75rem; border-radius: 999px; background: var(--sage-50); font-size: .9rem}
 .member-chips small {padding: 0 .4rem; border-radius: 999px; background: var(--paper); color: var(--muted); font-size: .72rem}
@@ -599,7 +611,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   --timetable-axis: 76px;
   --timetable-col: 110px;
   /* 整張表至少要放得下每一天的最小寬度，不夠寬就交給外層左右滑 */
-  min-width: max(calc(100% * var(--timetable-zoom, 1)), calc(var(--timetable-axis) + var(--timetable-days) * var(--timetable-col) * var(--timetable-zoom, 1)));
+  min-width: max(100%, calc(100% * var(--timetable-zoom, 1)), calc(var(--timetable-axis) + var(--timetable-days) * var(--timetable-col) * var(--timetable-zoom, 1)));
   --timetable-heading: 34px;
   display: grid;
   grid-template-columns: var(--timetable-axis) repeat(var(--timetable-days), minmax(calc(var(--timetable-col) * var(--timetable-zoom, 1)), 1fr));
@@ -666,12 +678,17 @@ dialog:not([open]) {display: none}
 dialog::backdrop {background: rgb(36 56 49 / .4)}
 
 /* 行程視窗 */
-.add-event {justify-self: stretch; border-style: dashed; border-color: var(--sage-500); background: var(--sage-50); color: var(--pine-deep); box-shadow: none}
+.add-event {justify-self: stretch; border-color: var(--sage-500); background: var(--sage-50); color: var(--pine-deep); box-shadow: none}
 .add-event:hover {background: var(--sage-100)}
 .time-block.editable, .all-day-event {cursor: pointer}
 .time-block.editable:hover {filter: brightness(.96)}
 .all-day-event {display: block; width: calc(100% - 4px); min-height: 0; margin: 2px; padding: 2px 6px; border: 0; border-radius: 6px; color: var(--ink); box-shadow: none; font: inherit; font-size: .78rem; text-align: start}
 .event-dialog {width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow: auto; border: 0; box-shadow: var(--shadow-float); color: inherit}
+/* iPhone Safari 的 dialog 會被上下拉滿；固定成內容高度並置中，切換「全天」「重複」時也不會跳大小 */
+.event-dialog, .crop-dialog, .timetable-dialog {position: fixed; inset: 0; height: fit-content; margin: auto; align-content: start; overflow-x: hidden}
+/* iOS 的日期、時間欄位有自己的最小寬度，會把視窗撐寬 */
+.event-dialog input[type="date"], .event-dialog input[type="time"] {display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: start}
+.event-dialog input::-webkit-date-and-time-value {text-align: start}
 .dialog-head {display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: -.25rem}
 .time-range {display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: .5rem}
 .time-range > label, .time-range input {min-width: 0}
