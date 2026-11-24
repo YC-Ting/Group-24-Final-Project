@@ -59,6 +59,26 @@ function PageHeader({page, t, action}) {
   </div>;
 }
 
+// 第一次登入時選的語言：建立名片前就用這個語言顯示，並帶入名片的「偏好語言」
+const LANGUAGE_KEY = 'nthu-friends-language';
+function savedLanguage() {
+  try {return localStorage.getItem(LANGUAGE_KEY) || '';} catch {return '';}
+}
+
+function LanguagePicker({onChoose}) {
+  return <div className="welcome language-picker">
+    <div className="welcome-hero">
+      <span className="welcome-badge"><img src="/pwa/icon-192.png" alt=""/></span>
+      <h1>選擇語言</h1>
+      <p>Choose your language · Pilih bahasa · ဘာသာစကား ရွေးပါ</p>
+    </div>
+    <div className="welcome-body language-options" role="group" aria-label="Language">
+      {Object.entries(languages).map(([key, label]) => <button type="button" key={key} lang={key}
+        onClick={() => onChoose(key)}>{label}</button>)}
+    </div>
+  </div>;
+}
+
 // 記住這台裝置已看完使用教學（無痕模式存不了時，下次開啟會再顯示一次）
 const TUTORIAL_KEY = 'nthu-friends-tutorial-done';
 function tutorialDone() {
@@ -68,7 +88,7 @@ function markTutorialDone() {
   try {localStorage.setItem(TUTORIAL_KEY, '1');} catch { /* 存不了就算了 */ }
 }
 
-function Profile({profile, name, t, save, signOut, setNotice, install, onTutorial}) {
+function Profile({profile, name, t, save, signOut, setNotice, install, onTutorial, defaultLanguage = 'zh-TW'}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // 選好、還在裁切中的檔案
@@ -109,7 +129,6 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
     }
   }
   return <section className="card">
-    {!profile && <p>選擇語言 · Choose your language · Pilih bahasa · ဘာသာစကား ရွေးပါ</p>}
     <div className="avatar-editor">
       {shownAvatar ? <img className="avatar" src={shownAvatar} alt=""/> :
         <span className="avatar avatar-empty" aria-hidden="true">{Array.from(profile?.name || name || '?')[0]}</span>}
@@ -129,7 +148,7 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
       setRemoveAvatar(false);
     }}/>}
     <form onSubmit={submit}>
-      <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || 'zh-TW'}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || defaultLanguage}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>{t('暱稱')}<input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
       <DepartmentPicker value={department} original={profile?.department} onChange={setDepartment} t={t}/>
       <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" defaultValue={profile?.friend_code}/></label>
@@ -218,7 +237,8 @@ function App() {
   const [tutorial, setTutorial] = useState(false);
   const token = session?.access_token;
   const {data: account, error} = useData('profile', token, revision);
-  const language = account?.profile?.preferred_language || 'zh-TW';
+  const [chosenLanguage, setChosenLanguage] = useState(savedLanguage);
+  const language = account?.profile?.preferred_language || chosenLanguage || 'zh-TW';
   // 第一次在這台裝置打開 App（已有名片）也強制看完教學
   const hasProfile = Boolean(account?.profile);
   useEffect(() => {
@@ -274,13 +294,22 @@ function App() {
     {feedback}
   </div>;
 
+  // 還沒建立名片、也還沒選過語言：先問偏好語言
+  if (account && !account.profile && !chosenLanguage) return <div className="app">
+    <LanguagePicker onChoose={key => {
+      try {localStorage.setItem(LANGUAGE_KEY, key);} catch { /* 存不了就只在這次使用 */ }
+      setChosenLanguage(key);
+    }}/>
+    {feedback}
+  </div>;
+
   if (!account?.profile) return <div className="app">
     {backdrop}
     <section className="sheet sheet-static sheet-tall">
       {account && <PageHeader page="onboarding" t={t}/>}
       <div className="sheet-body">
         {!account ? <p role="status">{t('載入中')}</p> : <Profile key="new" profile={null}
-          name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={async body => {
+          name={account.name} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
             const result = await act('profile', body);
             if (result) setTutorial('required');
             return result;

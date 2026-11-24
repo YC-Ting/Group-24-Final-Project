@@ -365,6 +365,10 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .welcome-link {justify-self: center; min-height: 40px; border: 0; background: transparent; color: var(--pine-deep); box-shadow: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px}
 .welcome-link:hover {background: transparent; color: var(--ink)}
 .welcome-foot {color: var(--faint); font-size: .78rem}
+/* 第一次登入的語言選擇：四個大按鈕 */
+.language-options {gap: 10px; margin-block: auto}
+.language-options button {min-height: 54px; border: 1.5px solid var(--sage-300); border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-paper); font-size: 1.05rem; font-weight: 700}
+.language-options button:hover {border-color: var(--pine); background: var(--sage-50)}
 
 /* 浮動分頁列：六個並排、扁平簡潔 */
 .tabbar {
