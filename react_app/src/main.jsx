@@ -8,6 +8,7 @@ import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
 import {Agenda, CalendarGroups, Timetable} from './Schedule';
+import Welcome from './Welcome';
 import {Expenses, Transport} from './Community';
 import {InstallApp, useAppInstall} from './InstallApp';
 import Tutorial from './Tutorial';
@@ -251,22 +252,10 @@ function App() {
   const feedback = (error || notice) && <div className="toast" role="alert">{t(error || notice)}</div>;
   const backdrop = <div className="backdrop"><img src="/app/static/campus-preview.webp" alt=""/><HandFilter/></div>;
   if (!session) return <div className="app">
-    {backdrop}
-    <div className="login-hero">
-      <span className="app-mark" aria-hidden="true"/>
-      <strong>NTHU<br/>Friends</strong>
-    </div>
-    <section className="sheet sheet-static login">
-      <div className="login-copy">
-        <h1>{t('一起探索清大')}</h1>
-        <p>{t('登入後即可查看好友位置與校園 3D 地圖。')}</p>
-      </div>
-      <button className="login-button" disabled={!client || session === undefined} onClick={async () => {
-        const {error} = await client.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + '/'}});
-        if (error) setNotice('服務暫時無法使用。');
-      }}>{t('使用 Google 登入')}</button>
-      <InstallApp {...install}/>
-    </section>
+    <Welcome t={t} install={install} ready={Boolean(client) && session !== undefined} signIn={async () => {
+      const {error} = await client.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + '/'}});
+      if (error) setNotice('服務暫時無法使用。');
+    }}/>
     {feedback}
   </div>;
 
