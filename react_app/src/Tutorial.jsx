@@ -16,7 +16,8 @@ const STEPS = [
 const GAP = 14;     // 彈窗與按鈕之間的距離（含箭頭）
 const MARGIN = 12;  // 彈窗離螢幕左右邊緣至少這麼遠
 
-export default function Tutorial({t, onClose}) {
+// required：第一次使用時強制看完，沒有「略過」，也不能按 Esc 關掉
+export default function Tutorial({t, onClose, required = false}) {
   const dialog = useRef(null);
   const [step, setStep] = useState(0);
   const [place, setPlace] = useState(null);
@@ -24,6 +25,11 @@ export default function Tutorial({t, onClose}) {
   const last = step === STEPS.length - 1;
 
   useEffect(() => {dialog.current.showModal();}, []);
+  // 不只靠 dialog 的 close 事件（某些瀏覽器不會觸發），按鈕直接通知外層結束教學
+  const finish = () => {
+    dialog.current?.close();
+    onClose();
+  };
 
   // 切到這一步的頁面
   useEffect(() => {
@@ -59,7 +65,7 @@ export default function Tutorial({t, onClose}) {
   }, [page, step]);
 
   return <dialog ref={dialog} className={'card tutorial' + (place ? ' is-anchored' : '')} aria-labelledby="tutorial-title"
-    onClose={onClose} style={place ? {left: place.left, top: place.top, '--arrow': place.arrow + 'px'} : undefined}>
+    onClose={onClose} onCancel={event => {if (required) event.preventDefault();}} style={place ? {left: place.left, top: place.top, '--arrow': place.arrow + 'px'} : undefined}>
     {place && <span className="tutorial-ring" aria-hidden="true" style={place.ring}/>}
     <span className="tutorial-icon"><Icon name={icon} size={36}/></span>
     <h2 id="tutorial-title">{t(title)}</h2>
@@ -69,9 +75,9 @@ export default function Tutorial({t, onClose}) {
     </div>
     <p className="tutorial-count" aria-live="polite">{step + 1} / {STEPS.length}</p>
     <div className="dialog-actions">
-      {!last && <button type="button" className="ghost tutorial-skip" onClick={() => dialog.current.close()}>{t('略過')}</button>}
+      {!last && !required && <button type="button" className="ghost tutorial-skip" onClick={finish}>{t('略過')}</button>}
       {step > 0 && <button type="button" className="secondary" onClick={() => setStep(step - 1)}>{t('上一步')}</button>}
-      <button type="button" autoFocus onClick={() => last ? dialog.current.close() : setStep(step + 1)}>
+      <button type="button" autoFocus onClick={() => last ? finish() : setStep(step + 1)}>
         {t(last ? '開始使用' : '下一步')}</button>
     </div>
   </dialog>;

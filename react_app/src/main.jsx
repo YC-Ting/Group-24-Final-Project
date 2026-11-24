@@ -59,6 +59,15 @@ function PageHeader({page, t, action}) {
   </div>;
 }
 
+// 記住這台裝置已看完使用教學（無痕模式存不了時，下次開啟會再顯示一次）
+const TUTORIAL_KEY = 'nthu-friends-tutorial-done';
+function tutorialDone() {
+  try {return localStorage.getItem(TUTORIAL_KEY) === '1';} catch {return false;}
+}
+function markTutorialDone() {
+  try {localStorage.setItem(TUTORIAL_KEY, '1');} catch { /* 存不了就算了 */ }
+}
+
 function Profile({profile, name, t, save, signOut, setNotice, install, onTutorial}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
@@ -205,10 +214,16 @@ function App() {
   const [page, setPage] = useState(viewName);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  // 'required'：第一次使用一定要看完；'replay'：從個人檔案重看，可以略過
   const [tutorial, setTutorial] = useState(false);
   const token = session?.access_token;
   const {data: account, error} = useData('profile', token, revision);
   const language = account?.profile?.preferred_language || 'zh-TW';
+  // 第一次在這台裝置打開 App（已有名片）也強制看完教學
+  const hasProfile = Boolean(account?.profile);
+  useEffect(() => {
+    if (hasProfile && !tutorialDone()) setTutorial(current => current || 'required');
+  }, [hasProfile]);
   const messages = useMemo(() => catalogue[language] || {}, [language]);
   const t = text => messages[text] || text;
   useEffect(() => {
@@ -267,7 +282,7 @@ function App() {
         {!account ? <p role="status">{t('載入中')}</p> : <Profile key="new" profile={null}
           name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={async body => {
             const result = await act('profile', body);
-            if (result) setTutorial(true);
+            if (result) setTutorial('required');
             return result;
           }}
           install={<InstallApp {...install} language={language}/>}/>}
@@ -284,12 +299,15 @@ function App() {
       {page !== 'transport' && <PageHeader page={page} t={t}/>}
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
-        install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial(true)}/> :
+        install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared} language={language}/> :
         page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> : <Friends {...shared}/>}
     </div></div></main>}
     {feedback}
-    {tutorial && <Tutorial t={t} onClose={() => setTutorial(false)}/>}
+    {tutorial && <Tutorial t={t} required={tutorial === 'required'} onClose={() => {
+      if (tutorial === 'required') markTutorialDone();
+      setTutorial(false);
+    }}/>}
     <nav aria-label={t('設定')} className="tabbar">
       {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>
         <Icon name={icon} size={24}/><span className="tab-label">{t(label)}</span></a>)}

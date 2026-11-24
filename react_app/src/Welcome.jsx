@@ -28,7 +28,7 @@ export default function Welcome({t, install, signIn, ready}) {
     <div className="welcome-hero">
       <span className="welcome-badge"><img src="/pwa/icon-192.png" alt=""/></span>
       <h1>Welcome，<span className="welcome-mark">NTHU Friends</span></h1>
-      <p>{t(step === 'install' ? '先把 App 加到手機主畫面，使用起來更順手' : '一起探索清大，看看好友在校園的哪裡')}</p>
+      <p>{t(step === 'install' ? '把 App 加到手機主畫面，使用起來更順手' : '一起探索清大，看看好友在校園的哪裡')}</p>
     </div>
 
     {step === 'install' ? <section className="welcome-body" aria-label={t('下載教學')}>
