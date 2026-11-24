@@ -4,15 +4,8 @@ import {InviteForm} from './Schedule';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
 
-function csvField(value) {
-  const field = String(value);
-  return '"' + (/^[\s]*[=+@-]/.test(field) ? "'" : '') + field.replaceAll('"','""') + '"';
-}
-
-function exportTransfers(transfers, display, t) {
-  const lines = [[t('付款人'), t('收款人'), 'TWD'], ...transfers.map(({sender, recipient, cents}) =>
-    [display(sender), display(recipient), (cents / 100).toFixed(2)])];
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(row => row.map(csvField).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+function downloadTransfers(csv) {
+  const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
   link.download = 'transfers.csv';
@@ -20,8 +13,8 @@ function exportTransfers(transfers, display, t) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Ledger({id, token, revision, act, t}) {
-  const {data, error} = useData(query('ledger', {id}), token, revision);
+function Ledger({id, token, revision, act, t, language}) {
+  const {data, error} = useData(query('ledger', {id, lang: language}), token, revision);
   const [edit, setEdit] = useState(null);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!data) return <p role="status">{t('載入中')}</p>;
@@ -96,12 +89,12 @@ function Ledger({id, token, revision, act, t}) {
         {!archived && item.entry.editable && <button className="ghost" onClick={() => act('expense-void', {id, previous: item.entry})}>{t('復原')}</button>}
       </li>)}
     </ul> : <p role="status">{t('目前沒有需要轉帳的款項。')}</p>}
-    {remaining.length > 0 && <div><button className="secondary" onClick={() => exportTransfers(remaining, display, t)}>{t('下載轉帳清單')}</button></div>}
+    {remaining.length > 0 && <div><button className="secondary" onClick={() => downloadTransfers(data.csv)}>{t('下載轉帳清單')}</button></div>}
     {canFinish && <button className="finish-button" onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
   </div>;
 }
 
-export function Expenses({token, revision, act, t}) {
+export function Expenses({token, revision, act, t, language}) {
   const list = useData('activities', token, revision);
   const [id, setId] = useState('');
   const [archiveId, setArchiveId] = useState('');
@@ -138,7 +131,7 @@ export function Expenses({token, revision, act, t}) {
         }}><input name="name" aria-label={t('活動名稱')} placeholder={t('活動名稱')} maxLength={60} required autoFocus/>
           <button>{t('建立活動')}</button>
           {open.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
-        </form> : active ? <Ledger key={active} id={active} {...{token, revision, act, t}}/> :
+        </form> : active ? <Ledger key={active} id={active} {...{token, revision, act, t, language}}/> :
           <p role="status">{t('載入中')}</p>}
       </section>
     </div>
@@ -149,7 +142,7 @@ export function Expenses({token, revision, act, t}) {
           onClick={() => setArchiveId(item.id === archiveId ? '' : item.id)}>{item.name}</button>)}
       </div>
       {archived.some(item => item.id === archiveId) && <section className="card">
-        <Ledger key={archiveId} id={archiveId} {...{token, revision, act, t}}/>
+        <Ledger key={archiveId} id={archiveId} {...{token, revision, act, t, language}}/>
       </section>}
     </details>}
   </div>;

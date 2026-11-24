@@ -252,6 +252,26 @@ def campus_bus_route_plan(data, paths):
     return routes
 
 
+def campus_bus_animation_routes(data, paths):
+    """Compile route distances and bearings once for the browser's animation clock."""
+    routes = campus_bus_route_plan(data, paths)
+    for legs in routes.values():
+        for leg in legs:
+            points = leg.pop("points")
+            distance = 0.0
+            segments = []
+            for first, last in zip(points, points[1:]):
+                east = (last[0] - first[0]) * 101_060
+                north = (last[1] - first[1]) * 111_320
+                length = math.hypot(east, north)
+                if length:
+                    segments.append({"a": first, "b": last, "length": length, "start": distance,
+                                     "heading": math.degrees(math.atan2(east, north))})
+                    distance += length
+            leg.update(segments=segments, distance=distance)
+    return routes
+
+
 def scheduled_campus_trips(now, data, paths, horizon_seconds=0):
     """Return valid scheduled trips, with a look-ahead for in-browser animation."""
     if not data or not date.fromisoformat(data["valid_from"]) <= now.date() <= date.fromisoformat(data["valid_to"]):

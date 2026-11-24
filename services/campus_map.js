@@ -41,44 +41,12 @@ const MAP_BACKGROUND = "#eef0e6";
 const SOFT_LIGHT = {anchor: "viewport", color: "#fff8ec", intensity: 0.28, position: [1.4, 205, 38]};
 const LOCAL_STYLE = {version: 8, sources: {}, light: SOFT_LIGHT,
   layers: [{id: "background", type: "background", paint: {"background-color": MAP_BACKGROUND}}]};
-const GROUND_COLORS = {
-  campus: "#eceee0", open: "#e2e9d3", wood: "#b3cdb2", grass: "#d2e2c2", water: "#b5d8d4",
-};
-const SPORTS_COLORS = {infield: "#c6d3a6", pitch: "#a9c597", track: "#d3a796", lanes: "#fbf4e6"};
 const CAMPUS_TERRAIN_EXAGGERATION = 1.2;
 
 function styleFor(choice) {
   return STYLES[choice] || LOCAL_STYLE;
 }
 
-function pointInPolygon(lon, lat, polygon) {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [xi, yi] = polygon[i];
-    const [xj, yj] = polygon[j];
-    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-// Wall, roof and (where known) schematic height in metres.
-const MATERIALS = {
-  "總圖書館": ["#f2ede2", "#a9babd", 16],
-  "工程一館": ["#dcb6a3", "#d9cdbf", 34],
-  "台達館": ["#e2ddd2", "#93a7a8", 34],
-  "新齋": ["#d8b2a0", "#bdb6a8"],
-  "靜齋": ["#ece5d5", "#b8b6aa"],
-  "名人堂": ["#e0cbb5", "#a99282"],
-};
-// 其他建築：米白牆面，屋頂從幾個低彩度的顏色中依位置挑一個，避免整片一樣灰。
-const WALL = "#f3efe5";
-const ROOFS = ["#b7c6c6", "#d2ac99", "#bccbb9", "#cbc3b4", "#adbec4"];
-function roofFor(props) {
-  const [west = 0, south = 0] = props.bbox || [];
-  return ROOFS[Math.abs(Math.round((west * 7 + south * 13) * 1e4)) % ROOFS.length];
-}
-
-const CONSTRUCTION_NAME = "大禮堂";
 const CONSTRUCTION_SLOGAN = "打造未來的清華";
 
 function constructionSign(state) {
@@ -92,141 +60,51 @@ function constructionSign(state) {
 
 function addConstructionSite(state) {
   const {map, mapData} = state;
-  const site = mapData.buildings.features.find(feature => feature.properties.name === CONSTRUCTION_NAME);
-  const place = mapData.labels.find(item => item.name === CONSTRUCTION_NAME);
-  if (!site || !place) return;
-  const ring = site.geometry.coordinates[0];
-  const lonMeters = 111320 * Math.cos(place.lat * Math.PI / 180);
-  const point = (x, y) => [place.lon + x / lonMeters, place.lat + y / 111320];
-  const part = (outline, base, top, color) => ({
-    type: "Feature",
-    geometry: {type: "Polygon", coordinates: [[...outline, outline[0]]]},
-    properties: {base, top, color},
-  });
-  const box = (x, y, width, depth, base, top, color) =>
-    part([point(x, y), point(x + width, y), point(x + width, y + depth), point(x, y + depth)], base, top, color);
-  const fence = ring.slice(0, -1).map(([lon, lat], index) => {
-    const [nextLon, nextLat] = ring[index + 1];
-    const dx = (nextLon - lon) * lonMeters;
-    const dy = (nextLat - lat) * 111320;
-    const length = Math.hypot(dx, dy);
-    const offsetLon = -dy / length * 0.3 / lonMeters;
-    const offsetLat = dx / length * 0.3 / 111320;
-    return part([[lon + offsetLon, lat + offsetLat], [nextLon + offsetLon, nextLat + offsetLat],
-      [nextLon - offsetLon, nextLat - offsetLat], [lon - offsetLon, lat - offsetLat]], 0, 2.5, "#655a70");
-  });
-  map.addSource("campus-construction", {type: "geojson", data: {
-    type: "FeatureCollection",
-    features: [
-      part(ring.slice(0, -1), 0, 0.2, "#c5a37d"),
-      ...fence,
-      box(-6, 5, 10, 7, 0.2, 0.65, "#8e725e"),
-      box(3, 9, 4, 4, 0.2, 1, "#887d74"),
-      box(4, 10, 2, 2, 1, 17, "#e5a630"),
-      box(-9, 10, 21, 2, 16, 18, "#e5a630"),
-      box(10, 9.5, 3, 3, 14.5, 17, "#655a70"),
-    ],
-  }});
-  map.addLayer({id: "campus-construction", type: "fill-extrusion", source: "campus-construction",
-    paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
-      "fill-extrusion-height": ["get", "top"]}});
+  if (!mapData.construction) return;
+  map.addSource("campus-construction", {type: "geojson", data: mapData.construction});
+  map.addLayer(mapData.layers.construction);
   if (!state.constructionMarker) {
     state.constructionMarker = new state.lib.Marker({element: constructionSign(state), anchor: "bottom"})
-      .setLngLat([place.lon, place.lat]).addTo(map);
+      .setLngLat(mapData.construction_position).addTo(map);
   }
 }
 
 function updateBuildingOccupancy(state) {
   const signature = JSON.stringify(state.data.people);
   if (signature === state.occupancySignature && state.buildingData) return;
-  const features = state.mapData.buildings.features.flatMap(feature => {
-    const props = feature.properties;
-    if (props.name === CONSTRUCTION_NAME || (props.campus && props.name === "校園建築")) return [];
-    const [wall, roof, modelHeight] = MATERIALS[props.name] || (props.campus ? [WALL, roofFor(props)] : [props.color, "#d9d6c9"]);
-    const height = props.campus ? modelHeight ?? Math.max(10.8, Math.min(36, props.height * 1.45)) : 0;
-    const properties = {...props, color: wall, roof_color: roof, height};
-    const ring = feature.geometry.coordinates[0];
-    // Footprint junctions between the curved reading wing, atrium and stacks.
-    if (props.name === "總圖書館" && ring.length === 25 &&
-        ring[0][0] === 120.9945693 && ring[16][0] === 120.9944338) {
-      const section = (outline, height, color, roof_color) => ({
-        ...feature, geometry: {type: "Polygon", coordinates: [[...outline, outline[0]]]},
-        properties: {...properties, height, color, roof_color},
-      });
-      return [
-        section(ring.slice(3, 18), 16, wall, roof),
-        section([ring[2], ring[3], ...ring.slice(17, 20)], 12, "#a9c3c4", "#c5d6d5"),
-        section([...ring.slice(0, 3), ...ring.slice(19, -1)], 28, wall, roof),
-      ];
-    }
-    return [{...feature, properties}];
-  });
+  const features = state.mapData.buildings.features.map(feature => ({...feature, properties: {...feature.properties}}));
+  const occupants = new Map();
   for (const person of state.data.people) {
-    for (const feature of features) {
-      const [west, south, east, north] = feature.properties.bbox;
-      if (person.lon < west || person.lon > east || person.lat < south || person.lat > north) continue;
-      if (!pointInPolygon(person.lon, person.lat, feature.geometry.coordinates[0])) continue;
-      const props = feature.properties;
-      props.occupants = props.occupants === "無人" ? person.name : `${props.occupants}、${person.name}`;
-      if (props.campus) props.color = "#efd3b4";
-      break;
-    }
+    if (!features[person.building]) continue;
+    if (!occupants.has(person.building)) occupants.set(person.building, []);
+    occupants.get(person.building).push(person.name);
+  }
+  for (const [index, names] of occupants) {
+    const props = features[index].properties;
+    props.occupants = names.join("、");
+    if (props.campus) props.color = "#efd3b4";
   }
   state.buildingData = {type: "FeatureCollection", features};
   state.occupancySignature = signature;
-  if (state.map && state.map.getSource("campus-buildings")) {
-    state.map.getSource("campus-buildings").setData(state.buildingData);
-  }
+  state.map?.getSource("campus-buildings")?.setData(state.buildingData);
 }
 
-// OpenStreetMap relation 3927538: the outer shore and two island holes.
-const SUCCESS_LAKE = {
-  type: "Feature", properties: {kind: "water"},
-  geometry: {type: "Polygon", coordinates: [
-    [[120.9951183,24.7925484],[120.9950252,24.7924954],[120.9949089,24.7924819],[120.9948141,24.7925009],[120.9947425,24.7925324],[120.9947098,24.7925359],[120.9947416,24.7925993],[120.9947326,24.792646],[120.9946315,24.7927072],[120.9945805,24.7927728],[120.9945474,24.7928463],[120.9945433,24.7929435],[120.9944953,24.7929828],[120.9945782,24.7930641],[120.9948394,24.7932509],[120.9948812,24.7933386],[120.9948514,24.793471],[120.9948022,24.7935008],[120.994754,24.7935153],[120.9946941,24.7935403],[120.9946151,24.7935868],[120.9945551,24.7936224],[120.9945092,24.7937054],[120.9945641,24.7938641],[120.9946206,24.7939804],[120.994692,24.7940741],[120.9947726,24.7941577],[120.9948656,24.7941999],[120.9949303,24.7942122],[120.99508,24.7942408],[120.9954682,24.7942508],[120.9957295,24.7941906],[120.995872,24.7941311],[120.996058,24.7940348],[120.9964144,24.7938512],[120.9965849,24.7937623],[120.9966483,24.7937245],[120.9967036,24.7936663],[120.9967325,24.7934887],[120.9966766,24.7933247],[120.9965351,24.7931634],[120.9963684,24.7930339],[120.9962288,24.7929861],[120.9961055,24.793023],[120.9959832,24.7930776],[120.9958523,24.7931218],[120.9951183,24.7925484]],
-    [[120.9951202,24.793638],[120.9951788,24.7935628],[120.9950807,24.7934996],[120.995022,24.7935748],[120.9951202,24.793638]],
-    [[120.9964486,24.7936584],[120.9964898,24.7936753],[120.9965274,24.7936763],[120.9965598,24.7936772],[120.9966064,24.7936549],[120.9966284,24.7936225],[120.9966372,24.7935891],[120.9966323,24.793537],[120.9966035,24.7934968],[120.9965724,24.7934742],[120.9965382,24.7934579],[120.9964889,24.7934531],[120.9964652,24.793462],[120.9964492,24.7934679],[120.9964207,24.7934886],[120.9964015,24.7935167],[120.9963973,24.7935505],[120.996403,24.7935882],[120.9964257,24.7936288],[120.9964486,24.7936584]]
-  ]},
-};
-
 function addScenery(state) {
-  const map = state.map;
+  const {map, mapData} = state;
   if (map.getSource("campus-ground")) return;
-  const boundary = {type: "FeatureCollection", features: state.mapData.boundary.map(ring => ({
-    type: "Feature", geometry: {type: "Polygon", coordinates: [ring]}, properties: {},
-  }))};
-  map.addSource("campus-boundary", {type: "geojson", data: boundary});
-  map.addLayer({id: "campus-floor", type: "fill", source: "campus-boundary",
-    paint: {"fill-color": GROUND_COLORS.campus, "fill-opacity": 0.95}});
-  map.addSource("campus-ground", {type: "geojson", data: {type: "FeatureCollection", features: [...state.mapData.ground.features, SUCCESS_LAKE]}, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'});
-  map.addLayer({id: "campus-landscape", type: "fill", source: "campus-ground",
-    filter: ["!=", ["get", "kind"], "water"],
-    paint: {"fill-color": ["match", ["get", "kind"], "wood", GROUND_COLORS.wood,
-      "grass", GROUND_COLORS.grass, GROUND_COLORS.open], "fill-opacity": 0.86}});
-  map.addLayer({id: "campus-water", type: "fill", source: "campus-ground",
-    filter: ["==", ["get", "kind"], "water"],
-    paint: {"fill-color": GROUND_COLORS.water}});
-  map.addLayer({id: "campus-shoreline", type: "line", source: "campus-ground",
-    filter: ["==", ["get", "kind"], "water"],
-    paint: {"line-color": "#e8e1cf", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 3]}});
-  map.addSource("campus-roads", {type: "geojson", data: state.mapData.roads});
-  map.addLayer({id: "campus-street-casing", type: "line", source: "campus-roads",
-    filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#d6d4c6", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 2, 18, 10]}});
-  map.addLayer({id: "campus-streets", type: "line", source: "campus-roads",
-    filter: ["==", ["get", "class"], "street"], paint: {"line-color": "#f8f6ef", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1, 18, 8]}});
-  map.addLayer({id: "campus-walkways", type: "line", source: "campus-roads",
-    filter: ["==", ["get", "class"], "path"], paint: {"line-color": "#efe7d6", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 3], "line-opacity": 0.9}});
-  map.addSource("campus-sports-ground", {type: "geojson", data: CAMPUS_SPORTS_GROUND});
-  for (const kind of ["infield", "pitch", "track"]) {
-    map.addLayer({id: `campus-sports-${kind}`, type: "fill", source: "campus-sports-ground",
-      filter: ["==", ["get", "kind"], kind],
-      paint: {"fill-color": SPORTS_COLORS[kind],
-        "fill-outline-color": kind === "pitch" ? "#e8efda" : SPORTS_COLORS[kind]}});
+  for (const [id, data] of Object.entries({
+    "campus-boundary": mapData.boundary,
+    "campus-ground": mapData.ground,
+    "campus-roads": mapData.roads,
+    "campus-sports-ground": mapData.sports,
+  })) {
+    const source = {type: "geojson", data};
+    if (id === "campus-ground") {
+      source.attribution = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
+    }
+    map.addSource(id, source);
   }
-  map.addLayer({id: "campus-sports-lanes", type: "line", source: "campus-sports-ground", minzoom: 15.5,
-    filter: ["==", ["get", "kind"], "lanes"],
-    paint: {"line-color": SPORTS_COLORS.lanes, "line-opacity": 0.82,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15.5, 0.55, 18, 1.25]}});
+  for (const layer of mapData.layers.scenery) map.addLayer(layer);
 }
 
 function addSurroundings(state) {
@@ -234,209 +112,33 @@ function addSurroundings(state) {
   if (!surroundings || !map?.getLayer("campus-floor") || map.getSource("campus-surroundings") ||
       (STYLES[state.styleChoice] && !state.onlineStyleFailed)) return;
   map.addSource("campus-surroundings", {type: "geojson", data: surroundings});
-  map.addLayer({id: "surrounding-parks", type: "fill", source: "campus-surroundings",
-    filter: ["in", ["get", "kind"], ["literal", ["water", "green"]]],
-    paint: {"fill-color": ["match", ["get", "kind"], "water", "#bcd8d4", "#d3e0c6"]}}, "campus-floor");
-  map.addLayer({id: "surrounding-road-casing", type: "line", source: "campus-surroundings",
-    filter: ["in", ["get", "kind"], ["literal", ["main", "local"]]],
-    layout: {"line-join": "round", "line-cap": "round"},
-    paint: {"line-color": "#dcd6c8", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.3, 17, 5]}}, "campus-floor");
-  map.addLayer({id: "surrounding-streets", type: "line", source: "campus-surroundings",
-    filter: ["in", ["get", "kind"], ["literal", ["main", "local", "path", "stream"]]],
-    layout: {"line-join": "round", "line-cap": "round"},
-    paint: {"line-color": ["match", ["get", "kind"], "main", "#f9f3e4", "stream", "#b3d1cd", "#fbfaf4"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17,
-        ["match", ["get", "kind"], "main", 4.1, "local", 3.2, 1.5]]}}, "campus-floor");
-}
-
-function treePolygon(lon, lat, radius, seed) {
-  const points = [];
-  for (let side = 0; side < 8; side++) {
-    const angle = side * Math.PI / 4 + seed * 0.41;
-    // Opposite pairs keep all three tiers centered over the trunk on terrain.
-    const irregularity = 0.88 + 0.17 * (1 + Math.sin(seed * 13 + (side % 4) * 7));
-    const distance = radius * irregularity;
-    points.push([lon + Math.cos(angle) * distance / (111320 * Math.cos(lat * Math.PI / 180)),
-      lat + Math.sin(angle) * distance / 111320]);
-  }
-  points.push(points[0]);
-  return points;
-}
-
-function addTrees(state) {
-  const map = state.map;
-  if (map.getSource("campus-trees")) return;
-  const features = [];
-  state.mapData.trees.forEach(([sourceLon, sourceLat], index) => {
-    const offsetX = (Math.sin(index * 18.71) + Math.sin(index * 5.37)) * 3.2;
-    const offsetY = (Math.cos(index * 12.43) + Math.sin(index * 8.91)) * 3.2;
-    const lon = sourceLon + offsetX / (111320 * Math.cos(sourceLat * Math.PI / 180));
-    const lat = sourceLat + offsetY / 111320;
-    const scale = 1.55 + (0.5 + 0.5 * Math.sin(index * 7.63)) * 0.95;
-    const deciduous = index % 5 !== 0;
-    const canopy = ["#a8c49c", "#93b690", "#bcd3a5", "#ecc8cb", "#9fc2a3", "#b2cba0", "#8fb08f"][index % 7];
-    for (const [tier, radius, base, height, color] of [
-      ["trunk", 0.76 * scale, 0, 3.45 * scale, "#a08b70"],
-      ["lower", (deciduous ? 3.85 : 2.8) * scale, 2.2 * scale, 5.5 * scale,
-        deciduous ? canopy : "#7a9e86"],
-      ["upper", (deciduous ? 2.95 : 1.9) * scale, 5.1 * scale, 7.5 * scale,
-        deciduous ? canopy : "#668c76"],
-    ]) {
-      features.push({type: "Feature", geometry: {type: "Polygon", coordinates: [treePolygon(lon, lat, radius, index)]},
-        properties: {tier, base, height, color}});
-    }
-  });
-  map.addSource("campus-trees", {type: "geojson", data: {type: "FeatureCollection", features}});
-  for (const tier of ["trunk", "lower", "upper"]) {
-    map.addLayer({id: `campus-trees-${tier}`, type: "fill-extrusion", source: "campus-trees", minzoom: 15.4,
-      filter: ["==", ["get", "tier"], tier], paint: {"fill-extrusion-color": ["get", "color"],
-        "fill-extrusion-base": ["get", "base"], "fill-extrusion-height": ["get", "height"],
-        "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true}});
-  }
+  for (const layer of state.mapData.layers.surroundings) map.addLayer(layer, "campus-floor");
 }
 
 function addBuildings(state) {
   if (state.map.getSource("campus-buildings")) return;
   state.map.addSource("campus-buildings", {type: "geojson", data: state.buildingData});
-  state.map.addLayer({id: "campus-buildings-flat", type: "fill", source: "campus-buildings",
-    filter: ["==", ["get", "campus"], false], paint: {"fill-color": ["get", "color"],
-      "fill-outline-color": "#c9cfc1", "fill-opacity": 0.85}});
-  state.map.addLayer({id: "campus-building-footprints", type: "fill", source: "campus-buildings",
-    filter: ["==", ["get", "campus"], true], paint: {"fill-color": "#d7d9cb",
-      "fill-outline-color": "#c3c6b5", "fill-opacity": 0.82}});
-  state.map.addLayer({
-    id: "campus-buildings-3d",
-    type: "fill-extrusion",
-    source: "campus-buildings",
-    filter: ["==", ["get", "campus"], true],
-    paint: {
-      "fill-extrusion-color": ["get", "color"],
-      "fill-extrusion-height": ["get", "height"],
-      "fill-extrusion-base": 0,
-      "fill-extrusion-opacity": 1,
-      "fill-extrusion-vertical-gradient": false,
-    },
-  });
-  state.map.addLayer({
-    id: "campus-building-roofs",
-    type: "fill-extrusion",
-    source: "campus-buildings",
-    filter: ["==", ["get", "campus"], true],
-    paint: {
-      "fill-extrusion-color": ["get", "roof_color"],
-      "fill-extrusion-base": ["get", "height"],
-      "fill-extrusion-height": ["+", ["get", "height"], 1.1],
-      "fill-extrusion-opacity": 1,
-    },
-  });
+  for (const layer of state.mapData.layers.buildings) state.map.addLayer(layer);
 }
 
-function extrusionAnchor(ring) {
-  // MapLibre anchors each extrusion at the average of its unique closing-ring vertices.
-  const points = ring.slice(0, -1);
-  const sum = points.reduce(([lon, lat], point) => [lon + point[0], lat + point[1]], [0, 0]);
-  return sum.map(value => value / points.length);
-}
-
-function foundationSegments(edges, outward, lonMeters, wallAnchor) {
-  const foundations = [];
-  for (const edge of edges) {
-    const count = Math.ceil(edge.length / 7);
-    const nx = outward * -edge.dy / edge.length / lonMeters;
-    const ny = outward * edge.dx / edge.length / 111320;
-    const point = (t, inset) => [
-      edge.start[0] + (edge.end[0] - edge.start[0]) * t + nx * inset,
-      edge.start[1] + (edge.end[1] - edge.start[1]) * t + ny * inset,
-    ];
-    for (let i = 0; i < count; i++) {
-      const a = i / count, b = (i + 1) / count;
-      const ring = [point(a, -0.7), point(b, -0.7), point(b, 0.05), point(a, 0.05)];
-      ring.push(ring[0]);
-      foundations.push({wallAnchor, anchor: extrusionAnchor(ring),
-        geometry: {type: "Polygon", coordinates: [ring]}});
-    }
-  }
-  return foundations;
-}
-
-function addArchitecture(state) {
-  const map = state.map;
-  if (map.getSource("campus-architecture")) return;
-  const columns = [];
-  const foundations = [];
-  // OSM way 257800405 follows the concrete bridge to the island pavilion.
-  const [a, b] = [[120.9948653,24.7934226],[120.9950781,24.793557]];
-  const dx = (b[0] - a[0]) * 101060;
-  const dy = (b[1] - a[1]) * 111320;
-  const length = Math.hypot(dx, dy);
-  const nx = -dy / length * 1.4 / 101060;
-  const ny = dx / length * 1.4 / 111320;
-  const deck = [[a[0]+nx,a[1]+ny], [b[0]+nx,b[1]+ny], [b[0]-nx,b[1]-ny], [a[0]-nx,a[1]-ny]];
-  const bridge = {type: "Feature", geometry: {type: "Polygon", coordinates: [[...deck, deck[0]]]},
-    properties: {base: 0.7, top: 1.25, color: "#ddd2bf"}};
-  // Keep windows on phones while limiting the amount of 3D geometry.
-  const maxWindowsPerFloor = state.compact ? 4 : 10;
-  const maxFloors = state.compact ? 3 : 9;
-  const windowHalfWidthMeters = state.compact ? 2 : 1.5;
-  for (const building of state.buildingData.features) {
-    const {campus, height} = building.properties;
-    if (!campus || height < 4) continue;
-    const ring = building.geometry.coordinates[0];
-    const wallAnchor = extrusionAnchor(ring);
-    const color = building.properties.name === "總圖書館" ? "#8fb0b6" : "#a3b9b8";
-    const latitude = ring[0][1];
-    const lonMeters = 111320 * Math.cos(latitude * Math.PI / 180);
-    const latMeters = 111320;
-    const area = ring.slice(0, -1).reduce((total, point, index) => {
-      const next = ring[index + 1];
-      return total + point[0] * next[1] - next[0] * point[1];
-    }, 0);
-    const outward = area > 0 ? -1 : 1;
-    const edges = ring.slice(0, -1).map((start, index) => {
-      const end = ring[index + 1];
-      const dx = (end[0] - start[0]) * lonMeters;
-      const dy = (end[1] - start[1]) * latMeters;
-      return {start, end, dx, dy, length: Math.hypot(dx, dy)};
-    }).filter(edge => edge.length > 0);
-    foundations.push(...foundationSegments(edges, outward, lonMeters, wallAnchor));
-    const floors = Math.max(1, Math.min(9, Math.floor((height - 1.2) / 3.2)));
-    const visibleFloors = Math.min(floors, maxFloors);
-    for (const edge of edges.filter(edge => edge.length >= 5).sort((a, b) => b.length - a.length).slice(0, 4)) {
-      const count = Math.max(2, Math.min(maxWindowsPerFloor, Math.floor(edge.length / 3.6)));
-      const normalX = outward * -edge.dy / edge.length;
-      const normalY = outward * edge.dx / edge.length;
-      for (let windowIndex = 0; windowIndex < count; windowIndex++) {
-        const along = (windowIndex + 0.5) / count;
-        const halfWidth = Math.min(0.36 / count, windowHalfWidthMeters / edge.length);
-        const corners = [
-          [along - halfWidth, -0.18], [along + halfWidth, -0.18],
-          [along + halfWidth, 0.32], [along - halfWidth, 0.32],
-        ].map(([fraction, offset]) => [
-          edge.start[0] + (edge.end[0] - edge.start[0]) * fraction + normalX * offset / lonMeters,
-          edge.start[1] + (edge.end[1] - edge.start[1]) * fraction + normalY * offset / latMeters,
-        ]);
-        corners.push(corners[0]);
-        const rows = [];
-        for (let row = 0; row < visibleFloors; row++) {
-          const floor = visibleFloors === 1 ? 0 : Math.round(row * (floors - 1) / (visibleFloors - 1));
-          const base = floor * 3.2 + 1.4;
-          rows.push({base, top: Math.min(base + 1.45, height - 0.35)});
-        }
-        columns.push({wallAnchor, windowAnchor: extrusionAnchor(corners),
-          geometry: {type: "Polygon", coordinates: [corners]}, rows, color});
-      }
-    }
-  }
-  state.architecture = {bridge, columns, foundations};
-  map.addSource("campus-architecture", {type: "geojson", data: {type: "FeatureCollection", features: [bridge]}});
+function addDetails(state) {
+  const {map, details} = state;
+  if (!details || !map?.getLayer("campus-buildings-3d") || map.getSource("campus-architecture")) return;
+  state.architecture = {...details.architecture};
+  map.addSource("campus-architecture", {type: "geojson",
+    data: {type: "FeatureCollection", features: [state.architecture.bridge]}});
   map.addLayer({id: "campus-foundations", type: "fill-extrusion", source: "campus-architecture",
     filter: ["==", ["get", "foundation"], true],
     paint: {"fill-extrusion-color": "#d4cdbd", "fill-extrusion-base": 0,
       "fill-extrusion-height": ["get", "top"]}}, "campus-buildings-3d");
+  const before = map.getLayer("campus-construction") ? "campus-construction" : undefined;
   map.addLayer({id: "campus-windows", type: "fill-extrusion", source: "campus-architecture", minzoom: 15,
     filter: ["!", ["has", "foundation"]],
     paint: {"fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"],
-      "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 0.92}});
+      "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 0.92}}, before);
+  map.addSource("campus-trees", {type: "geojson", data: details.trees});
+  for (const layer of state.mapData.layers.trees) map.addLayer(layer, before);
+  alignArchitecture(state);
 }
 
 function alignArchitecture(state) {
@@ -447,14 +149,11 @@ function alignArchitecture(state) {
   // Each small window polygon gets its own terrain offset in MapLibre.
   // Compensate for the difference so its floors line up with the parent wall.
   const elevation = (point) => state.map.queryTerrainElevation(point) ?? 0;
-  const wallElevations = new Map();
-  const offsetAt = (wallAnchor, point) => {
-    if (!wallElevations.has(wallAnchor)) wallElevations.set(wallAnchor, elevation(wallAnchor));
-    return Math.round((wallElevations.get(wallAnchor) - elevation(point)) * 10) / 10;
-  };
-  const offsets = architecture.columns.map(({wallAnchor, windowAnchor}) => offsetAt(wallAnchor, windowAnchor));
+  const wallElevations = architecture.wallAnchors.map(elevation);
+  const offsetAt = (wall, point) => Math.round((wallElevations[wall] - elevation(point)) * 10) / 10;
+  const offsets = architecture.columns.map(({wall, windowAnchor}) => offsetAt(wall, windowAnchor));
   // MapLibre's walls extend 10 m below their anchor. Extend their footings on steeper sides.
-  const footings = architecture.foundations.map(({wallAnchor, anchor}) => Math.max(0, offsetAt(wallAnchor, anchor) - 7));
+  const footings = architecture.foundations.map(({wall, anchor}) => Math.max(0, offsetAt(wall, anchor) - 7));
   if (architecture.offsets && offsets.every((offset, index) => offset === architecture.offsets[index]) &&
       footings.every((height, index) => height === architecture.footings[index])) return;
   architecture.offsets = offsets;
@@ -509,25 +208,6 @@ function transportItems(state) {
     ...(state.data.bus_stops || []).map(stop => ({...stop, type: "stop"})),
   ];
 }
-
-function compileBusLeg(leg) {
-  let distance = 0;
-  const segments = [];
-  for (let i = 1; i < leg.points.length; i++) {
-    const [a, b] = [leg.points[i - 1], leg.points[i]];
-    const east = (b[0] - a[0]) * 101060;
-    const north = (b[1] - a[1]) * 111320;
-    const length = Math.hypot(east, north);
-    if (!length) continue;
-    segments.push({a, b, length, start: distance, heading: Math.atan2(east, north) * 180 / Math.PI});
-    distance += length;
-  }
-  return {...leg, segments, distance};
-}
-
-const BUS_ROUTES = Object.fromEntries(
-  Object.entries(CAMPUS_BUS_ROUTES).map(([line, legs]) => [line, legs.map(compileBusLeg)]),
-);
 
 function positionScheduledBus(trip, nowMs) {
   const elapsed = (nowMs - trip.departure_ms) / 1000;
@@ -960,9 +640,10 @@ function drawCampusPreview(state) {
     context.lineWidth = main ? 2 : 0.85;
     context.stroke();
   }
-  for (const ring of map.boundary) fill([ring], GROUND_COLORS.campus);
-  for (const feature of [...map.ground.features, SUCCESS_LAKE]) {
-    fill(feature.geometry.coordinates, GROUND_COLORS[feature.properties.kind] || GROUND_COLORS.open);
+  const {ground, sports} = map.preview;
+  for (const feature of map.boundary.features) fill(feature.geometry.coordinates, ground.campus);
+  for (const feature of map.ground.features) {
+    fill(feature.geometry.coordinates, ground[feature.properties.kind] || ground.open);
   }
   for (const road of map.roads.features) {
     context.beginPath();
@@ -971,13 +652,13 @@ function drawCampusPreview(state) {
     context.strokeStyle = "#fffdf1";
     context.stroke();
   }
-  for (const {geometry, properties: {kind}} of CAMPUS_SPORTS_GROUND.features) {
+  for (const {geometry, properties: {kind}} of map.sports.features) {
     if (geometry.type === "Polygon") {
-      fill(geometry.coordinates, SPORTS_COLORS[kind]);
+      fill(geometry.coordinates, sports[kind]);
     } else {
       context.beginPath();
       for (const lane of geometry.coordinates) trace(lane);
-      context.strokeStyle = SPORTS_COLORS[kind];
+      context.strokeStyle = sports[kind];
       context.lineWidth = 0.65;
       context.stroke();
     }
@@ -985,8 +666,8 @@ function drawCampusPreview(state) {
   for (const building of state.buildingData.features) {
     fill(building.geometry.coordinates, building.properties.color);
   }
-  const site = map.buildings.features.find(feature => feature.properties.name === CONSTRUCTION_NAME);
-  if (site) fill(site.geometry.coordinates, "#c5a37d");
+  const site = map.construction?.features[0];
+  if (site) fill(site.geometry.coordinates, site.properties.color);
   for (const [index, point] of map.trees.entries()) {
     const [x, y] = project(point);
     context.beginPath();
@@ -1016,9 +697,9 @@ function drawCampusPreview(state) {
     marker.style.top = `${y}px`;
     return [marker];
   }));
-  const construction = map.labels.find(place => place.name === CONSTRUCTION_NAME);
+  const construction = map.construction_position;
   if (construction) {
-    const [x, y] = project([construction.lon, construction.lat]);
+    const [x, y] = project(construction);
     const sign = constructionSign(state);
     sign.style.left = `${x}px`;
     sign.style.top = `${y}px`;
@@ -1290,6 +971,16 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       attributionControl: {compact: compactAttribution},
     });
     state.map = map;
+    const detailsUrl = new URL("./campus-map-details.json", import.meta.url);
+    if (state.compact) detailsUrl.searchParams.set("compact", "1");
+    fetch(detailsUrl).then(response => {
+      if (!response.ok) throw new Error("Campus geometry unavailable");
+      return response.json();
+    }).then(details => {
+      if (parentElement.__campusMapState !== state) return;
+      state.details = details;
+      addDetails(state);
+    }).catch(error => console.warn("Campus geometry unavailable", error));
     // 地圖資料來源只留一個預設收起的 ⓘ 按鈕，點了才展開。
     map.on("load", () => parentElement.querySelector(".maplibregl-ctrl-attrib")?.removeAttribute("open"));
     map.on("dragstart", () => { state.manualMapView = true; });
@@ -1303,8 +994,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       addScenery(state);
       addSurroundings(state);
       addBuildings(state);
-      addArchitecture(state);
-      addTrees(state);
+      addDetails(state);
       addConstructionSite(state);
       addTransportModels(state);
       addCampusSignal(map);

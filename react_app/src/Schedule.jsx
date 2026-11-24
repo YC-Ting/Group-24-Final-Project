@@ -11,7 +11,6 @@ const periodTimes = [
   '18:30–19:20', '19:30–20:20', '20:30–21:20', '21:30–22:20',
 ];
 const clock = value => [Math.floor(value / 60), value % 60].map(x => String(x).padStart(2, '0')).join(':');
-const minutes = value => value.split(':').map(Number).reduce((h, m) => h * 60 + m);
 const localDate = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
 const addDays = (value, delta) => new Date(Date.parse(value + 'T00:00:00Z') + delta * 86400000).toISOString().slice(0, 10);
 const monday = () => {
@@ -29,57 +28,16 @@ function WeekPicker({week, setWeek, t}) {
   </div>;
 }
 
-function mergeAgendaCourses(blocks) {
-  const startsByPreviousEnd = new Map(periodTimes.slice(1).map((range, index) =>
-    [minutes(range.split('–')[0]), minutes(periodTimes[index].split('–')[1])]));
-  const items = [...blocks].sort((a, b) => a.start - b.start);
-  const merged = [];
-  for (const block of items) {
-    const previousEnd = startsByPreviousEnd.get(block.start);
-    const matches = candidate => candidate.kind === 'course' && candidate.title === block.title &&
-      candidate.detail === block.detail;
-    const previous = block.kind === 'course' ? merged.filter(candidate =>
-      matches(candidate) && candidate.end === previousEnd) : [];
-    if (previous.length === 1 && items.filter(candidate => matches(candidate) && candidate.start === block.start).length === 1) {
-      previous[0].end = block.end;
-    } else {
-      merged.push({...block});
-    }
-  }
-  return merged;
-}
-
-function timeLanes(blocks) {
-  const items = [...blocks].sort((a,b) => a.start - b.start || b.end - a.end);
-  const result = [];
-  let cluster = [];
-  let ends = [];
-  function flush() {
-    result.push(...cluster.map(item => ({...item, lanes: ends.length})));
-    ends = [];
-    cluster = [];
-  }
-  for (const block of items) {
-    if (ends.length && Math.max(...ends) <= block.start) flush();
-    const available = ends.findIndex(end => end <= block.start);
-    const lane = available < 0 ? ends.length : available;
-    ends[lane] = block.end;
-    cluster.push({...block, lane});
-  }
-  flush();
-  return result;
-}
-
-function WeekGrid({data, week, t, available = false, onEvent}) {
+function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent}) {
   const [full, setFull] = useState(false);
   const scroller = useRef(null);
   const zoom = usePinchZoom(scroller);
   const hour = 48 * zoom;          // 每小時的高度（px）
   const perMinute = hour / 60;
   const dates = days.map((_, index) => addDays(week, index));
-  const all = Object.values(data || {}).flat().filter(block => block.start !== 0 || block.end !== 1440);
-  const start = full ? 0 : (available ? 480 : Math.min(420, ...all.map(block => Math.floor(block.start / 60) * 60)));
-  const finish = full ? 1440 : (available ? 1320 : Math.max(1380, ...all.map(block => Math.ceil(block.end / 60) * 60)));
+  const visible = full ? fullLayout : layout;
+  const start = visible?.start ?? (available ? 480 : 420);
+  const finish = visible?.finish ?? (available ? 1320 : 1380);
   const hours = (finish - start) / 60;
   return <>
     {available && <label><input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)}/> {t('顯示全天時段')}</label>}
@@ -93,8 +51,7 @@ function WeekGrid({data, week, t, available = false, onEvent}) {
       </div>)}</>}
       <div className="time-axis" style={{height: hours * hour}}>{Array.from({length: hours}, (_, i) => <span key={i}>{clock(start + i * 60)}</span>)}</div>
       {dates.map(date => <div className="time-day" key={date} style={{height: hours * hour}}>
-        {timeLanes((available ? data?.[date] || [] : mergeAgendaCourses(data?.[date] || [])).filter(block => (available || block.start !== 0 || block.end !== 1440) && block.start < finish && block.end > start)
-          .map(block => ({...block, start: Math.max(start, block.start), end: Math.min(finish, block.end)}))).map((block, i) => {
+        {(visible?.days[date] || []).map((block, i) => {
             const title = available ? t('大家都有空') : block.title;
             const time = clock(block.start) + '–' + clock(block.end);
             const editable = !available && block.event_id && onEvent;
@@ -183,33 +140,17 @@ export function Agenda({token, revision, act, t}) {
   return <section className="card"><WeekPicker {...{week, setWeek, t}}/>
     {error && <p role="alert">{t(error)}</p>}
     <button type="button" className="add-event" onClick={() => setDialog({})}>＋ {t('新增行程')}</button>
-    <WeekGrid data={data?.days} onEvent={edit} {...{week, t}}/>
+    <WeekGrid data={data?.days} layout={data?.layout} onEvent={edit} {...{week, t}}/>
     {dialog && <EventDialog event={dialog.event} date={localDate() >= week && localDate() <= addDays(week, 6) ? localDate() : week} {...{act, t}} onClose={() => setDialog(null)}/>}
   </section>;
-}
-
-function courseRuns(slots) {
-  const selected = new Set(slots.map(slot => String(slot).toLowerCase()));
-  const runs = [];
-  for (const [index, period] of periods.entries()) {
-    if (!selected.has(period)) continue;
-    const previous = runs.at(-1);
-    if (previous?.end === index) previous.end = index + 1;
-    else runs.push({start: index, end: index + 1});
-  }
-  return runs;
-}
-
-function courseRange(start, end) {
-  return periodTimes[start].split('–')[0] + '–' + periodTimes[end - 1].split('–')[1];
 }
 
 function CourseRows({courses, action, t}) {
   return <ul className="entries">{courses.map(course => <li key={course.course_id}>
     <div><strong>{course.course_english_name && document.documentElement.lang !== 'zh-TW' ? course.course_english_name : course.course_name}</strong>
       <small>{[course.course_teacher_name, course.course_classroom].filter(Boolean).join(' · ')}</small>
-      {days.flatMap(day => courseRuns(course.course_time?.[day] || []).map(({start, end}) =>
-        <small key={day + start}>{t('星期' + day)} {courseRange(start, end)}</small>))}
+      {course.display_times?.map(({day, start, time}) =>
+        <small key={day + start}>{t('星期' + day)} {time}</small>)}
     </div>
     {action && action(course)}
   </li>)}</ul>;
@@ -223,7 +164,8 @@ function courseTone(id) {
   return courseTones[(hash >>> 0) % courseTones.length];
 }
 
-function TimetableGrid({courses, showWeekend, t}) {
+function TimetableGrid({courses, grid, showWeekend, t}) {
+  const coursesById = new Map(courses.map(course => [course.course_id, course]));
   const visibleDays = showWeekend ? days : days.slice(0, 5);
   const weekdays = new Intl.DateTimeFormat(document.documentElement.lang, {weekday: 'short', timeZone: 'UTC'});
   const detailId = useId();
@@ -243,15 +185,14 @@ function TimetableGrid({courses, showWeekend, t}) {
       </div>
       {visibleDays.map((day, index) => {
         const dayLabel = t('星期' + day);
-        const blocks = timeLanes(courses.flatMap(course =>
-          courseRuns(course.course_time?.[day] || []).map(run => ({...run, course}))));
+        const blocks = grid[day];
         return <section className="timetable-day" aria-label={dayLabel} key={day}>
           <div className="timetable-day-heading" aria-hidden="true">
             <span className="timetable-full-label">{dayLabel}</span>
             <span className="timetable-short-day">{weekdays.format(Date.UTC(2024, 0, 1 + index))}</span>
           </div>
-          <div className="timetable-track">{blocks.map(({course, start, end, lane, lanes}) => {
-            const time = courseRange(start, end);
+          <div className="timetable-track">{blocks.map(({course_id, start, end, lane, lanes, time}) => {
+            const course = coursesById.get(course_id);
             const long = end - start > 1;
             return <div className="timetable-block" key={course.course_id + '-' + start}
               style={{gridRow: (start + 1) + ' / ' + (end + 1), insetInlineStart: (100 * lane / lanes) + '%', width: (100 / lanes) + '%'}}>
@@ -279,20 +220,20 @@ function TimetableGrid({courses, showWeekend, t}) {
   </>;
 }
 
-export function Timetable({token, revision, act, courses, error, t}) {
+export function Timetable({token, revision, act, timetable, error, t}) {
   const [view, setView] = useState('mine');
   const [showWeekend, setShowWeekend] = useState(null);
   const [search, setSearch] = useState('');
-  const saved = useData(token ? 'schedule' : '', token, revision);
-  const results = useData(search.trim() && token ? query('courses', {q: search}) : '', token);
+  const saved = useData(token ? query('schedule', {layout: 1}) : '', token, revision);
+  const results = useData(search.trim() && token ? query('courses', {q: search, layout: 1}) : '', token);
   const friends = useData(token ? 'friends' : '', token, revision);
   const [id, setId] = useState('');
-  const friend = useData(view === 'friend' && id && query('friend-schedule', {id}), token, revision);
+  const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1}), token, revision);
   const ownView = !!token && view === 'mine';
-  const shown = token ? (ownView ? saved.data : friend.data) : courses;
+  const viewData = token ? (ownView ? saved.data : friend.data) : timetable;
+  const shown = viewData?.courses;
   const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
-  const weekendsVisible = showWeekend ?? Boolean(shown?.some(course =>
-    days.slice(5).some(day => course.course_time?.[day]?.length)));
+  const weekendsVisible = showWeekend ?? Boolean(viewData?.has_weekend);
   return <section className={token ? 'card timetable-view' : 'stack timetable-view'}>
     <div className="timetable-toolbar">
       {token ? <div className="chips" role="group" aria-label={t('課表')}>
@@ -309,8 +250,8 @@ export function Timetable({token, revision, act, courses, error, t}) {
       </select>
     </label>}
     {errorText && <p role="alert">{t(errorText)}</p>}
-    {shown === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
-    {Array.isArray(shown) && <TimetableGrid courses={shown} showWeekend={weekendsVisible} t={t}/>}
+    {viewData === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
+    {Array.isArray(shown) && <TimetableGrid courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}
     {ownView && <>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
         <CourseRows courses={results.data || []} t={t} action={course => <button disabled={!!shown?.some(item => item.course_id === course.course_id)} onClick={() => act('course-add', {id: course.course_id})}>{t('加入課表')}</button>}/></details>
@@ -382,7 +323,7 @@ export function CalendarGroups({token, revision, act, t}) {
     {id && !creating && <><InviteForm names={free.data?.invitees} t={t} submit={ids => act('group-invite', {id, ids})}/>
       <WeekPicker {...{week, setWeek, t}}/>
       {free.data && <p role="status">{Object.values(free.data.members).join(' · ')}</p>}
-      {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available data={free.data.days} {...{week, t}}/> : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
+      {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available layout={free.data.layout} fullLayout={free.data.full_layout} {...{week, t}}/> : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
     </>}
   </section>;
 }

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from starlette.exceptions import HTTPException
+from starlette.testclient import TestClient
 
 from react_app import server
 
@@ -86,3 +87,26 @@ class ReactApiTests(unittest.TestCase):
         self.assertEqual(module.status_code, 200)
         self.assertIn(b"export default function", module.body)
         self.assertTrue((server.ROOT / "static/campus-preview.webp").is_file())
+
+    def test_map_details_are_compressed_and_public_in_both_profiles(self):
+        client = TestClient(server.app)
+        for profile in ("0", "1"):
+            with self.subTest(profile=profile):
+                response = client.get("/campus-map-details.json", params={"compact": profile},
+                                      headers={"Accept-Encoding": "gzip"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["Content-Encoding"], "gzip")
+                self.assertTrue(response.json()["architecture"]["columns"])
+
+    def test_friend_schedule_layout_preserves_private_and_legacy_responses(self):
+        request = SimpleNamespace(path_params={"action": "friend-schedule"}, query_params={"id": "friend", "layout": "1"},
+                                  method="GET", headers={"authorization": "Bearer session"})
+        with patch.object(server, "identity", return_value=("a@example.test", "User")), \
+                patch.object(server, "admin_client"), patch.object(server, "own_profile", return_value={"id": "own"}), \
+                patch.object(server.campus_profiles, "friend_schedule", return_value=None) as shared:
+            self.assertIsNone(server.handle(request, {}))
+            course = {"course_id": "42", "course_time": {"一": ["1", "2"]}}
+            shared.return_value = [course]
+            self.assertEqual(server.handle(request, {})["grid"]["一"][0]["time"], "08:00–09:50")
+            request.query_params.pop("layout")
+            self.assertEqual(server.handle(request, {}), [course])

@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
@@ -27,13 +28,16 @@ from supabase import create_client
 from services import campus_profiles, schedule, user_store
 from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
 from services.calendar_store import CalendarStore
-from services.campus_bus import (campus_arrivals, campus_bus_paths, campus_bus_route_plan, campus_bus_stop_markers,
+from services.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
                                  is_expired, load_campus_bus, load_nanda, nanda_departures, now_tw, scheduled_campus_trips)
+from services.campus_render import building_at, campus_scene, map_details
 from services.city_bus import get_arrivals, load_config
 from services.expense_math import calculate_balances, minimize_transfers, parse_money
+from services.expense_export import transfers_csv
 from services.expense_store import ExpenseStore
 from services.presence_status import infer_activity
 from services.campus_places import load_places
+from services.schedule_view import course_search_view, timetable_view, week_layout, week_window
 from services.ubike import campus_bike_stations
 
 
@@ -47,11 +51,6 @@ LOG = logging.getLogger(__name__)
 @lru_cache
 def departments():
     return json.loads((DATA / "nthu_departments.json").read_text(encoding="utf-8"))
-
-
-@lru_cache
-def catalogue():
-    return schedule.load_courses()
 
 
 @lru_cache
@@ -105,7 +104,7 @@ def identity(request):
 
 def selected_courses(db, email):
     ids, custom = user_store.load(email, db)
-    combined = {**catalogue(), **custom}
+    combined = {**schedule.load_courses(), **custom}
     return ids, custom, [combined[code] for code in ids if isinstance(code, str) and code in combined]
 
 
@@ -139,6 +138,7 @@ def map_people(db, profile_id):
     rows = db.table("presence").select("user_id,lat,lon,activity").in_("user_id", sorted(ids)).gte("updated_at", cutoff).execute().data
     profiles = campus_profiles.profiles_by_id(db, ids, True)
     return [{"id": row["user_id"], "lat": row["lat"], "lon": row["lon"], "activity": row["activity"],
+             "building": building_at(row["lon"], row["lat"]),
              "is_me": row["user_id"] == profile_id, "name": profiles[row["user_id"]]["name"],
              "avatar": campus_profiles.safe_avatar(profiles[row["user_id"]].get("avatar"))}
             for row in rows if row["user_id"] in profiles and row["lat"] is not None and row["lon"] is not None]
@@ -206,24 +206,29 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         return {"friends": [people[key] for key in friends if key in people],
                 "incoming": [people[key] for key in incoming if key in people], "outgoing": len(outgoing)}
     if action == "friend-schedule":
-        return campus_profiles.friend_schedule(db, pid, params["id"], schedule_db=db)
+        courses = campus_profiles.friend_schedule(db, pid, params["id"], schedule_db=db)
+        return timetable_view(courses) if params.get("layout") == "1" else courses
     if action == "schedule":
-        return selected_courses(db, email)[2]
+        courses = selected_courses(db, email)[2]
+        return timetable_view(courses) if params.get("layout") == "1" else courses
     if action == "courses":
         term = params.get("q", "").strip()
-        return schedule.search_courses(catalogue(), term)[:100]
+        courses = schedule.search_courses(schedule.load_courses(), term)[:100]
+        return course_search_view(courses) if params.get("layout") == "1" else courses
     if action in {"agenda", "availability"}:
         week = week_start(date.fromisoformat(params.get("week", now.date().isoformat())))
         if action == "availability":
-            free, names, pending = calendar.availability(params["id"], week, catalogue(), 0, 1440)
+            free, names, pending = calendar.availability(params["id"], week, schedule.load_courses(), 0, 1440)
             return {"days": {day.isoformat(): [asdict(block) for block in blocks] for day, blocks in free.items()},
-                    "members": names, "pending": pending, "invitees": calendar.invite_options(params["id"])}
+                    "members": names, "pending": pending, "invitees": calendar.invite_options(params["id"]),
+                    "layout": week_layout(free, 480, 1320, availability=True),
+                    "full_layout": week_layout(free, 0, 1440, availability=True)}
         events = calendar.events(week)
         courses = selected_courses(db, email)[2]
-        days = [week + timedelta(days=n) for n in range(7)]
-        return {"days": {day.isoformat(): [asdict(block) for block in (
-                            *class_blocks(day, courses, merge_consecutive=True), *event_blocks(day, events))]
-                         for day in days}, "events": events}
+        dates = [week + timedelta(days=n) for n in range(7)]
+        days = {day: [*class_blocks(day, courses, merge_consecutive=True), *event_blocks(day, events)] for day in dates}
+        return {"days": {day.isoformat(): [asdict(block) for block in blocks] for day, blocks in days.items()},
+                "layout": week_layout(days, *week_window(days)), "events": events}
     if action == "groups":
         return calendar.groups()
     if action == "activities":
@@ -240,9 +245,11 @@ def read_action(action, params, db, email, pid, calendar, expenses):
                       "cents": entry["amount_cents"], "entry": entry} for entry in entries if entry.get("kind") == "transfer"]
         invites = expenses.invited_friends(params["id"])
         people = {**expenses.profiles(ids), **{key: {"id": key, "name": name, "guest": True} for key, name in guests.items()}}
+        settlement_data = asdict(settlement)
+        export = {"csv": transfers_csv(settlement_data["transfers"], people, params.get("lang"))} if "lang" in params else {}
         return {"activity": activity, "people": people, "members": memberships,
                 "entries": [entry for entry in entries if entry.get("kind") != "transfer"], "completed": completed,
-                "settlement": asdict(settlement), "balances": balances, "invitees": invites}
+                "settlement": settlement_data, "balances": balances, "invitees": invites, **export}
     if action == "transport":
         bus, shuttle = load_campus_bus(), load_nanda()
         return {"bikes": campus_bike_stations(wait_seconds=2),
@@ -284,7 +291,7 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         if action == "course-remove":
             ids = [item for item in ids if item != code]
             custom.pop(code, None)
-        elif code not in ids and (code in catalogue() or code in custom):
+        elif code not in ids and (code in schedule.load_courses() or code in custom):
             ids.append(code)
         user_store.save(email, ids, custom, db)
     elif action == "event-add":
@@ -371,16 +378,30 @@ async def api(request):
         return JSONResponse({"error": "服務暫時無法使用。"}, status_code=503)
 
 
-def map_module(request):
+@lru_cache(maxsize=1)
+def map_module_source():
     definitions = {
-        "CAMPUS_MAP_DATA": json.loads((ROOT / "static/campus_map_data.json").read_text(encoding="utf-8")),
-        "CAMPUS_BUS_ROUTES": campus_bus_route_plan(load_campus_bus(), campus_bus_paths()),
-        "CAMPUS_SPORTS_GROUND": json.loads((DATA / "campus_sports_ground.geojson").read_text(encoding="utf-8")),
+        "CAMPUS_MAP_DATA": campus_scene(),
+        "BUS_ROUTES": campus_bus_animation_routes(load_campus_bus(), campus_bus_paths()),
         "NTHU_EMBLEM_URL": "/app/static/nthu-emblem.jpg",
     }
-    source = "\n".join(f"const {key} = {json.dumps(value, ensure_ascii=False)};" for key, value in definitions.items())
-    source += "\n" + (ROOT / "services/campus_map.js").read_text(encoding="utf-8")
-    return Response(source, media_type="application/javascript")
+    source = "\n".join(f"const {key} = {json.dumps(value, ensure_ascii=False, separators=(',', ':'))};"
+                       for key, value in definitions.items())
+    return source + "\n" + (ROOT / "services/campus_map.js").read_text(encoding="utf-8")
+
+
+def map_module(request):
+    return Response(map_module_source(), media_type="application/javascript")
+
+
+@lru_cache(maxsize=2)
+def details_json(compact):
+    return json.dumps(map_details(compact), ensure_ascii=False, separators=(",", ":"))
+
+
+def campus_map_details(request):
+    return Response(details_json(request.query_params.get("compact") == "1"), media_type="application/json",
+                    headers={"Cache-Control": "public, max-age=300"})
 
 
 def index(request):
@@ -404,7 +425,9 @@ app = Starlette(middleware=[
     # 給排程 ping 使用，讓 Render 免費方案的服務保持喚醒。
     Route("/healthz", lambda _: PlainTextResponse("ok", headers={"Cache-Control": "no-store"})),
     Route("/api/{action}", api, methods=["GET", "POST"]),
-    Route("/campus-map.mjs", map_module),
+    Route("/campus-map.mjs", map_module, middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),
+    Route("/campus-map-details.json", campus_map_details,
+          middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),
     Mount("/app/static", app=StaticFiles(directory=ROOT / "static")),
     Mount("/assets", app=StaticFiles(directory=DIST / "assets", check_dir=False)),
     Mount("/pwa", app=StaticFiles(directory=DIST / "pwa", check_dir=False)),

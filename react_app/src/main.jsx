@@ -140,13 +140,13 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
 function Friends({token, revision, act, t}) {
   const {data, error} = useData('friends', token, revision);
   const [id, setId] = useState('');
-  const friend = useData(id && query('friend-schedule', {id}), token, revision);
+  const friend = useData(id && query('friend-schedule', {id, layout: 1}), token, revision);
   const selected = data?.friends.find(item => item.id === id);
   if (selected) return <section className="card friend-schedule-card">
     <div><button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button></div>
     <h2>{selected.name} · {t('好友課表')}</h2>
     {friend.data === undefined && !friend.error && <p role="status">{t('載入中')}</p>}
-    <Timetable courses={friend.data} error={friend.error} t={t}/>
+    <Timetable timetable={friend.data} error={friend.error} t={t}/>
   </section>;
   return <div className="stack">
     <section className="card">
@@ -294,7 +294,7 @@ function App() {
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
         install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial(true)}/> :
-        page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared}/> :
+        page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared} language={language}/> :
         page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
     </div></div></main>}
     {feedback}
