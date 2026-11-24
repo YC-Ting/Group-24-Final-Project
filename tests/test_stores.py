@@ -1,0 +1,135 @@
+"""行事曆群組權限與課表儲存的測試；資料庫用 MagicMock 取代。"""
+
+import unittest
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from services import user_store
+from services.calendar_store import CalendarStore
+
+
+def rows(data):
+    return SimpleNamespace(data=data)
+
+
+class UserStoreTests(unittest.TestCase):
+    def query(self, db):
+        return db.table.return_value.select.return_value.eq.return_value.execute
+
+    def test_load_returns_saved_courses(self):
+        db = MagicMock()
+        self.query(db).return_value = rows([{"schedule": ["A", "B"], "custom_courses": {"X": {"course_name": "社團"}}}])
+        self.assertEqual(user_store.load("me@example.com", db), (["A", "B"], {"X": {"course_name": "社團"}}))
+        db.table.assert_called_with("user_schedules")
+        db.table.return_value.select.return_value.eq.assert_called_with("email", "me@example.com")
+
+    def test_load_ignores_malformed_columns(self):
+        db = MagicMock()
+        self.query(db).return_value = rows([{"schedule": None, "custom_courses": "oops"}])
+        self.assertEqual(user_store.load("me@example.com", db), ([], {}))
+
+    def test_load_without_a_row_is_empty(self):
+        db = MagicMock()
+        self.query(db).return_value = rows([])
+        self.assertEqual(user_store.load("me@example.com", db), ([], {}))
+
+    def test_save_upserts_with_a_timestamp(self):
+        db = MagicMock()
+        user_store.save("me@example.com", ["A"], {"X": {}}, db)
+        saved = db.table.return_value.upsert.call_args.args[0]
+        self.assertEqual((saved["email"], saved["schedule"], saved["custom_courses"]), ("me@example.com", ["A"], {"X": {}}))
+        self.assertTrue(saved["updated_at"].endswith("+00:00"))
+
+
+class CalendarGroupAccessTests(unittest.TestCase):
+    def store(self, actor, group, members):
+        db = MagicMock()
+        groups, member_rows = MagicMock(), MagicMock()
+        db.table.side_effect = {"calendar_groups": groups, "calendar_group_members": member_rows}.__getitem__
+        groups.select.return_value.eq.return_value.execute.return_value = rows([group] if group else [])
+        member_rows.select.return_value.eq.return_value.execute.return_value = rows(members)
+        return CalendarStore(db, actor)
+
+    def test_owner_and_accepted_members_can_open_the_group(self):
+        group = {"id": "g", "name": "讀書會", "owner_id": "host"}
+        members = [{"profile_id": "a", "status": "accepted"}, {"profile_id": "b", "status": "pending"}]
+        self.assertEqual(self.store("host", group, members)._group("g"), (group, members))
+        self.assertEqual(self.store("a", group, members)._group("g")[0], group)
+
+    def test_pending_members_and_strangers_are_refused(self):
+        group = {"id": "g", "name": "讀書會", "owner_id": "host"}
+        members = [{"profile_id": "b", "status": "pending"}]
+        for actor in ("b", "stranger"):
+            with self.assertRaises(ValueError):
+                self.store(actor, group, members)._group("g")
+
+    def test_missing_group_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.store("host", None, [])._group("g")
+
+    def test_only_the_owner_sees_invite_options(self):
+        group = {"id": "g", "name": "讀書會", "owner_id": "host"}
+        store = self.store("a", group, [{"profile_id": "a", "status": "accepted"}])
+        self.assertEqual(store.invite_options("g"), {})
+
+
+class CalendarStoreWriteTests(unittest.TestCase):
+    def test_events_are_always_written_for_the_signed_in_user(self):
+        db = MagicMock()
+        store = CalendarStore(db, "me")
+        store.add_event({"title": "社課", "profile_id": "someone-else"})
+        self.assertEqual(db.table.return_value.insert.call_args.args[0]["profile_id"], "me")
+
+    def test_update_and_delete_are_scoped_to_the_owner(self):
+        db = MagicMock()
+        store = CalendarStore(db, "me")
+        store.update_event(7, {"title": "改名"})
+        db.table.return_value.update.return_value.eq.assert_called_with("id", 7)
+        db.table.return_value.update.return_value.eq.return_value.eq.assert_called_with("profile_id", "me")
+        store.delete_event(7)
+        db.table.return_value.delete.return_value.eq.return_value.eq.assert_called_with("profile_id", "me")
+
+    def test_respond_only_changes_pending_invitations(self):
+        db = MagicMock()
+        CalendarStore(db, "me").respond("g", accept=False)
+        update = db.table.return_value.update
+        self.assertEqual(update.call_args.args[0], {"status": "declined"})
+        update.return_value.eq.return_value.eq.return_value.eq.assert_called_with("status", "pending")
+
+    def test_create_group_returns_the_new_id(self):
+        db = MagicMock()
+        db.table.return_value.insert.return_value.execute.return_value = rows([{"id": "new-group"}])
+        self.assertEqual(CalendarStore(db, "me").create_group("期末讀書"), "new-group")
+        self.assertEqual(db.table.return_value.insert.call_args.args[0], {"owner_id": "me", "name": "期末讀書"})
+
+    def test_groups_split_joined_and_pending(self):
+        db = MagicMock()
+        groups, members = MagicMock(), MagicMock()
+        db.table.side_effect = {"calendar_groups": groups, "calendar_group_members": members}.__getitem__
+        owned = {"id": "g1", "name": "我的群組", "owner_id": "me"}
+        groups.select.return_value.eq.return_value.execute.return_value = rows([owned])
+        members.select.return_value.eq.return_value.in_.return_value.execute.return_value = rows([
+            {"status": "accepted", "calendar_groups": {"id": "g2", "name": "社團", "owner_id": "x"}},
+            {"status": "pending", "calendar_groups": {"id": "g3", "name": "專題", "owner_id": "y"}},
+            {"status": "accepted", "calendar_groups": None},
+        ])
+        joined, pending = CalendarStore(db, "me").groups()
+        self.assertEqual([g["id"] for g in joined], ["g1", "g2"])
+        self.assertEqual([g["id"] for g in pending], ["g3"])
+
+    def test_event_query_pages_through_large_results(self):
+        db = MagicMock()
+        chain = (db.table.return_value.select.return_value.in_.return_value.lte.return_value
+                 .or_.return_value.order.return_value.order.return_value.range)
+        first = [{"id": i} for i in range(500)]
+        chain.return_value.execute.side_effect = [rows(first), rows([{"id": 500}])]
+        events = CalendarStore(db, "me").events(date(2026, 11, 23))
+        self.assertEqual(len(events), 501)
+        self.assertEqual([call.args for call in chain.call_args_list], [(0, 499), (500, 999)])
+        fields = db.table.return_value.select.call_args.args[0]
+        self.assertIn("title", fields)
+
+
+if __name__ == "__main__":
+    unittest.main()
