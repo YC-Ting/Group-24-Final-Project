@@ -495,3 +495,8 @@ zh-TW	en	my	id
 確定要把「{0}」移出群組嗎？	Remove "{0}" from the group?	"{0}" ကို အုပ်စုမှ ဖယ်ရှားမလား။	Keluarkan "{0}" dari grup?
 確定要把「{0}」移出活動嗎？	Remove "{0}" from the activity?	"{0}" ကို လှုပ်ရှားမှုမှ ဖယ်ရှားမလား။	Keluarkan "{0}" dari kegiatan?
 這位成員已經有支出或轉帳紀錄，請先刪除相關紀錄再移除。	This member has expenses or transfers. Delete those records first.	ဤအဖွဲ့ဝင်တွင် အသုံးစရိတ် သို့မဟုတ် ငွေလွှဲမှတ်တမ်း ရှိသည်။ အရင်ဖျက်ပါ။	Anggota ini punya catatan pengeluaran atau transfer. Hapus catatannya dulu.
+時間	Time	အချိန်	Waktu
+教室	Classroom	စာသင်ခန်း	Ruang kelas
+類型	Type	အမျိုးအစား	Jenis
+課程	Course	သင်တန်း	Mata kuliah
+日期	Date	ရက်စွဲ	Tanggal

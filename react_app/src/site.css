@@ -781,3 +781,8 @@ button.secondary.danger-text:hover {background: #f6e7e1}
 .rename-row {display: flex; justify-content: flex-end; margin-bottom: -.4rem}
 .rename-row > form {flex: 1}
 .rename-row .ghost {min-height: 32px; padding: 0 .6rem; color: var(--pine-deep); font-size: .82rem; text-decoration: underline; text-underline-offset: 3px}
+/* 行事曆上點課程跳出的資訊 */
+.block-info .info-list {display: grid; grid-template-columns: auto 1fr; gap: .4rem .9rem; margin: .4rem 0 0}
+.block-info dt {color: var(--muted); font-size: .85rem}
+.block-info dd {margin: 0}
+.time-block {cursor: pointer}

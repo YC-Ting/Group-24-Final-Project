@@ -33,6 +33,7 @@ function WeekPicker({week, setWeek, t}) {
 
 function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent}) {
   const [full, setFull] = useState(false);
+  const [info, setInfo] = useState(null);  // 點到課程或共同空檔時，彈窗顯示的內容
   const scroller = useRef(null);
   const zoom = usePinchZoom(scroller, {min: .5});  // 兩指可縮小到一半，一次看更多時段
   const hour = 48 * zoom;          // 每小時的高度（px）
@@ -53,22 +54,47 @@ function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent
           <small className={'block-' + block.kind} key={i}>{block.title}</small>)}
       </div>)}</>}
       <div className="time-axis" style={{height: hours * hour}}>{Array.from({length: hours}, (_, i) => <span key={i}>{clock(start + i * 60)}</span>)}</div>
-      {dates.map(date => <div className="time-day" key={date} style={{height: hours * hour}}>
+      {dates.map((date, dayIndex) => <div className="time-day" key={date} style={{height: hours * hour}}>
         {(visible?.days[date] || []).map((block, i) => {
             const title = available ? t('大家都有空') : block.title;
-            const time = clock(block.start) + '–' + clock(block.end);
+            // 自訂行程點了進入編輯；課程與共同空檔點了跳出資訊彈窗。格子上只放名稱，不放時間。
             const editable = !available && block.event_id && onEvent;
-            return <div tabIndex={0} title={title + ' · ' + time + (block.detail ? ' · ' + block.detail : '')}
+            const open = () => editable ? onEvent(block.event_id) : setInfo({...block, title, date, day: days[dayIndex], key: Date.now()});
+            return <div tabIndex={0} role="button" aria-label={title}
               className={'time-block block-' + block.kind + (editable ? ' editable' : '')} key={i}
-              role={editable ? 'button' : undefined}
-              onClick={editable ? () => onEvent(block.event_id) : undefined}
-              onKeyDown={editable ? event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onEvent(block.event_id);}} : undefined}
+              onClick={open}
+              onKeyDown={event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); open();}}}
               style={{top: (block.start - start) * perMinute, height: (block.end - block.start) * perMinute, left: (100 * block.lane / block.lanes) + '%', width: (100 / block.lanes) + '%'}}>
-              <b>{title}</b><small>{time}</small></div>;
+              <b>{title}</b></div>;
           })}
       </div>)}
     </div></div>
+    {info && <BlockInfo key={info.key} block={info} t={t} onClose={() => setInfo(null)}/>}
   </>;
+}
+
+// 點行事曆上的課程（或揪團的共同空檔）時顯示的資訊彈窗
+function BlockInfo({block, t, onClose}) {
+  const ref = useRef(null);
+  useEffect(() => {ref.current.showModal();}, []);
+  const close = () => {
+    ref.current?.close();
+    onClose();
+  };
+  const rows = [
+    [t('日期'), t('星期' + block.day) + ' ' + block.date.slice(5).replace('-', '/')],
+    [t('時間'), clock(block.start) + '–' + clock(block.end)],
+    block.kind === 'course' && block.detail && [t('教室'), block.detail],
+    block.kind === 'course' && [t('類型'), t('課程')],
+  ].filter(Boolean);
+  return <dialog ref={ref} className="card timetable-dialog block-info" aria-label={block.title}
+    onClose={onClose} onClick={event => {if (event.target === ref.current) close();}}>
+    <div className="dialog-head">
+      <h2>{block.title}</h2>
+      <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={close}><Icon name="close"/></button>
+    </div>
+    <dl className="info-list">{rows.map(([label, value]) => <React.Fragment key={label}><dt>{label}</dt><dd>{value}</dd></React.Fragment>)}</dl>
+  </dialog>;
 }
 
 const RECURRENCES = {once: '一次性', daily: '每天', weekly: '每週', biweekly: '每兩週', monthly: '每月'};
