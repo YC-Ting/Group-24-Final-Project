@@ -475,3 +475,11 @@ zh-TW	en	my	id
 確定要刪除「{0}」嗎？所有成員都會一起移除，無法復原。	Delete "{0}"? All members will be removed. This can't be undone.	"{0}" ကို ဖျက်မလား။ အဖွဲ့ဝင်အားလုံး ဖယ်ရှားခံရမည်ဖြစ်ပြီး ပြန်ယူ၍မရပါ။	Hapus "{0}"? Semua anggota akan dihapus. Tindakan ini tidak dapat dibatalkan.
 確定要退出「{0}」嗎？	Leave "{0}"?	"{0}" မှ ထွက်မလား။	Keluar dari "{0}"?
 確定要刪除「{0}」嗎？所有支出與轉帳紀錄都會刪除，無法復原。	Delete "{0}"? All expenses and transfers will be deleted. This can't be undone.	"{0}" ကို ဖျက်မလား။ အသုံးစရိတ်နှင့် ငွေလွှဲမှတ်တမ်းအားလုံး ပျက်သွားမည်ဖြစ်ပြီး ပြန်ယူ၍မရပါ။	Hapus "{0}"? Semua pengeluaran dan transfer akan dihapus. Tindakan ini tidak dapat dibatalkan.
+尚未接受	Not accepted yet	မလက်ခံရသေးပါ	Belum diterima
+共同空檔	Free time together	အတူအားလပ်ချိန်	Waktu luang bersama
+學校尚未公布上課時間	Class time not published by the school	ကျောင်းက အတန်းချိန် မထုတ်ပြန်ရသေးပါ	Jadwal belum diumumkan sekolah
+{0} 學校沒有公布上課時間，可以在下方「已選課程」自己設定。	The school hasn't published times for {0}. You can set them under Selected courses below.	{0} အတွက် အတန်းချိန် မထုတ်ပြန်ရသေးပါ။ အောက်ရှိ ရွေးထားသောသင်တန်းများတွင် ကိုယ်တိုင်သတ်မှတ်နိုင်သည်။	Sekolah belum mengumumkan jadwal {0}. Kamu bisa mengaturnya di Mata kuliah terpilih di bawah.
+設定時間	Set time	အချိန် သတ်မှတ်ရန်	Atur waktu
+設定「{0}」的上課時間	Set class time for "{0}"	"{0}" အတွက် အတန်းချိန် သတ်မှတ်ရန်	Atur jadwal "{0}"
+儲存時間	Save time	အချိန် သိမ်းရန်	Simpan waktu
+上課星期	Class days	အတန်းရက်များ	Hari kuliah

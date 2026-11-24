@@ -63,6 +63,18 @@ class GroupInviteTests(unittest.TestCase):
         store.invite("g", ["a"])
         store.db.table.return_value.upsert.assert_not_called()
 
+    def test_declined_friends_can_be_invited_again(self):
+        store = self.store([{"profile_id": "a", "status": "declined"}])
+        store.invite("g", ["a"])
+        store.db.table.return_value.update.assert_called_with({"status": "pending"})
+        store.db.table.return_value.upsert.assert_not_called()
+
+    def test_consecutive_periods_block_the_break_between_them(self):
+        course = {"course_id": "11510 EXAMPLE", "course_name": "Test", "course_time": {"M": ["1", "2", "3"]}}
+        blocks = class_blocks(date(2026, 11, 23), [course], merge_consecutive=True)
+        self.assertEqual([(b.start, b.end) for b in blocks], [(480, 660)])
+        self.assertEqual([(b.start, b.end) for b in common_free(blocks, 480, 720)], [(660, 720)])
+
     def test_cannot_invite_someone_who_is_not_a_friend(self):
         store = self.store([])
         with self.assertRaises(ValueError):

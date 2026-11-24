@@ -68,10 +68,16 @@ class CalendarGroupAccessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store("host", None, [])._group("g")
 
-    def test_only_the_owner_sees_invite_options(self):
+    def test_any_member_sees_invite_options_with_pending_friends_marked(self):
+        from unittest.mock import patch
         group = {"id": "g", "name": "讀書會", "owner_id": "host"}
-        store = self.store("a", group, [{"profile_id": "a", "status": "accepted"}])
-        self.assertEqual(store.invite_options("g"), {})
+        members = [{"profile_id": "a", "status": "accepted"}, {"profile_id": "b", "status": "pending"}]
+        store = self.store("a", group, members)
+        store.names = lambda ids: {key: key.upper() for key in ids}
+        with patch("services.calendar_store.friend_connections", return_value=({"host", "b", "c"}, set(), set())):
+            options = store.invite_options("g")
+        # 建立者與已加入的人不列；已邀請未接受的標記 pending
+        self.assertEqual(options, {"b": {"name": "B", "pending": True}, "c": {"name": "C", "pending": False}})
 
 
 class CalendarStoreWriteTests(unittest.TestCase):

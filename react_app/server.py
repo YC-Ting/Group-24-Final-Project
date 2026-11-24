@@ -102,6 +102,17 @@ def identity(request):
     return user.email.lower(), (user.user_metadata or {}).get("name", "")
 
 
+def course_slots(body):
+    """把前端送來的 {星期: [節次]} 檢查後整理好；空的星期不存。"""
+    slots = {}
+    for day, values in body.get("slots", {}).items():
+        if day not in schedule.DAY_ORDER or not isinstance(values, list) or not set(values) <= set(schedule.PERIOD_ORDER):
+            raise ValueError()
+        if values:
+            slots[day] = list(dict.fromkeys(values))
+    return slots
+
+
 def selected_courses(db, email):
     ids, custom = user_store.load(email, db)
     combined = {**schedule.load_courses(), **custom}
@@ -296,12 +307,7 @@ def write_action(action, body, db, email, profile, calendar, expenses):
             credits = float(body.get("credits", 0))
             if not 1 <= len(title) <= 100 or not 0 <= credits <= 30:
                 raise ValueError()
-            slots = {}
-            for day, values in body.get("slots", {}).items():
-                if day not in schedule.DAY_ORDER or not isinstance(values, list) or not set(values) <= set(schedule.PERIOD_ORDER):
-                    raise ValueError()
-                if values:
-                    slots[day] = list(dict.fromkeys(values))
+            slots = course_slots(body)
             custom[code] = {"course_id": code, "course_name": title, "course_english_name": "",
                             "course_classroom": body.get("room", "")[:100], "course_teacher_name": body.get("teacher", "")[:100],
                             "course_credits": credits, "course_time": slots}
@@ -312,6 +318,17 @@ def write_action(action, body, db, email, profile, calendar, expenses):
             custom.pop(code, None)
         elif code not in ids and (code in schedule.load_courses() or code in custom):
             ids.append(code)
+        user_store.save(email, ids, custom, db)
+    elif action == "course-time":
+        # 學校資料沒有公布時間的課（例如大一體育）：自己填上課時間，只存在自己的課表
+        ids, custom, _ = selected_courses(db, email)
+        code = body["id"]
+        official = schedule.load_courses().get(code)
+        if code not in ids or official is None:
+            raise ValueError()
+        room = str(body.get("room", "")).strip()[:100]
+        custom[code] = {**official, "course_time": course_slots(body),
+                        "course_classroom": room or official.get("course_classroom", ""), "time_set_by_user": True}
         user_store.save(email, ids, custom, db)
     elif action == "event-add":
         calendar.add_event(event_fields(body))

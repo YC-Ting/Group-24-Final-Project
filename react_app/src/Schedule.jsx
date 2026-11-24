@@ -152,6 +152,7 @@ function CourseRows({courses, action, t}) {
       <small>{[course.course_teacher_name, course.course_classroom].filter(Boolean).join(' · ')}</small>
       {course.display_times?.map(({day, start, time}) =>
         <small key={day + start}>{t('星期' + day)} {time}</small>)}
+      {course.display_times && !course.display_times.length && <small>{t('學校尚未公布上課時間')}</small>}
     </div>
     {action && action(course)}
   </li>)}</ul>;
@@ -232,6 +233,10 @@ export function Timetable({token, revision, act, timetable, error, t}) {
   const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1}), token, revision);
   const ownView = !!token && view === 'mine';
   const sharing = (friends.data?.friends || []).filter(person => person.share_schedule);
+  // 學校沒公布時間的課（例如大一體育），讓使用者自己設定
+  const [editing, setEditing] = useState('');
+  const untimed = ownView ? (saved.data?.courses || []).filter(course => !course.display_times?.length) : [];
+  const editingCourse = ownView && (saved.data?.courses || []).find(course => course.course_id === editing);
   const viewData = token ? (ownView ? saved.data : friend.data) : timetable;
   const shown = viewData?.courses;
   const errorText = token ? (ownView ? saved.error : friends.error || friend.error) : error;
@@ -256,6 +261,8 @@ export function Timetable({token, revision, act, timetable, error, t}) {
     </div>}
     {errorText && <p role="alert">{t(errorText)}</p>}
     {viewData === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
+    {ownView && untimed.length > 0 && <p className="notice">{t('{0} 學校沒有公布上課時間，可以在下方「已選課程」自己設定。')
+      .replace('{0}', untimed.map(course => course.course_name).join('、'))}</p>}
     {Array.isArray(shown) && <TimetableGrid courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}
     {ownView && <>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
@@ -278,66 +285,118 @@ export function Timetable({token, revision, act, timetable, error, t}) {
       </form></details>
     </>}
     {shown?.length > 0 && <details><summary>{t('已選課程')}</summary>
-      <CourseRows courses={shown} t={t} action={ownView && (course => <button className="secondary"
-        onClick={() => act('course-remove', {id: course.course_id})}>{t('移除')}</button>)}/>
+      <CourseRows courses={shown} t={t} action={ownView && (course => <div className="actions">
+        {(!course.display_times?.length || course.time_set_by_user) && !course.course_id.startsWith('custom-') &&
+          <button className="secondary" aria-expanded={editing === course.course_id}
+            onClick={() => setEditing(editing === course.course_id ? '' : course.course_id)}>{t('設定時間')}</button>}
+        <button className="secondary" onClick={() => act('course-remove', {id: course.course_id})}>{t('移除')}</button>
+      </div>)}/>
+      {editingCourse && <form className="stack course-time-form" key={editingCourse.course_id} onSubmit={async event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const slots = Object.fromEntries(days.map(day => [day, data.getAll('period-' + day)]));
+        if (await act('course-time', {id: editingCourse.course_id, room: data.get('room'), slots})) setEditing('');
+      }}>
+        <h3 className="section-title">{t('設定「{0}」的上課時間').replace('{0}', editingCourse.course_name)}</h3>
+        <label>{t('教室（選填）')}<input name="room" defaultValue={editingCourse.course_classroom}/></label>
+        <div className="weights-group" role="group" aria-label={t('上課星期')}>
+          {days.map(day => <details key={day} open={Boolean(editingCourse.course_time?.[day]?.length)}><summary>{t('星期' + day)}</summary>
+            <div className="checks">{periods.map(period => <label key={period}><input type="checkbox" name={'period-' + day} value={period}
+              defaultChecked={editingCourse.course_time?.[day]?.includes(period)}/> {period}</label>)}</div>
+          </details>)}
+        </div>
+        <div className="actions"><button>{t('儲存時間')}</button>
+          <button type="button" className="secondary" onClick={() => setEditing('')}>{t('取消')}</button></div>
+      </form>}
     </details>}
   </section>;
-}
-
-// emptyText 有給的時候，沒有可邀請的好友也保留「邀請好友」，展開後說明原因，不會整個消失
-export function InviteForm({names, submit, t, emptyText}) {
-  const entries = Object.entries(names || {});
-  if (!entries.length) return emptyText ? <details><summary>{t('邀請好友')}</summary><p role="status">{t(emptyText)}</p></details> : null;
-  return <details><summary>{t('邀請好友')}</summary><form onSubmit={event => {
-    event.preventDefault(); submit(new FormData(event.currentTarget).getAll('friends'));
-  }}><div className="checks">{entries.map(([id, name]) => <label key={id}><input type="checkbox" value={id} name="friends"/> {name?.name || name}</label>)}</div>
-    <div><button>{t('送出邀請')}</button></div></form></details>;
 }
 
 export function CalendarGroups({token, revision, act, t}) {
   const [id, setId] = useState('');
   const [creating, setCreating] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [week, setWeek] = useState(monday);
   const groups = useData('groups', token, revision);
-  const free = useData(id && query('availability', {id, week}), token, revision);
   const [joined, pending] = groups.data || [[], []];
-  const current = joined.find(group => group.id === id);
+  const active = joined.some(group => group.id === id) ? id : joined[0]?.id || '';
+  const current = joined.find(group => group.id === active);
+  const showForm = creating || (groups.data && !joined.length);
+  const free = useData(active && !showForm && query('availability', {id: active, week}), token, revision);
+  const members = Object.values(free.data?.members || {});
+  const invited = Object.values(free.data?.pending || {});
+  const options = Object.entries(free.data?.invitees || {});
+
   async function remove() {
     const owner = current?.is_owner;
     const message = owner ? '確定要刪除「{0}」嗎？所有成員都會一起移除，無法復原。' : '確定要退出「{0}」嗎？';
     if (!confirm(t(message).replace('{0}', current?.name || ''))) return;
-    if (await act('group-delete', {id})) setId('');
+    if (await act('group-delete', {id: active})) setId('');
   }
-  return <section className="card"><h2>{t('揪團')}</h2>
-    {(groups.error || free.error) && <p role="alert">{t(groups.error || free.error)}</p>}
-    <div className="chips" role="group" aria-label={t('揪團')}>
-        {joined.map(group => <button
-          aria-pressed={!creating && id === group.id} key={group.id} onClick={() => {
-            setId(group.id);
-            setCreating(false);
-          }}>{group.name}</button>)}
-      <button className="chip-add" type="button" aria-expanded={creating} onClick={() => setCreating(open => !open)}>
-        {t('新增群組')}
-      </button>
+
+  return <div className="stack">
+    {groups.error && <p role="alert">{t(groups.error)}</p>}
+    {/* 別人邀請我的揪團，獨立一區 */}
+    {pending.length > 0 && <section className="card">
+      <h2>{t('待回覆邀請')}</h2>
+      <div>{pending.map(group => <div className="row invite" key={group.id}><strong>{group.name}</strong>
+        <button onClick={() => act('group-respond', {id: group.id, accept: true})}>{t('接受')}</button>
+        <button className="secondary" onClick={() => act('group-respond', {id: group.id, accept: false})}>{t('婉拒')}</button>
+      </div>)}</div>
+    </section>}
+
+    {/* 每個揪團是一個分頁，右邊的「＋」建立新的揪團 */}
+    <div className="folder">
+      <div className="folder-tabs">
+        <div className="folder-tab-list" role="tablist" aria-label={t('揪團')}>
+          {joined.map(group => <button type="button" role="tab" key={group.id} aria-selected={!showForm && group.id === active}
+            onClick={() => {setId(group.id); setCreating(false); setInviting(false);}}>{group.name}</button>)}
+        </div>
+        <button type="button" className="folder-add" aria-label={t('新增群組')} title={t('新增群組')}
+          aria-pressed={Boolean(showForm)} onClick={() => setCreating(!creating)}>＋</button>
+      </div>
+      <section className="card folder-body" role={showForm ? undefined : 'tabpanel'}>
+        {showForm ? <form className="inline" onSubmit={async event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const result = await act('group-create', {name: new FormData(form).get('name')});
+          if (result) {setId(result.id); setCreating(false); form.reset();}
+        }}><input required maxLength={60} name="name" aria-label={t('群組名稱')} placeholder={t('群組名稱')} autoFocus/>
+          <button>{t('建立群組')}</button>
+          {joined.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
+        </form> : <div className="stack">
+          {free.error && <p role="alert">{t(free.error)}</p>}
+          <section className="ledger-section">
+            <h3 className="section-title">{t('成員')}</h3>
+            <ul className="member-chips">
+              {members.map(name => <li key={name}>{name}</li>)}
+              {invited.map(name => <li key={'p-' + name}>{name}<small>{t('尚未接受')}</small></li>)}
+            </ul>
+            <button type="button" className="secondary" aria-expanded={inviting} onClick={() => setInviting(!inviting)}>
+              {t('邀請好友')}</button>
+            {inviting && (options.length ? <form onSubmit={async event => {
+              event.preventDefault();
+              if (await act('group-invite', {id: active, ids: new FormData(event.currentTarget).getAll('friends')})) setInviting(false);
+            }}><div className="checks">{options.map(([key, friend]) => <label key={key}>
+                <input type="checkbox" value={key} name="friends" disabled={friend.pending} defaultChecked={friend.pending}/>
+                {' '}{friend.name}{friend.pending && <small>（{t('尚未接受')}）</small>}</label>)}</div>
+              {options.some(([, friend]) => !friend.pending) && <div><button>{t('送出邀請')}</button></div>}
+            </form> : <p role="status">{t('你的好友都已加入或受邀了。')}</p>)}
+          </section>
+
+          <section className="ledger-section">
+            <h3 className="section-title">{t('共同空檔')}</h3>
+            <WeekPicker {...{week, setWeek, t}}/>
+            {members.length >= 2 ? free.data && <WeekGrid available layout={free.data.layout} fullLayout={free.data.full_layout} {...{week, t}}/>
+              : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
+          </section>
+
+          {current && <section className="ledger-section">
+            <div><button type="button" className="secondary danger-text" onClick={remove}>
+              {t(current.is_owner ? '刪除群組' : '退出群組')}</button></div>
+          </section>}
+        </div>}
+      </section>
     </div>
-    {creating && <form className="inline" onSubmit={async event => {
-      event.preventDefault();
-      const result = await act('group-create', {name: new FormData(event.currentTarget).get('name')});
-      if (result) {
-        setId(result.id);
-        setCreating(false);
-      }
-    }}><input required maxLength={60} name="name" aria-label={t('群組名稱')} placeholder={t('群組名稱')}/><button>{t('建立群組')}</button></form>}
-    {pending.map(group => <div className="row invite" key={group.id}><strong>{group.name}</strong>
-      <button onClick={() => act('group-respond', {id: group.id, accept: true})}>{t('接受')}</button>
-      <button className="secondary" onClick={() => act('group-respond', {id: group.id, accept: false})}>{t('婉拒')}</button>
-    </div>)}
-    {id && !creating && <><InviteForm names={free.data?.invitees} t={t} submit={ids => act('group-invite', {id, ids})}/>
-      <WeekPicker {...{week, setWeek, t}}/>
-      {free.data && <p role="status">{Object.values(free.data.members).join(' · ')}</p>}
-      {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available layout={free.data.layout} fullLayout={free.data.full_layout} {...{week, t}}/> : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
-      {current && <div><button type="button" className="secondary danger-text" onClick={remove}>
-        {t(current.is_owner ? '刪除群組' : '退出群組')}</button></div>}
-    </>}
-  </section>;
+  </div>;
 }
