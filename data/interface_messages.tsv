@@ -483,3 +483,15 @@ zh-TW	en	my	id
 設定「{0}」的上課時間	Set class time for "{0}"	"{0}" အတွက် အတန်းချိန် သတ်မှတ်ရန်	Atur jadwal "{0}"
 儲存時間	Save time	အချိန် သိမ်းရန်	Simpan waktu
 上課星期	Class days	အတန်းရက်များ	Hari kuliah
+結束活動	End the activity	လှုပ်ရှားမှု ပြီးဆုံးရန်	Akhiri kegiatan
+：所有轉帳都標記完成後才能按。活動會移到封存區，紀錄都會保留，之後也能重新開啟。	: available once every transfer is marked done. The activity moves to the archive with all records kept, and you can reopen it later.	: ငွေလွှဲအားလုံး ပြီးကြောင်း မှတ်ပြီးမှ နှိပ်နိုင်သည်။ မှတ်တမ်းအားလုံး သိမ်းထားပြီး နောက်မှ ပြန်ဖွင့်နိုင်သည်။	: bisa ditekan setelah semua transfer ditandai selesai. Kegiatan dipindah ke arsip, semua catatan disimpan dan bisa dibuka lagi.
+：只有建立者可以刪除，已經記了帳也能刪。所有支出、轉帳與成員都會永久刪除，無法復原。	: only the creator can delete, even after expenses are recorded. All expenses, transfers and members are permanently deleted and can't be recovered.	: ဖန်တီးသူသာ ဖျက်နိုင်သည်။ အသုံးစရိတ်၊ ငွေလွှဲနှင့် အဖွဲ့ဝင်အားလုံး အပြီးတိုင်ပျက်သွားမည်။	: hanya pembuat yang bisa menghapus, meski sudah ada catatan. Semua pengeluaran, transfer dan anggota dihapus permanen.
+還有 {0} 筆轉帳沒標記完成。	{0} transfers still need to be marked done.	ငွေလွှဲ {0} ခု မပြီးသေးပါ။	Masih ada {0} transfer yang belum selesai.
+還沒有任何支出。	No expenses yet.	အသုံးစရိတ် မရှိသေးပါ။	Belum ada pengeluaran.
+你不是這個活動的建立者，所以不能刪除。	Only the creator of this activity can delete it.	ဤလှုပ်ရှားမှုကို ဖန်တီးသူသာ ဖျက်နိုင်သည်။	Hanya pembuat kegiatan ini yang bisa menghapusnya.
+修改名稱	Rename	အမည်ပြောင်းရန်	Ubah nama
+儲存	Save	သိမ်းရန်	Simpan
+移除{0}	Remove {0}	{0} ကို ဖယ်ရှားရန်	Hapus {0}
+確定要把「{0}」移出群組嗎？	Remove "{0}" from the group?	"{0}" ကို အုပ်စုမှ ဖယ်ရှားမလား။	Keluarkan "{0}" dari grup?
+確定要把「{0}」移出活動嗎？	Remove "{0}" from the activity?	"{0}" ကို လှုပ်ရှားမှုမှ ဖယ်ရှားမလား။	Keluarkan "{0}" dari kegiatan?
+這位成員已經有支出或轉帳紀錄，請先刪除相關紀錄再移除。	This member has expenses or transfers. Delete those records first.	ဤအဖွဲ့ဝင်တွင် အသုံးစရိတ် သို့မဟုတ် ငွေလွှဲမှတ်တမ်း ရှိသည်။ အရင်ဖျက်ပါ။	Anggota ini punya catatan pengeluaran atau transfer. Hapus catatannya dulu.

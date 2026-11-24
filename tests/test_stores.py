@@ -174,5 +174,52 @@ class DeleteTests(unittest.TestCase):
         store.db.table.assert_not_called()
 
 
+class RenameAndRemoveTests(unittest.TestCase):
+    def expense(self, actor="host", entries=(), guests=None, members=()):
+        from services.expense_store import ExpenseStore
+        store = ExpenseStore(MagicMock(), actor)
+        store._activity = MagicMock(return_value={"owner_id": "host"})
+        store.guests = MagicMock(return_value=guests or {})
+        store._memberships = MagicMock(return_value=list(members))
+        (store.db.table.return_value.select.return_value.eq.return_value.is_.return_value
+         .execute.return_value) = rows(list(entries))
+        return store
+
+    def test_member_with_expenses_cannot_be_removed(self):
+        store = self.expense(entries=[{"payer_id": "host", "weights": {"host": 1, "b": 1}}],
+                             members=[{"profile_id": "b", "status": "accepted"}])
+        with self.assertRaises(ValueError):
+            store.remove_member("event", "b")
+        store.db.table.return_value.delete.assert_not_called()
+
+    def test_unused_guest_and_member_are_removed(self):
+        store = self.expense(guests={"g1": "阿明"}, members=[{"profile_id": "b", "status": "accepted"}])
+        store.remove_member("event", "g1")
+        store.remove_member("event", "b")
+        tables = [call.args[0] for call in store.db.table.call_args_list if call.args[0] != "expense_entries"]
+        self.assertEqual(tables, ["expense_guests", "expense_members"])
+
+    def test_creator_cannot_be_removed_and_names_are_checked(self):
+        store = self.expense()
+        with self.assertRaises(ValueError):
+            store.remove_member("event", "host")
+        with self.assertRaises(ValueError):
+            store.rename("event", "   ")
+        store.rename("event", " 期末聚餐 ")
+        store.db.table.return_value.update.assert_called_with({"name": "期末聚餐"})
+
+    def test_only_group_creator_renames_or_removes(self):
+        store = CalendarStore(MagicMock(), "a")
+        store._group = MagicMock(return_value=({"id": "g", "owner_id": "host"}, [{"profile_id": "a", "status": "accepted"}]))
+        with self.assertRaises(ValueError):
+            store.rename("g", "新名字")
+        with self.assertRaises(ValueError):
+            store.remove_member("g", "a")
+        owner = CalendarStore(MagicMock(), "host")
+        owner._group = store._group
+        owner.remove_member("g", "a")
+        owner.db.table.return_value.delete.return_value.eq.return_value.eq.assert_called_with("profile_id", "a")
+
+
 if __name__ == "__main__":
     unittest.main()

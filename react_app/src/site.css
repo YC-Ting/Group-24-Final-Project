@@ -768,3 +768,16 @@ button.danger {color: var(--danger)}
 /* 刪除、退出這類無法復原的動作：白底、紅字 */
 button.secondary.danger-text {border-color: rgb(180 88 63 / .45); color: var(--danger)}
 button.secondary.danger-text:hover {background: #f6e7e1}
+/* 分帳最下面：完成分帳與刪除活動並排，下面說明兩者的差別 */
+.end-actions {display: grid; grid-template-columns: 1fr 1fr; gap: .5rem}
+.end-actions > :only-child {grid-column: 1 / -1}
+.end-actions .finish-button {width: 100%; margin: 0}
+.end-notes {display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .8rem; line-height: 1.5}
+.end-notes strong {color: var(--ink)}
+.end-notes small {display: block; color: var(--danger)}
+/* 成員標籤右邊的 ×：建立者移除成員 */
+.member-chips .chip-remove {display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 0; margin-left: .1rem; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--muted); font-size: 1rem; line-height: 1}
+.member-chips .chip-remove:hover {background: rgb(180 88 63 / .12); color: var(--danger)}
+.rename-row {display: flex; justify-content: flex-end; margin-bottom: -.4rem}
+.rename-row > form {flex: 1}
+.rename-row .ghost {min-height: 32px; padding: 0 .6rem; color: var(--pine-deep); font-size: .82rem; text-decoration: underline; text-underline-offset: 3px}

@@ -323,8 +323,15 @@ export function CalendarGroups({token, revision, act, t}) {
   const current = joined.find(group => group.id === active);
   const showForm = creating || (groups.data && !joined.length);
   const free = useData(active && !showForm && query('availability', {id: active, week}), token, revision);
-  const members = Object.values(free.data?.members || {});
-  const invited = Object.values(free.data?.pending || {});
+  const members = Object.entries(free.data?.members || {});
+  const invited = Object.entries(free.data?.pending || {});
+  const [renaming, setRenaming] = useState(false);
+  const owner = Boolean(current?.is_owner);
+
+  async function removeMember(member, name) {
+    if (!confirm(t('確定要把「{0}」移出群組嗎？').replace('{0}', name))) return;
+    await act('group-remove-member', {id: active, member});
+  }
   const options = Object.entries(free.data?.invitees || {});
 
   async function remove() {
@@ -366,11 +373,24 @@ export function CalendarGroups({token, revision, act, t}) {
           {joined.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
         </form> : <div className="stack">
           {free.error && <p role="alert">{t(free.error)}</p>}
+          {owner && <div className="rename-row">
+            {renaming ? <form className="inline" onSubmit={async event => {
+              event.preventDefault();
+              if (await act('group-rename', {id: active, name: new FormData(event.currentTarget).get('name')})) setRenaming(false);
+            }}><input name="name" required maxLength={60} defaultValue={current.name} aria-label={t('群組名稱')} autoFocus/>
+              <button>{t('儲存')}</button>
+              <button type="button" className="secondary" onClick={() => setRenaming(false)}>{t('取消')}</button></form>
+              : <button type="button" className="ghost" onClick={() => setRenaming(true)}>{t('修改名稱')}</button>}
+          </div>}
           <section className="ledger-section">
             <h3 className="section-title">{t('成員')}</h3>
             <ul className="member-chips">
-              {members.map(name => <li key={name}>{name}</li>)}
-              {invited.map(name => <li key={'p-' + name}>{name}<small>{t('尚未接受')}</small></li>)}
+              {members.map(([key, name]) => <li key={key}>{name}
+                {owner && key !== current.owner_id && <button type="button" className="chip-remove" aria-label={t('移除{0}').replace('{0}', name)}
+                  onClick={() => removeMember(key, name)}>×</button>}</li>)}
+              {invited.map(([key, name]) => <li key={key}>{name}<small>{t('尚未接受')}</small>
+                {owner && <button type="button" className="chip-remove" aria-label={t('移除{0}').replace('{0}', name)}
+                  onClick={() => removeMember(key, name)}>×</button>}</li>)}
             </ul>
             <button type="button" className="secondary" aria-expanded={inviting} onClick={() => setInviting(!inviting)}>
               {t('邀請好友')}</button>

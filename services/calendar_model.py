@@ -97,6 +97,22 @@ def event_blocks(day, events):
             yield Block(start, min(end, DAY_MINUTES), event.get("title", ""), kind, event_id=str(event.get("id") or ""))
 
 
+# 節與節之間的下課最長 20 分鐘（例如第二、三節之間、午休後）
+CLASS_BREAK_MINUTES = 20
+
+
+def bridge_class_breaks(blocks, gap=CLASS_BREAK_MINUTES):
+    """把節數相連的課（不論是不是同一門）之間的下課併起來，視為一直在上課。"""
+    merged = []
+    for block in sorted(blocks, key=lambda b: b.start):
+        if merged and block.start - merged[-1].end <= gap:
+            last = merged[-1]
+            merged[-1] = Block(last.start, max(last.end, block.end), last.title, last.kind)
+        else:
+            merged.append(block)
+    return merged
+
+
 def common_free(blocks, start=0, end=DAY_MINUTES):
     """Return the complement of the union of all members' busy intervals."""
     free = []

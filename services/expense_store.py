@@ -95,6 +95,30 @@ class ExpenseStore:
             "weights": {recipient: 1}, "occurred_on": occurred_on.isoformat(), "note": "",
         }).execute()
 
+    def rename(self, activity_id, name):
+        """只有建立者能改活動名稱。"""
+        self._activity(activity_id, require_owner=True)
+        name = str(name).strip()
+        if not 1 <= len(name) <= 60:
+            raise ValueError("活動名稱需為 1 到 60 字。")
+        self.db.table("expense_activities").update({"name": name}).eq("id", activity_id).execute()
+
+    def remove_member(self, activity_id, member_id):
+        """建立者把成員（有帳號或沒帳號）移出活動。已經出現在支出或轉帳裡的人不能刪，帳才不會對不起來。"""
+        activity = self._activity(activity_id, require_owner=True)
+        if member_id == activity["owner_id"]:
+            raise ValueError("不能移除活動的建立者。")
+        entries = (self.db.table("expense_entries").select("payer_id,weights")
+                   .eq("activity_id", activity_id).is_("voided_at", "null").execute().data)
+        if any(entry["payer_id"] == member_id or (entry.get("weights") or {}).get(member_id) for entry in entries):
+            raise ValueError("這位成員已經有支出或轉帳紀錄，請先刪除相關紀錄再移除。")
+        if member_id in self.guests(activity_id):
+            self.db.table("expense_guests").delete().eq("activity_id", activity_id).eq("id", member_id).execute()
+        elif any(row["profile_id"] == member_id for row in self._memberships(activity_id)):
+            self.db.table("expense_members").delete().eq("activity_id", activity_id).eq("profile_id", member_id).execute()
+        else:
+            raise ValueError("找不到這位成員。")
+
     def delete_activity(self, activity_id):
         """只有建立者能刪除活動；支出、轉帳、成員與無帳號成員一起刪掉。"""
         self._activity(activity_id, require_owner=True)

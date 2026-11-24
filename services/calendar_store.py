@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from services.calendar_model import class_blocks, common_free, event_blocks
+from services.calendar_model import bridge_class_breaks, class_blocks, common_free, event_blocks
 from services.campus_profiles import friend_connections
 
 
@@ -60,6 +60,26 @@ class CalendarStore:
     def respond(self, group_id, accept):
         (self.db.table("calendar_group_members").update({"status": "accepted" if accept else "declined"})
          .eq("group_id", group_id).eq("profile_id", self.actor_id).eq("status", "pending").execute())
+
+    def rename(self, group_id, name):
+        """只有建立者能改群組名稱。"""
+        group, _ = self._group(group_id)
+        if group["owner_id"] != self.actor_id:
+            raise ValueError("只有群組建立者可以修改名稱。")
+        name = str(name).strip()
+        if not 1 <= len(name) <= 60:
+            raise ValueError("群組名稱需為 1 到 60 字。")
+        self.db.table("calendar_groups").update({"name": name}).eq("id", group_id).execute()
+
+    def remove_member(self, group_id, profile_id):
+        """建立者把成員（含尚未接受邀請的人）移出群組。"""
+        group, members = self._group(group_id)
+        if group["owner_id"] != self.actor_id:
+            raise ValueError("只有群組建立者可以移除成員。")
+        if profile_id == group["owner_id"] or not any(row["profile_id"] == profile_id for row in members):
+            raise ValueError("找不到這位成員。")
+        (self.db.table("calendar_group_members").delete()
+         .eq("group_id", group_id).eq("profile_id", profile_id).execute())
 
     def delete_group(self, group_id):
         """建立者刪除整個揪團（成員一起刪）；其他成員只是退出。"""
@@ -133,8 +153,9 @@ class CalendarStore:
         availability = {}
         for offset in range(7):
             day = week + timedelta(days=offset)
-            # 連堂從第一節開始到最後一節結束都算有課，中間的下課不算空檔
-            busy = [*class_blocks(day, courses, lambda _: "", merge_consecutive=True), *event_blocks(day, events)]
+            # 連堂（包含不同門課節數相連）從第一節開始到最後一節結束都算有課，中間的下課不算空檔
+            classes = bridge_class_breaks(class_blocks(day, courses, lambda _: "", merge_consecutive=True))
+            busy = [*classes, *event_blocks(day, events)]
             availability[day] = common_free(busy, start, end)
         pending = self.names({row["profile_id"] for row in members if row["status"] == "pending"})
         return availability, self.names(ids), pending

@@ -75,6 +75,16 @@ class GroupInviteTests(unittest.TestCase):
         self.assertEqual([(b.start, b.end) for b in blocks], [(480, 660)])
         self.assertEqual([(b.start, b.end) for b in common_free(blocks, 480, 720)], [(660, 720)])
 
+    def test_back_to_back_classes_of_different_courses_leave_no_break(self):
+        from services.calendar_model import bridge_class_breaks
+        first = {"course_id": "11510 A", "course_name": "A", "course_time": {"M": ["1", "2"]}}
+        second = {"course_id": "11510 B", "course_name": "B", "course_time": {"M": ["3"]}}
+        later = {"course_id": "11510 C", "course_name": "C", "course_time": {"M": ["5"]}}
+        blocks = class_blocks(date(2026, 11, 23), [first, second, later], merge_consecutive=True)
+        merged = bridge_class_breaks(blocks)
+        # 1-2 節（08:00-09:50）與第 3 節（10:10-11:00）之間 20 分鐘下課併起來；第 4、n 節空著，第 5 節另外一段
+        self.assertEqual([(b.start, b.end) for b in merged], [(480, 660), (800, 850)])
+
     def test_cannot_invite_someone_who_is_not_a_friend(self):
         store = self.store([])
         with self.assertRaises(ValueError):

@@ -341,6 +341,14 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         if not 1 <= len(name) <= 60:
             raise ValueError()
         return {"id": calendar.create_group(name)}
+    elif action == "group-rename":
+        calendar.rename(body["id"], body["name"])
+    elif action == "group-remove-member":
+        calendar.remove_member(body["id"], body["member"])
+    elif action == "activity-rename":
+        expenses.rename(body["id"], body["name"])
+    elif action == "activity-remove-member":
+        expenses.remove_member(body["id"], body["member"])
     elif action == "group-delete":
         calendar.delete_group(body["id"])
     elif action == "activity-delete":

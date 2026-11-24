@@ -17,6 +17,7 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
   const {data, error} = useData(query('ledger', {id, lang: language}), token, revision);
   const [edit, setEdit] = useState(null);
   const [panel, setPanel] = useState(null);
+  const [renaming, setRenaming] = useState(false);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!data) return <p role="status">{t('載入中')}</p>;
   const names = Object.entries(data.people);
@@ -29,10 +30,25 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
     {archived && <div className="notice row"><span>{t('這個活動已封存。')}</span>
       <button className="secondary" onClick={() => act('activity-archive', {id, archived: false})}>{t('重新開啟')}</button></div>}
 
+    {data.is_owner && !archived && <div className="rename-row">
+      {renaming ? <form className="inline" onSubmit={async event => {
+        event.preventDefault();
+        if (await act('activity-rename', {id, name: new FormData(event.currentTarget).get('name')})) setRenaming(false);
+      }}><input name="name" required maxLength={60} defaultValue={data.activity.name} aria-label={t('活動名稱')} autoFocus/>
+        <button>{t('儲存')}</button>
+        <button type="button" className="secondary" onClick={() => setRenaming(false)}>{t('取消')}</button></form>
+        : <button type="button" className="ghost" onClick={() => setRenaming(true)}>{t('修改名稱')}</button>}
+    </div>}
+
     <section className="ledger-section">
       <h3 className="section-title">{t('成員')}</h3>
       <ul className="member-chips">{names.map(([key, person]) => <li key={key}>
         {person.name}{person.guest && <small>{t('無帳號')}</small>}
+        {/* 建立者可以移除成員；已經有支出紀錄的人伺服器會擋下並說明 */}
+        {data.is_owner && !archived && key !== data.activity.owner_id && <button type="button" className="chip-remove"
+          aria-label={t('移除{0}').replace('{0}', person.name)} onClick={() => {
+            if (confirm(t('確定要把「{0}」移出活動嗎？').replace('{0}', person.name))) act('activity-remove-member', {id, member: key});
+          }}>×</button>}
       </li>)}</ul>
       {/* 左：邀請好友，右：新增沒有帳號的成員；點了才展開對應的表單 */}
       {!archived && <div className="member-actions">
@@ -109,16 +125,26 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
       </li>)}
     </ul> : <p role="status">{t('目前沒有需要轉帳的款項。')}</p>}
     {remaining.length > 0 && <div><button className="secondary" onClick={() => downloadTransfers(data.csv)}>{t('下載轉帳清單')}</button></div>}
-    {canFinish && <button className="finish-button" onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
     </section>
 
-    {/* 只有建立者能刪除整個活動 */}
-    {data.is_owner && <section className="ledger-section">
-      <div><button type="button" className="secondary danger-text" onClick={async () => {
-        if (!confirm(t('確定要刪除「{0}」嗎？所有支出與轉帳紀錄都會刪除，無法復原。').replace('{0}', data.activity.name))) return;
-        if (await act('activity-delete', {id})) onDeleted?.();
-      }}>{t('刪除活動')}</button></div>
-    </section>}
+    {/* 結束這個活動：完成分帳（封存）或刪除，兩顆按鈕一直都在，按不了時說明原因 */}
+    <section className="ledger-section">
+      <h3 className="section-title">{t('結束活動')}</h3>
+      <div className="end-actions">
+        {!archived && <button className="finish-button" disabled={!canFinish}
+          onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
+        <button type="button" className="secondary danger-text" disabled={!data.is_owner} onClick={async () => {
+          if (!confirm(t('確定要刪除「{0}」嗎？所有支出與轉帳紀錄都會刪除，無法復原。').replace('{0}', data.activity.name))) return;
+          if (await act('activity-delete', {id})) onDeleted?.();
+        }}>{t('刪除活動')}</button>
+      </div>
+      <ul className="end-notes">
+        <li><strong>{t('完成分帳')}</strong>{t('：所有轉帳都標記完成後才能按。活動會移到封存區，紀錄都會保留，之後也能重新開啟。')}
+          {!archived && !canFinish && <small>{t(remaining.length ? '還有 {0} 筆轉帳沒標記完成。' : '還沒有任何支出。').replace('{0}', remaining.length)}</small>}</li>
+        <li><strong>{t('刪除活動')}</strong>{t('：只有建立者可以刪除，已經記了帳也能刪。所有支出、轉帳與成員都會永久刪除，無法復原。')}
+          {!data.is_owner && <small>{t('你不是這個活動的建立者，所以不能刪除。')}</small>}</li>
+      </ul>
+    </section>
   </div>;
 }
 
