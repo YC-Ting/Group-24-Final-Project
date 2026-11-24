@@ -1,6 +1,7 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {query, useData} from './api';
 import usePinchZoom from './usePinchZoom';
+import {Icon} from './art';
 
 const days = ['一','二','三','四','五','六','日'];
 const periods = ['1','2','3','4','n','5','6','7','8','9','a','b','c','d'];
@@ -103,7 +104,7 @@ function EventDialog({event, date, act, t, onClose}) {
     <form onSubmit={submit}>
       <div className="dialog-head">
         <h2 id={titleId}>{t(editing ? '編輯行程' : '新增行程')}</h2>
-        <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={close}>✕</button>
+        <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={close}><Icon name="close"/></button>
       </div>
       <label>{t('行程名稱')}<input name="title" required maxLength={80} defaultValue={event?.title} autoFocus={!editing}/></label>
       <label>{t('行程日期')}<input name="event_date" type="date" required defaultValue={event?.event_date || date}/></label>
@@ -300,6 +301,13 @@ export function CalendarGroups({token, revision, act, t}) {
   const groups = useData('groups', token, revision);
   const free = useData(id && query('availability', {id, week}), token, revision);
   const [joined, pending] = groups.data || [[], []];
+  const current = joined.find(group => group.id === id);
+  async function remove() {
+    const owner = current?.is_owner;
+    const message = owner ? '確定要刪除「{0}」嗎？所有成員都會一起移除，無法復原。' : '確定要退出「{0}」嗎？';
+    if (!confirm(t(message).replace('{0}', current?.name || ''))) return;
+    if (await act('group-delete', {id})) setId('');
+  }
   return <section className="card"><h2>{t('揪團')}</h2>
     {(groups.error || free.error) && <p role="alert">{t(groups.error || free.error)}</p>}
     <div className="chips" role="group" aria-label={t('揪團')}>
@@ -328,6 +336,8 @@ export function CalendarGroups({token, revision, act, t}) {
       <WeekPicker {...{week, setWeek, t}}/>
       {free.data && <p role="status">{Object.values(free.data.members).join(' · ')}</p>}
       {Object.keys(free.data?.members || {}).length >= 2 ? <WeekGrid available layout={free.data.layout} fullLayout={free.data.full_layout} {...{week, t}}/> : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
+      {current && <div><button type="button" className="secondary danger-text" onClick={remove}>
+        {t(current.is_owner ? '刪除群組' : '退出群組')}</button></div>}
     </>}
   </section>;
 }

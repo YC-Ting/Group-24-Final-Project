@@ -204,16 +204,15 @@ zh-TW	en	my	id
 紅線/綠線	Red / Green lines	အနီ / အစိမ်းလိုင်း	Jalur merah / hijau
 往新竹火車站	To Hsinchu Railway Station	ရှင်းကျူး မီးရထားဘူတာသို့	Ke Stasiun Kereta Hsinchu
 往高鐵新竹站	To HSR Hsinchu Station	ရှင်းကျူး အမြန်ရထားဘူတာသို့	Ke Stasiun HSR Hsinchu
-⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認	⚠️ This timetable has expired. Check the General Affairs website for current departures.	⚠️ ဇယား သက်တမ်းကုန်ပြီ။ လက်ရှိ ထွက်ခွာချိန်ကို အထွေထွေရေးရာ ဝက်ဘ်ဆိုက်တွင် စစ်ပါ။	⚠️ Jadwal ini telah kedaluwarsa. Periksa keberangkatan terkini di situs Urusan Umum.
+時刻表已過適用期間，班次可能已變更，請至總務處網站確認	This timetable has expired. Check the General Affairs website for current departures.	ဇယား သက်တမ်းကုန်ပြီ။ လက်ရှိ ထွက်ခွာချိန်ကို အထွေထွေရေးရာ ဝက်ဘ်ဆိုက်တွင် စစ်ပါ။	Jadwal ini telah kedaluwarsa. Periksa keberangkatan terkini di situs Urusan Umum.
 單車、校車與市區公車，出門前先看下一班	Check bikes, campus shuttles, and city buses before you leave	မထွက်မီ စက်ဘီး၊ ကျောင်းဝင်းဘတ်စ်နှင့် မြို့တွင်းဘတ်စ်များကို စစ်ပါ	Periksa sepeda, bus kampus, dan bus kota sebelum berangkat
 校園通勤	Campus transport	ကျောင်းဝင်း သွားလာရေး	Transportasi kampus
-🏫 南大區間車	🏫 Nanda shuttle	🏫 နန်တာ ကျောင်းဝင်းဘတ်စ်	🏫 Bus antar-jemput Nanda
-🚉 對外公車	🚉 City buses	🚉 မြို့တွင်းဘတ်စ်များ	🚉 Bus kota
-🚌 校園公車	🚌 Campus bus	🚌 ကျောင်းဝင်းဘတ်စ်	🚌 Bus kampus
-🔄 重新整理	🔄 Refresh	🔄 ပြန်တင်ရန်	🔄 Muat ulang
+南大區間車	Nanda shuttle	နန်တာ ကျောင်းဝင်းဘတ်စ်	Bus antar-jemput Nanda
+對外公車	City buses	မြို့တွင်းဘတ်စ်များ	Bus kota
+重新整理	Refresh	ပြန်တင်ရန်	Muat ulang
 尚無即時資料	Live data unavailable	တိုက်ရိုက် ဒေတာ မရသေးပါ	Data langsung belum tersedia
 {0} 格可還	{0} docks available	ပြန်အပ်ရန် နေရာ {0} ခု	{0} tempat pengembalian tersedia
- · ⚡{0} 輛電輔車	 · ⚡{0} e-bikes	 · ⚡လျှပ်စစ်စက်ဘီး {0} စီး	 · ⚡{0} sepeda listrik
+ · {0} 輛電輔車	 · {0} e-bikes	 · လျှပ်စစ်စက်ဘီး {0} စီး	 · {0} sepeda listrik
 {0} 輛可借	{0} bikes available	ငှားရန် စက်ဘီး {0} စီး	{0} sepeda tersedia
 讀不到 data/campus_bus.json	Campus bus timetable could not be loaded.	ကျောင်းဝင်းဘတ်စ် အချိန်ဇယား ဖွင့်မရပါ။	Jadwal bus kampus tidak dapat dimuat.
 時刻表適用期間：{0} ~ {1}	Timetable valid: {0}–{1}	ဇယား သက်တမ်း: {0}–{1}	Jadwal berlaku: {0}–{1}
@@ -470,3 +469,9 @@ zh-TW	en	my	id
 {0} 小時前	{0} hr ago	လွန်ခဲ့သော {0} နာရီ	{0} jam lalu
 {0} 天前	{0} days ago	လွန်ခဲ့သော {0} ရက်	{0} hari lalu
 {0}在這裡	Here {0}	{0} က ဤနေရာတွင်	Di sini {0}
+刪除群組	Delete group	အုပ်စုကို ဖျက်ရန်	Hapus grup
+退出群組	Leave group	အုပ်စုမှ ထွက်ရန်	Keluar dari grup
+刪除活動	Delete activity	လှုပ်ရှားမှုကို ဖျက်ရန်	Hapus kegiatan
+確定要刪除「{0}」嗎？所有成員都會一起移除，無法復原。	Delete "{0}"? All members will be removed. This can't be undone.	"{0}" ကို ဖျက်မလား။ အဖွဲ့ဝင်အားလုံး ဖယ်ရှားခံရမည်ဖြစ်ပြီး ပြန်ယူ၍မရပါ။	Hapus "{0}"? Semua anggota akan dihapus. Tindakan ini tidak dapat dibatalkan.
+確定要退出「{0}」嗎？	Leave "{0}"?	"{0}" မှ ထွက်မလား။	Keluar dari "{0}"?
+確定要刪除「{0}」嗎？所有支出與轉帳紀錄都會刪除，無法復原。	Delete "{0}"? All expenses and transfers will be deleted. This can't be undone.	"{0}" ကို ဖျက်မလား။ အသုံးစရိတ်နှင့် ငွေလွှဲမှတ်တမ်းအားလုံး ပျက်သွားမည်ဖြစ်ပြီး ပြန်ယူ၍မရပါ။	Hapus "{0}"? Semua pengeluaran dan transfer akan dihapus. Tindakan ini tidak dapat dibatalkan.

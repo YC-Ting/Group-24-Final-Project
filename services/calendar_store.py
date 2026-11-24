@@ -61,6 +61,16 @@ class CalendarStore:
         (self.db.table("calendar_group_members").update({"status": "accepted" if accept else "declined"})
          .eq("group_id", group_id).eq("profile_id", self.actor_id).eq("status", "pending").execute())
 
+    def delete_group(self, group_id):
+        """建立者刪除整個揪團（成員一起刪）；其他成員只是退出。"""
+        group, _ = self._group(group_id)
+        if group["owner_id"] == self.actor_id:
+            self.db.table("calendar_group_members").delete().eq("group_id", group_id).execute()
+            self.db.table("calendar_groups").delete().eq("id", group_id).eq("owner_id", self.actor_id).execute()
+        else:
+            (self.db.table("calendar_group_members").update({"status": "declined"})
+             .eq("group_id", group_id).eq("profile_id", self.actor_id).execute())
+
     def _group(self, group_id):
         groups = self.db.table("calendar_groups").select("id,name,owner_id").eq("id", group_id).execute().data
         if not groups:

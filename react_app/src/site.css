@@ -57,7 +57,7 @@ a {color: var(--pine)}
 small {color: var(--muted); font-size: .8rem}
 [role="alert"] {color: var(--danger)}
 [role="status"] {color: var(--muted)}
-:focus-visible {outline: 2px dashed var(--pine); outline-offset: 3px}
+:focus-visible {outline: 2px solid var(--pine); outline-offset: 3px}
 .hand {filter: url(#hand-drawn)}
 .hand-filter {position: absolute; width: 0; height: 0}
 
@@ -101,7 +101,7 @@ input:not([type="checkbox"]):not([type="file"]), select {
 input:not([type="checkbox"]):not([type="file"]):focus, select:focus {border-color: var(--pine); background: var(--paper); outline: none}
 input::placeholder {color: var(--faint)}
 input[type="file"] {width: 100%; font-size: .9rem; color: var(--muted)}
-input[type="file"]::file-selector-button {margin-right: .7rem; padding: .45rem .9rem; border: 1.5px dashed var(--sage-500); border-radius: 10px; background: var(--sage-50); color: var(--pine-deep); font: inherit; cursor: pointer}
+input[type="file"]::file-selector-button {margin-right: .7rem; padding: .45rem .9rem; border: 1.5px solid var(--sage-500); border-radius: 10px; background: var(--sage-50); color: var(--pine-deep); font: inherit; cursor: pointer}
 input[type="checkbox"] {width: 1.15rem; height: 1.15rem; margin: 0 .35rem 0 0; vertical-align: -.2em; accent-color: var(--pine)}
 label {display: grid; gap: .25rem; color: var(--muted); font-size: .8rem}
 label:has(> input[type="checkbox"]) {display: inline-flex; align-items: center; gap: 0; color: var(--ink); font-size: .95rem}
@@ -150,7 +150,7 @@ input.switch:checked::before {transform: translateX(20px)}
   padding: 4px;
   border-radius: 14px;
 }
-.segmented {border: 1.5px dashed var(--sage-300); background: var(--sage-50)}
+.segmented {border: 1.5px solid var(--sage-300); background: var(--sage-50)}
 .tabs {background: var(--paper); box-shadow: var(--shadow-paper)}
 .segmented button, .tabs button {
   min-height: 36px;
@@ -180,7 +180,7 @@ input.switch:checked::before {transform: translateX(20px)}
 .chips button {min-height: 32px; padding: 0 .85rem; border: 1.5px solid var(--sage-300); border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: none; font-size: .9rem}
 .chips button:hover {background: var(--sage-50)}
 .chips button[aria-pressed="true"] {border-color: var(--pine-deep); background: var(--pine); color: var(--paper)}
-.chips .chip-add {border-style: dashed; color: var(--pine)}
+.chips .chip-add {color: var(--pine)}
 .chips .chip-add[aria-expanded="true"] {border-style: solid; background: var(--sage-100)}
 
 /* 可展開區塊 */
@@ -405,12 +405,12 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 /* ---------- 內容卡片與清單：米白紙張 ---------- */
 .card {display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-paper)}
 .stack {display: grid; gap: 12px}
-.notice {padding: .7rem .9rem; border: 1.5px dashed var(--sage-300); border-radius: 12px; background: var(--sand); color: #6b5323; font-size: .9rem}
+.notice {padding: .7rem .9rem; border: 1px solid var(--sage-300); border-radius: 12px; background: var(--sand); color: #6b5323; font-size: .9rem}
 .row, .inline, .actions {display: flex; flex-wrap: wrap; align-items: center; gap: .6rem}
 .row {justify-content: space-between}
 .inline > input {flex: 1 1 12rem; width: auto}
 .inline > label {flex: 1 1 8rem}
-.invite {padding: .55rem 0; border-top: 1.5px dashed var(--line)}
+.invite {padding: .55rem 0; border-top: 1px solid var(--line)}
 .invite strong {margin-inline-end: auto}
 .checks {display: flex; flex-wrap: wrap; gap: .5rem 1rem}
 .entries, .friend-list, .people-list {margin: 0; padding: 0; list-style: none}
@@ -420,7 +420,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   justify-content: space-between;
   gap: .6rem;
   padding: .5rem 0;
-  border-top: 1.5px dashed var(--line);
+  border-top: 1px solid var(--line);
 }
 .entries li:first-child {border-top: 0; padding-top: .2rem}
 .entries li > :first-child {min-width: 0; overflow-wrap: anywhere}
@@ -446,9 +446,9 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .person-text {display: grid; min-width: 0; text-align: start}
 .person-text strong {font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 .person-text span {color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-.person-card {grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; outline: 1.5px dashed var(--sage-500); outline-offset: -6px}
+.person-card {grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px}
 .people-list {padding: 4px 16px}
-.people-list li + li {border-top: 1.5px dashed var(--line)}
+.people-list li + li {border-top: 1px solid var(--line)}
 .list-button {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -474,7 +474,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   align-items: center;
   gap: 12px;
   padding: .6rem 0;
-  border-top: 1.5px dashed var(--line);
+  border-top: 1px solid var(--line);
 }
 .friend-list li:first-child {border-top: 0}
 .friend-identity {display: grid; min-width: 0}
@@ -601,7 +601,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .department-options li {padding: .6rem .75rem; border-radius: 10px; cursor: pointer}
 .department-options li:hover, .department-options li[aria-selected="true"] {background: var(--sage-50)}
 .department-options small {margin-inline-start: .35rem}
-.profile-footer {display: grid; gap: .75rem; padding-top: 14px; border-top: 1.5px dashed var(--line)}
+.profile-footer {display: grid; gap: .75rem; padding-top: 14px; border-top: 1px solid var(--line)}
 .profile-footer > button {width: 100%}
 .app-install {display: grid; gap: .5rem; width: 100%; color: var(--muted); font-size: .88rem; text-align: start}
 .app-install > button {width: 100%}
@@ -629,7 +629,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .block-course {background: var(--sage-100)}
 .block-once {background: var(--sand)}
 .block-recurring {background: var(--mizu)}
-.block-free {background: var(--sage-50); border-style: dashed}
+.block-free {background: var(--sage-50)}
 
 /* ---------- 課表（連續節次區塊） ---------- */
 .timetable-toolbar {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem}
@@ -654,7 +654,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   display: grid;
   place-items: center;
   height: var(--timetable-heading);
-  border-bottom: 1.5px dashed var(--line);
+  border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: .82rem;
   white-space: nowrap;
@@ -743,13 +743,13 @@ button.danger {color: var(--danger)}
   .tabbar a {font-size: 10px}
 }
 @media (max-width: 640px) {
-  /* 課表在手機上每天至少留 68px，課名才放得下；放不下整週就左右滑 */
+  /* 課表在手機上整張放進一個螢幕：寬度剛好等於畫面寬，列高用剩下的高度平均分給每一節 */
   .card.timetable-view, .friend-schedule-card {padding: 10px}
   .timetable {
-    --timetable-row-base: clamp(22px, 3.1dvh, 28px);
+    --timetable-row-base: clamp(24px, calc((100dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / var(--timetable-periods)), 56px);
     --timetable-heading: 26px;
     --timetable-axis: 22px;
-    --timetable-col: 68px;
+    --timetable-col: 0px;
   }
   .timetable-day-heading {font-size: .74rem}
   .timetable .timetable-full-label {display: none}
@@ -765,3 +765,6 @@ button.danger {color: var(--danger)}
 @media (prefers-reduced-motion: reduce) {
   * {transition: none !important}
 }
+/* 刪除、退出這類無法復原的動作：白底、紅字 */
+button.secondary.danger-text {border-color: rgb(180 88 63 / .45); color: var(--danger)}
+button.secondary.danger-text:hover {background: #f6e7e1}

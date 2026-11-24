@@ -247,7 +247,9 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         return {"days": {day.isoformat(): [asdict(block) for block in blocks] for day, blocks in days.items()},
                 "layout": week_layout(days, *week_window(days)), "events": events}
     if action == "groups":
-        return calendar.groups()
+        joined, pending = calendar.groups()
+        # 前端用 is_owner 決定顯示「刪除群組」還是「退出群組」
+        return [[{**group, "is_owner": group["owner_id"] == pid} for group in joined], pending]
     if action == "activities":
         return expenses.activities()
     if action == "ledger":
@@ -264,7 +266,7 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         people = {**expenses.profiles(ids), **{key: {"id": key, "name": name, "guest": True} for key, name in guests.items()}}
         settlement_data = asdict(settlement)
         export = {"csv": transfers_csv(settlement_data["transfers"], people, params.get("lang"))} if "lang" in params else {}
-        return {"activity": activity, "people": people, "members": memberships,
+        return {"activity": activity, "is_owner": activity["owner_id"] == pid, "people": people, "members": memberships,
                 "entries": [entry for entry in entries if entry.get("kind") != "transfer"], "completed": completed,
                 "settlement": settlement_data, "balances": balances, "invitees": invites, **export}
     if action == "transport":
@@ -322,6 +324,10 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         if not 1 <= len(name) <= 60:
             raise ValueError()
         return {"id": calendar.create_group(name)}
+    elif action == "group-delete":
+        calendar.delete_group(body["id"])
+    elif action == "activity-delete":
+        expenses.delete_activity(body["id"])
     elif action == "group-respond":
         calendar.respond(body["id"], body["accept"] is True)
     elif action == "group-invite":

@@ -95,6 +95,13 @@ class ExpenseStore:
             "weights": {recipient: 1}, "occurred_on": occurred_on.isoformat(), "note": "",
         }).execute()
 
+    def delete_activity(self, activity_id):
+        """只有建立者能刪除活動；支出、轉帳、成員與無帳號成員一起刪掉。"""
+        self._activity(activity_id, require_owner=True)
+        for table in ("expense_entries", "expense_guests", "expense_members"):
+            self.db.table(table).delete().eq("activity_id", activity_id).execute()
+        self.db.table("expense_activities").delete().eq("id", activity_id).eq("owner_id", self.actor_id).execute()
+
     def set_archived(self, activity_id, archived):
         self._activity(activity_id)
         value = datetime.now(timezone.utc).isoformat() if archived else None

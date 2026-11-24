@@ -63,7 +63,7 @@ button.person-marker { cursor: pointer; }
 .landmark-marker.lake::before { background: #5f9a95; }
 .landmark-marker.sport::before { background: #b9806b; }
 .construction-sign::before { background: #8a6fa8; }
-.landmark-marker:focus-visible { outline: 2px dashed #4a6b5f; outline-offset: 2px; }
+.landmark-marker:focus-visible { outline: 2px solid #4a6b5f; outline-offset: 2px; }
 .campus-preview .construction-sign { position: absolute; transform: translate(-50%, -100%); }
 
 .campus-map.is-loading { visibility: hidden; }

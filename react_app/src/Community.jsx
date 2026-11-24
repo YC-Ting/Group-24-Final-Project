@@ -13,7 +13,7 @@ function downloadTransfers(csv) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Ledger({id, token, revision, act, t, language}) {
+function Ledger({id, token, revision, act, t, language, onDeleted}) {
   const {data, error} = useData(query('ledger', {id, lang: language}), token, revision);
   const [edit, setEdit] = useState(null);
   const [panel, setPanel] = useState(null);
@@ -111,6 +111,14 @@ function Ledger({id, token, revision, act, t, language}) {
     {remaining.length > 0 && <div><button className="secondary" onClick={() => downloadTransfers(data.csv)}>{t('下載轉帳清單')}</button></div>}
     {canFinish && <button className="finish-button" onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
     </section>
+
+    {/* 只有建立者能刪除整個活動 */}
+    {data.is_owner && <section className="ledger-section">
+      <div><button type="button" className="secondary danger-text" onClick={async () => {
+        if (!confirm(t('確定要刪除「{0}」嗎？所有支出與轉帳紀錄都會刪除，無法復原。').replace('{0}', data.activity.name))) return;
+        if (await act('activity-delete', {id})) onDeleted?.();
+      }}>{t('刪除活動')}</button></div>
+    </section>}
   </div>;
 }
 
@@ -151,7 +159,7 @@ export function Expenses({token, revision, act, t, language}) {
         }}><input name="name" aria-label={t('活動名稱')} placeholder={t('活動名稱')} maxLength={60} required autoFocus/>
           <button>{t('建立活動')}</button>
           {open.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
-        </form> : active ? <Ledger key={active} id={active} {...{token, revision, act, t, language}}/> :
+        </form> : active ? <Ledger key={active} id={active} onDeleted={() => setId("")} {...{token, revision, act, t, language}}/> :
           <p role="status">{t('載入中')}</p>}
       </section>
     </div>
@@ -162,7 +170,7 @@ export function Expenses({token, revision, act, t, language}) {
           onClick={() => setArchiveId(item.id === archiveId ? '' : item.id)}>{item.name}</button>)}
       </div>
       {archived.some(item => item.id === archiveId) && <section className="card">
-        <Ledger key={archiveId} id={archiveId} {...{token, revision, act, t, language}}/>
+        <Ledger key={archiveId} id={archiveId} onDeleted={() => setArchiveId("")} {...{token, revision, act, t, language}}/>
       </section>}
     </details>}
   </div>;
@@ -174,12 +182,12 @@ export function Transport({token, t, header}) {
   const bikes = useLiveBikes(data?.bikes);
   const [tab, setTab] = useState('bikes');
   const [stop, setStop] = useState('');
-  const titles = {bikes:'YouBike', campus:'校園公車', shuttle:'🏫 南大區間車', city:'🚉 對外公車'};
-  const label = key => t(key).replace(/^[🏫🚉🔄]\s*/u, '');
+  const titles = {bikes:'YouBike', campus:'校園公車', shuttle:'南大區間車', city:'對外公車'};
+  const label = t;
   const stops = Object.keys(tab !== 'bikes' ? data?.[tab] || {} : {});
   const activeStop = stops.includes(stop) ? stop : stops[0];
   // 重新整理放在頁面標題右上角，正方形、只有圖示
-  const refresh = <button className="secondary icon-square" aria-label={label('🔄 重新整理')} title={label('🔄 重新整理')}
+  const refresh = <button className="secondary icon-square" aria-label={label('重新整理')} title={label('重新整理')}
     onClick={() => setRevision(value => value + 1)}><Icon name="refresh" size={20}/></button>;
   return <>{header?.(refresh)}<section className="card">
     <div className="tabs" role="group" aria-label={t('校園通勤')}>{Object.entries(titles).map(([key,title]) =>
@@ -189,7 +197,7 @@ export function Transport({token, t, header}) {
     </div>}
     {error && <p role="alert">{t(error)}</p>}
     {!data && !error && <p role="status">{t('載入中')}</p>}
-    {data?.expired && (tab === 'campus' || tab === 'shuttle') && <p className="notice">{t('⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認')}</p>}
+    {data?.expired && (tab === 'campus' || tab === 'shuttle') && <p className="notice">{t('時刻表已過適用期間，班次可能已變更，請至總務處網站確認')}</p>}
     {tab === 'bikes' ? <ul className="entries">{(bikes || []).map(station => <li key={station.uid || station.name}><strong>{t(station.name)}</strong>
       <span>{station.can_rent == null ? t('尚無即時資料') : t('{0} 輛可借 · {1} 格可還').replace('{0}',station.can_rent).replace('{1}',station.can_return)}</span></li>)}</ul> :
       <>{!stops.length && data && <p role="status">{t('目前沒有班次資訊')}</p>}

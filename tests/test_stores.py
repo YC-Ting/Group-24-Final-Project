@@ -131,5 +131,42 @@ class CalendarStoreWriteTests(unittest.TestCase):
         self.assertIn("title", fields)
 
 
+class DeleteTests(unittest.TestCase):
+    def calendar(self, actor, owner="host"):
+        store = CalendarStore(MagicMock(), actor)
+        store._group = MagicMock(return_value=({"id": "g", "owner_id": owner}, []))
+        return store
+
+    def test_owner_deletes_the_whole_group(self):
+        store = self.calendar("host")
+        store.delete_group("g")
+        tables = [call.args[0] for call in store.db.table.call_args_list]
+        self.assertEqual(tables, ["calendar_group_members", "calendar_groups"])
+        store.db.table.return_value.delete.return_value.eq.return_value.eq.assert_called_with("owner_id", "host")
+
+    def test_member_only_leaves(self):
+        store = self.calendar("a")
+        store.delete_group("g")
+        store.db.table.return_value.delete.assert_not_called()
+        self.assertEqual(store.db.table.return_value.update.call_args.args[0], {"status": "declined"})
+
+    def test_owner_deletes_activity_and_everything_in_it(self):
+        from services.expense_store import ExpenseStore
+        store = ExpenseStore(MagicMock(), "host")
+        store._activity = MagicMock(return_value={"owner_id": "host"})
+        store.delete_activity("event")
+        store._activity.assert_called_once_with("event", require_owner=True)
+        tables = [call.args[0] for call in store.db.table.call_args_list]
+        self.assertEqual(tables, ["expense_entries", "expense_guests", "expense_members", "expense_activities"])
+
+    def test_members_cannot_delete_an_activity(self):
+        from services.expense_store import ExpenseStore
+        store = ExpenseStore(MagicMock(), "member")
+        store._activity = MagicMock(side_effect=ValueError("你沒有這個活動的存取權限。"))
+        with self.assertRaises(ValueError):
+            store.delete_activity("event")
+        store.db.table.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
