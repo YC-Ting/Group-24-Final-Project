@@ -77,11 +77,12 @@ function updateBuildingOccupancy(state) {
   for (const person of state.data.people) {
     if (!features[person.building]) continue;
     if (!occupants.has(person.building)) occupants.set(person.building, []);
-    occupants.get(person.building).push(person.name);
+    occupants.get(person.building).push(person);
   }
-  for (const [index, names] of occupants) {
+  for (const [index, people] of occupants) {
     const props = features[index].properties;
-    props.occupants = names.join("、");
+    // 點建築時列出在裡面的好友與他們可能在做的事
+    props.occupants = JSON.stringify(people.map(person => [person.name, personActivity(state, person)]));
     if (props.campus) props.color = "#efd3b4";
   }
   state.buildingData = {type: "FeatureCollection", features};
@@ -489,7 +490,7 @@ function updateLabels(state) {
   for (const {marker} of state.labelMarkers) marker.remove();
   state.labelSignature = signature;
   state.labelMarkers = state.mapData.labels.filter(place =>
-    place.name !== CONSTRUCTION_NAME && !LANDMARKS.some(landmark => landmark.name === place.name)
+    place.name !== state.mapData.construction_name && !LANDMARKS.some(landmark => landmark.name === place.name)
   ).map((place) => {
     const element = document.createElement("div");
     element.className = `building-label${place.priority > 0 ? " is-key" : ""}`;
@@ -527,6 +528,12 @@ function layoutLabels(state) {
   }
 }
 
+// 「在線」只代表有分享位置，不另外顯示；其他狀態（上課、休息、自訂）顯示在名字下方
+function personActivity(state, person) {
+  const activity = (person.activity || "").trim();
+  return activity && activity !== "在線" ? tr(state, activity) : "";
+}
+
 function personMarker(state, person) {
   const element = document.createElement(person.is_me ? "div" : "button");
   if (!person.is_me) element.type = "button";
@@ -546,7 +553,18 @@ function personMarker(state, person) {
   const name = document.createElement("span");
   name.className = "person-name";
   name.textContent = person.name;
-  element.append(avatar, name);
+  const activity = personActivity(state, person);
+  if (activity) {
+    const text = document.createElement("span");
+    text.className = "person-text";
+    const status = document.createElement("span");
+    status.className = "person-activity";
+    status.textContent = activity;
+    text.append(name, status);
+    element.append(avatar, text);
+  } else {
+    element.append(avatar, name);
+  }
   if (!person.is_me) element.addEventListener("click", event => {
     event.stopPropagation();
     state.setTriggerValue("friend", person.id);
@@ -571,12 +589,20 @@ function attachBuildingPopup(state) {
     const feature = event.features && event.features[0];
     if (!feature) return;
     const props = feature.properties;
+    let people = [];
+    try {people = JSON.parse(props.occupants);} catch {people = [];}
+    // 沒有好友在裡面就不跳視窗；建築名稱已經標在地圖上
+    if (!Array.isArray(people) || !people.length) return;
     const content = document.createElement("div");
+    content.className = "building-popup";
     const name = document.createElement("strong");
     name.textContent = tr(state, props.name);
-    const occupants = document.createElement("div");
-    occupants.textContent = tr(state, "在這裡：{0}", props.occupants === "無人" ? tr(state, "無人") : props.occupants);
-    content.append(name, occupants);
+    content.append(name);
+    for (const [person, activity] of people) {
+      const row = document.createElement("div");
+      row.textContent = activity ? `${person} · ${activity}` : person;
+      content.append(row);
+    }
     new state.lib.Popup({offset: 12}).setLngLat(event.lngLat).setDOMContent(content).addTo(state.map);
   });
   state.map.on("mouseenter", "campus-buildings-3d", () => {state.map.getCanvas().style.cursor = "pointer";});

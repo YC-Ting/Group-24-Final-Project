@@ -30,7 +30,7 @@ export default function Map({token, t, messages, active}) {
     }).catch(() => {
       if (alive) setError('3D 地圖無法啟動 · 平面地圖');
     });
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=6'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=7'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;

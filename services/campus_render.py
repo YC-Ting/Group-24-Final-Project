@@ -155,6 +155,7 @@ def campus_scene():
         "trees": snapshot["trees"],
         "construction": construction_model(raw_buildings, construction),
         "construction_position": construction,
+        "construction_name": CONSTRUCTION_NAME,
         "layers": {
             "scenery": scenery_layers(),
             "surroundings": surroundings_layers(),

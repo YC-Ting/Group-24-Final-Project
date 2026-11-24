@@ -47,12 +47,14 @@ const pageHeaders = {
   onboarding: ['建立你的校園名片', '朋友會在地圖上看到這個暱稱'],
 };
 
-function PageHeader({page, t}) {
+// action：放在標題右上角的按鈕（例如通勤頁的重新整理）
+function PageHeader({page, t, action}) {
   const [title, subtitle] = pageHeaders[page];
   return <div className="sheet-title">
     <div>
       <h1>{t(title)}</h1><p>{t(subtitle)}</p>
     </div>
+    {action}
   </div>;
 }
 
@@ -290,12 +292,12 @@ function App() {
     <HandFilter/>
     <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages}}/>
     {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-scroll"><div className="page-inner">
-      <PageHeader page={page} t={t}/>
+      {page !== 'transport' && <PageHeader page={page} t={t}/>}
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
         install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial(true)}/> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared} language={language}/> :
-        page === 'transport' ? <Transport {...shared}/> : <Friends {...shared}/>}
+        page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> : <Friends {...shared}/>}
     </div></div></main>}
     {feedback}
     {tutorial && <Tutorial t={t} onClose={() => setTutorial(false)}/>}

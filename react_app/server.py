@@ -126,7 +126,10 @@ def presence(db, email, profile, body):
     activity = str(body.get("activity", ""))[:30]
     if body.get("mode") == "auto":
         _, _, courses = selected_courses(db, email)
-        activity = infer_activity(lat, lon, float(body.get("accuracy", 0)), courses, load_places(), datetime.now(timezone.utc))
+        index = building_at(lon, lat)
+        building = campus_scene()["buildings"]["features"][index]["properties"].get("name") if index is not None else None
+        activity = infer_activity(lat, lon, float(body.get("accuracy", 0)), courses, load_places(),
+                                  datetime.now(timezone.utc), building=building)
     db.table("presence").upsert({"user_id": profile_id, "lat": lat, "lon": lon, "activity": activity or "在線",
                                  "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="user_id").execute()
 

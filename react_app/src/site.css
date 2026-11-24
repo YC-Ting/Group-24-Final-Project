@@ -22,15 +22,16 @@
   --fuji: #dde3dc;
   --moss: #e1e6cf;
   --danger: #b4583f;
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  /* jf open 粉圓（Huninn）：圓潤、筆畫較粗；載入前或失敗時退回系統字體 */
+  --sans: "Huninn", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --hand: var(--sans);
   --shadow-paper: 0 1px 0 rgb(92 70 38 / .16), 0 8px 18px -10px rgb(92 70 38 / .45);
   --shadow-float: 0 10px 30px rgb(36 56 49 / .22);
   /* 分頁列高度加上下間距，頁面與地圖控制項都要讓開這一段 */
   --tabbar-clear: calc(60px + max(12px, env(safe-area-inset-bottom)));
   font-family: var(--sans);
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--ink);
   background: var(--mist);
   -webkit-tap-highlight-color: transparent;
@@ -47,9 +48,10 @@ html, body {height: 100%}
 }
 body {margin: 0; overflow: hidden; overscroll-behavior: none}
 h1, h2, h3, p {margin: 0}
-h1, h2, h3 {font-weight: 600; letter-spacing: .01em; line-height: 1.3}
-h1 {font-size: 1.5rem}
-h2 {font-size: 1.12rem}
+/* 粉圓只有一種字重，本身已經夠粗，標題不再加粗（避免瀏覽器硬加粗糊掉） */
+h1, h2, h3 {font-weight: 400; letter-spacing: .01em; line-height: 1.3}
+h1 {font-size: 1.4rem}
+h2 {font-size: 1.06rem}
 h3 {font-size: 1rem}
 a {color: var(--pine)}
 small {color: var(--muted); font-size: .8rem}
@@ -66,14 +68,14 @@ button {
   align-items: center;
   justify-content: center;
   gap: .4rem;
-  min-height: 44px;
-  padding: 0 1.15rem;
+  min-height: 40px;
+  padding: 0 1rem;
   border: 1.5px solid var(--pine-deep);
   border-radius: 12px;
   background: var(--pine);
   color: var(--paper);
   box-shadow: 0 2px 0 var(--pine-deep);
-  font-size: .98rem;
+  font-size: .93rem;
   letter-spacing: .03em;
   cursor: pointer;
   transition: background-color .15s, transform .1s, box-shadow .1s;
@@ -89,7 +91,7 @@ button.ghost:hover {background: var(--sage-50)}
 /* iOS 輸入框字級小於 16px 會自動放大畫面，所以一律 16px。 */
 input:not([type="checkbox"]):not([type="file"]), select {
   width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   padding: .55rem .8rem;
   border: 1.5px solid transparent;
   border-radius: 12px;
@@ -101,7 +103,7 @@ input::placeholder {color: var(--faint)}
 input[type="file"] {width: 100%; font-size: .9rem; color: var(--muted)}
 input[type="file"]::file-selector-button {margin-right: .7rem; padding: .45rem .9rem; border: 1.5px dashed var(--sage-500); border-radius: 10px; background: var(--sage-50); color: var(--pine-deep); font: inherit; cursor: pointer}
 input[type="checkbox"] {width: 1.15rem; height: 1.15rem; margin: 0 .35rem 0 0; vertical-align: -.2em; accent-color: var(--pine)}
-label {display: grid; gap: .35rem; color: var(--muted); font-size: .84rem}
+label {display: grid; gap: .25rem; color: var(--muted); font-size: .8rem}
 label:has(> input[type="checkbox"]) {display: inline-flex; align-items: center; gap: 0; color: var(--ink); font-size: .95rem}
 form {display: grid; gap: 1rem}
 form > button {justify-self: stretch}
@@ -168,7 +170,7 @@ input.switch:checked::before {transform: translateX(20px)}
 
 /* 標籤式選項 */
 .chips {display: flex; flex-wrap: wrap; gap: .5rem}
-.chips button {min-height: 36px; padding: 0 .95rem; border: 1.5px solid var(--sage-300); border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: none; font-size: .9rem}
+.chips button {min-height: 32px; padding: 0 .85rem; border: 1.5px solid var(--sage-300); border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: none; font-size: .9rem}
 .chips button:hover {background: var(--sage-50)}
 .chips button[aria-pressed="true"] {border-color: var(--pine-deep); background: var(--pine); color: var(--paper)}
 .chips .chip-add {border-style: dashed; color: var(--pine)}
@@ -243,11 +245,13 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top) + 18px) max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
 }
-.page-inner {display: grid; align-content: start; gap: 12px; max-width: 640px; margin-inline: auto}
+.page-inner {display: grid; align-content: start; gap: 10px; max-width: 640px; margin-inline: auto}
 .page-inner > *, .stack > *, .card > * {min-width: 0}
 .sheet-title {display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; padding: 0 2px 4px; color: var(--ink)}
 .sheet-title > div {min-width: 0}
-.sheet-title p {margin-top: .15rem; color: rgb(45 63 57 / .72); font-size: .86rem}
+.sheet-title p {margin-top: .1rem; color: rgb(45 63 57 / .72); font-size: .82rem}
+/* 標題右上角的正方形圖示按鈕（例如通勤頁的重新整理） */
+.icon-square {flex: none; width: 40px; padding: 0; align-self: center}
 
 /* 地圖頁的浮動控制項：左上好友數；分頁列上方左邊分享狀態、右邊地圖設定 */
 .map-chip {
@@ -363,7 +367,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .tabbar a[aria-current] {background: var(--sage-50); color: var(--pine); font-weight: 600}
 
 /* ---------- 內容卡片與清單：米白紙張 ---------- */
-.card {display: grid; gap: 14px; padding: 16px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-paper)}
+.card {display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-paper)}
 .stack {display: grid; gap: 12px}
 .notice {padding: .7rem .9rem; border: 1.5px dashed var(--sage-300); border-radius: 12px; background: var(--sand); color: #6b5323; font-size: .9rem}
 .row, .inline, .actions {display: flex; flex-wrap: wrap; align-items: center; gap: .6rem}
@@ -378,8 +382,8 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .75rem;
-  padding: .75rem 0;
+  gap: .6rem;
+  padding: .5rem 0;
   border-top: 1.5px dashed var(--line);
 }
 .entries li:first-child {border-top: 0; padding-top: .2rem}

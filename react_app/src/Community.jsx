@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {query, useData, useLiveBikes} from './api';
 import {InviteForm} from './Schedule';
+import {Icon} from './art';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
 
@@ -148,7 +149,7 @@ export function Expenses({token, revision, act, t, language}) {
   </div>;
 }
 
-export function Transport({token, t}) {
+export function Transport({token, t, header}) {
   const [revision, setRevision] = useState(0);
   const {data, error} = useData('transport', token, revision);
   const bikes = useLiveBikes(data?.bikes);
@@ -158,14 +159,15 @@ export function Transport({token, t}) {
   const label = key => t(key).replace(/^[🏫🚉🔄]\s*/u, '');
   const stops = Object.keys(tab !== 'bikes' ? data?.[tab] || {} : {});
   const activeStop = stops.includes(stop) ? stop : stops[0];
-  return <section className="card">
+  // 重新整理放在頁面標題右上角，正方形、只有圖示
+  const refresh = <button className="secondary icon-square" aria-label={label('🔄 重新整理')} title={label('🔄 重新整理')}
+    onClick={() => setRevision(value => value + 1)}><Icon name="refresh" size={20}/></button>;
+  return <>{header?.(refresh)}<section className="card">
     <div className="tabs" role="group" aria-label={t('校園通勤')}>{Object.entries(titles).map(([key,title]) =>
       <button key={key} aria-pressed={tab === key} onClick={() => {setStop(''); setTab(key);}}>{label(title)}</button>)}</div>
-    <div className="row">
-      {tab !== 'bikes' && stops.length > 0 ? <select aria-label={t('查看發車站')} value={activeStop} onChange={event => setStop(event.target.value)}>
-        {stops.map(name => <option key={name} value={name}>{t(name)}</option>)}</select> : <span/>}
-      <button className="secondary" onClick={() => setRevision(value => value + 1)}>{label('🔄 重新整理')}</button>
-    </div>
+    {tab !== 'bikes' && stops.length > 0 && <div className="chips stop-chips" role="group" aria-label={t('查看發車站')}>
+      {stops.map(name => <button type="button" key={name} aria-pressed={name === activeStop} onClick={() => setStop(name)}>{t(name)}</button>)}
+    </div>}
     {error && <p role="alert">{t(error)}</p>}
     {!data && !error && <p role="status">{t('載入中')}</p>}
     {data?.expired && (tab === 'campus' || tab === 'shuttle') && <p className="notice">{t('⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認')}</p>}
@@ -173,5 +175,5 @@ export function Transport({token, t}) {
       <span>{station.can_rent == null ? t('尚無即時資料') : t('{0} 輛可借 · {1} 格可還').replace('{0}',station.can_rent).replace('{1}',station.can_return)}</span></li>)}</ul> :
       <>{!stops.length && data && <p role="status">{t('目前沒有班次資訊')}</p>}
         <ul className="entries">{(data?.[tab]?.[activeStop] || []).map((item, index) => <li key={index}><strong>{t(item.line || item.route)}</strong><span>{item.time || ''} {t(item.wait_text || item.text || '')}</span></li>)}</ul></>}
-  </section>;
+  </section></>;
 }

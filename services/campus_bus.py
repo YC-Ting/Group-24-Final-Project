@@ -327,6 +327,16 @@ def _parse_minute(raw):
     return int(raw.rstrip("FP")), flags
 
 
+ROUTE_NUMBERS = {"一": "1", "二": "2", "三": "3", "四": "4"}
+
+
+def nanda_route_label(route_name, paid=False):
+    """時刻表的路線代號（例如「一台積館」）轉成看得懂的「1 號線・經台積館」。"""
+    number = ROUTE_NUMBERS.get(route_name[:1])
+    label = f"{number} 號線・經{route_name[1:]}" if number and len(route_name) > 1 else route_name
+    return label + "（付費 83 號公車）" if paid else label
+
+
 def nanda_departures(direction, now, data, limit=3):
     """某個方向接下來的區間車。
 
@@ -357,6 +367,7 @@ def nanda_departures(direction, now, data, limit=3):
                     wait = int((depart - now).total_seconds() // 60)
                     results.append({
                         "route": route_name,
+                        "line": nanda_route_label(route_name, flags["paid"]),
                         "time": depart,
                         "wait": wait,
                         "wait_text": format_wait(wait),
