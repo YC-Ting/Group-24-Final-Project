@@ -1,0 +1,19 @@
+# 每 10 分鐘 ping 一次 Render 後端，避免免費方案閒置 15 分鐘後休眠。
+# 先到 GitHub 儲存庫 Settings → Secrets and variables → Actions → Variables
+# 新增 BACKEND_URL（例如 https://nthu-friends.onrender.com）。沒設定時這個工作會直接略過。
+# 注意：GitHub 的排程可能延遲，若仍偶爾休眠，可改用 cron-job.org 這類外部排程 ping 同一個網址。
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ vars.BACKEND_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping backend
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 120 "${{ vars.BACKEND_URL }}/healthz"

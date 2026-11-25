@@ -1,30 +1,47 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {request} from './api';
+import {API_BASE, request, withLiveBikes} from './api';
+import {Avatar, Segmented} from './ui';
+import {Icon} from './art';
 
 const CAMPUS = {lat: 24.793, lon: 120.994};
-const MODULE_PATH = '/campus-map.mjs';
+const MODULE_PATH = API_BASE + '/campus-map.mjs';
+const STYLES = ['校園柔和', '街道細節', '夜間'];
+const DENSITIES = ['精簡', '完整', '關閉'];
 
-export default function Map({token, t, messages, profile}) {
+// 好友卡片上的狀態：超過兩分鐘沒更新就顯示「多久前在這裡」
+function personStatus(person, t) {
+  const age = person.age || 0;
+  if (age < 120) return t(person.activity || '在線');
+  const minutes = Math.floor(age / 60);
+  const ago = minutes < 60 ? t('{0} 分鐘前').replace('{0}', minutes)
+    : minutes < 1440 ? t('{0} 小時前').replace('{0}', Math.floor(minutes / 60))
+    : t('{0} 天前').replace('{0}', Math.floor(minutes / 1440));
+  return t('{0}在這裡').replace('{0}', ago);
+}
+
+// 地圖一直掛在最底層；切到其他分頁時只隱藏地圖自己的頂列與面板，地圖不必重新載入。
+export default function Map({token, t, messages, active}) {
   const ref = useRef(null);
   const runtime = useRef(null);
   const [map, setMap] = useState(null);
   const [online, setOnline] = useState(false);
   const [center, setCenter] = useState(CAMPUS);
-  const [style, setStyle] = useState('校園柔和');
-  const [density, setDensity] = useState('精簡');
+  const [style, setStyle] = useState(STYLES[0]);
+  const [density, setDensity] = useState(DENSITIES[0]);
   const [activity, setActivity] = useState('');
   const [friend, setFriend] = useState(null);
+  const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
   const [renderer, setRenderer] = useState(null);
 
   useEffect(() => {
-    let active = true;
+    let alive = true;
     import(/* @vite-ignore */ MODULE_PATH).then(module => {
-      if (active) setRenderer(() => module.default);
+      if (alive) setRenderer(() => module.default);
     }).catch(() => {
-      if (active) setError('3D 地圖無法啟動 · 平面地圖');
+      if (alive) setError('3D 地圖無法啟動 · 平面地圖');
     });
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/campus-map.css?v=transport-icons'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=10'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
@@ -32,7 +49,7 @@ export default function Map({token, t, messages, profile}) {
       return link;
     });
     return () => {
-      active = false;
+      alive = false;
       runtime.current?.();
       links.forEach(link => link.remove());
     };
@@ -41,6 +58,7 @@ export default function Map({token, t, messages, profile}) {
   useEffect(() => {
     const controller = new AbortController();
     const refresh = () => request('map', token, undefined, controller.signal)
+      .then(async data => ({...data, bikes: await withLiveBikes(data.bikes)}))
       .then(setMap).catch(error => {if (!controller.signal.aborted) setError(error.message);});
     refresh();
     const timer = setInterval(refresh, 15_000);
@@ -54,68 +72,83 @@ export default function Map({token, t, messages, profile}) {
         center, center_mode: center === CAMPUS ? 'campus' : 'device',
         style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
       parentElement: ref.current,
-      setTriggerValue: (_name, value) => setFriend(value),
+      setTriggerValue: (_name, value) => {
+        setFriend(value);
+      },
     });
   }, [renderer, map, center, style, density, online, messages]);
 
   useEffect(() => {
     if (!online) return;
-    let active = true;
+    let alive = true;
     let lastSent = 0;
     const id = navigator.geolocation.watchPosition(({coords}) => {
-      if (!active || Date.now() - lastSent < 5000) return;
+      if (!alive || Date.now() - lastSent < 5000) return;
       lastSent = Date.now();
       const {latitude: lat, longitude: lon, accuracy} = coords;
       if (lat > 24.774 && lat < 24.813 && lon > 120.967 && lon < 121.017) setCenter({lat, lon});
       request('presence', token, {online: true, lat, lon, accuracy, activity, mode: activity ? 'custom' : 'auto'})
-        .catch(error => {if (active) setError(error.message);});
-    }, () => {if (active) setError('目前無法取得位置，請再試一次');});
+        .catch(error => {if (alive) setError(error.message);});
+    }, () => {if (alive) setError('目前無法取得位置，請再試一次');});
     return () => {
-      active = false;
+      alive = false;
       navigator.geolocation.clearWatch(id);
     };
   }, [online, token, activity]);
 
-  function share(event) {
-    if (event.target.checked && !navigator.geolocation) {
+  function share(next) {
+    if (next && !navigator.geolocation) {
       setError('目前無法取得位置，請再試一次');
       return;
     }
-    setOnline(event.target.checked);
-    if (!event.target.checked) request('presence', token, {online: false}).catch(error => setError(error.message));
+    setError('');
+    setOnline(next);
+    if (!next) request('presence', token, {online: false}).catch(error => setError(error.message));
   }
 
+  const people = (map?.people || []).filter(item => !item.is_me);
   const person = map?.people.find(item => item.id === friend);
   const mapLabel = t('清華大學校園平面地圖');
-  return <div className="map-screen">
-    <img className="map-fallback" src="/app/static/campus-preview.webp" alt={mapLabel}/>
-    <div ref={ref}><div className="campus-map-root">
-      <div className="campus-map is-loading"/>
-      <div className="campus-preview">
-        <canvas role="img" aria-label={mapLabel}/>
-        <div className="campus-preview-people"/>
-        <div className="transport-preview-card" hidden/>
-        <div className="campus-preview-status" role="status">{t('2D 校園地圖 · 3D 載入中')}</div>
-        <a className="campus-preview-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
-      </div>
-      <div className="campus-location-control">
-        <div className="campus-location-status" hidden/>
-        <button className="campus-locate" type="button" aria-label={t('我的位置')}>◎</button>
-      </div>
-    </div></div>
-    <div className="map-topbar"><strong>NTHU Friends</strong>
-      <details className="map-settings"><summary><span className="campus-icon" aria-hidden="true">settings</span>{t('設定')}</summary>
-        <div className="map-settings-panel card">
-            <label><input type="checkbox" checked={online} onChange={share}/> {t('分享狀態')}</label>
-            {online && <label>{t('自訂狀態')}<input maxLength={30} value={activity} onChange={event => setActivity(event.target.value)}/></label>}
-            <label>{t('底圖樣式')} <select value={style} onChange={event => setStyle(event.target.value)}>{['校園柔和','街道細節','夜間'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
-            <label>{t('建築名稱')} <select value={density} onChange={event => setDensity(event.target.value)}>{['精簡','完整','關閉'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
-          <a href="#transport">{t('通勤資訊')}</a>
+  const count = t('{0} 位好友在地圖上').replace('{0}', people.length);
+  return <>
+    <div className="map-screen">
+      <img className="map-fallback" src="/app/static/campus-preview.webp" alt={mapLabel}/>
+      <div ref={ref}><div className="campus-map-root">
+        <div className="campus-map is-loading"/>
+        <div className="campus-preview">
+          <canvas role="img" aria-label={mapLabel}/>
+          <div className="campus-preview-people"/>
+          <div className="transport-preview-card" hidden/>
+          <div className="campus-preview-status" role="status">{t('2D 校園地圖 · 3D 載入中')}</div>
+          <a className="campus-preview-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
         </div>
-      </details>
-      {error && <span role="status">{t(error)}</span>}
+        <div className="campus-location-control">
+          <div className="campus-location-status" role="status" hidden/>
+          <button className="campus-locate" type="button" aria-label={t('我的位置')}>◎</button>
+        </div>
+      </div></div>
     </div>
-    <div className="map-legend">{t('{0} 位好友在地圖上').replace('{0}', map?.people.filter(item => !item.is_me).length || 0)}</div>
-    {person && <aside className="map-friend card"><b>{person.name}</b><span>{person.activity}</span><button onClick={() => setFriend(null)}>{t('關閉')}</button></aside>}
-  </div>;
+    {active && <>
+      <p className="map-chip">{count}</p>
+      {error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
+      {person && <aside className="card person-card map-person">
+        <Avatar person={person}/>
+        <div className="person-text"><strong>{person.name}</strong><span>{personStatus(person, t)}</span></div>
+        <button className="ghost icon-button" aria-label={t('關閉')} onClick={() => setFriend(null)}>
+          <Icon name="close"/>
+        </button>
+      </aside>}
+      {settings && <div className="card map-popover" role="dialog" aria-label={t('設定')}>
+        {online && <label>{t('自訂狀態')}<input maxLength={30} value={activity}
+          onChange={event => setActivity(event.target.value)}/></label>}
+        <Segmented label={t('底圖樣式')} options={STYLES} value={style} onChange={setStyle} t={t}/>
+        <Segmented label={t('建築名稱')} options={DENSITIES} value={density} onChange={setDensity} t={t}/>
+      </div>}
+      <button type="button" className="map-pill" aria-pressed={online} onClick={() => share(!online)}>
+        <Icon name="wave" size={22}/><span>{t('分享狀態')}</span>
+      </button>
+      <button type="button" className="map-round" aria-label={t('設定')} aria-expanded={settings}
+        onClick={() => setSettings(!settings)}><Icon name="map" size={24}/></button>
+    </>}
+  </>;
 }

@@ -1,23 +1,9 @@
 """Calendar storage. The browser only receives events it owns or aggregate free time."""
 
 from datetime import timedelta
-from functools import lru_cache
 
-from services.calendar_model import class_blocks, common_free, event_blocks
+from services.calendar_model import bridge_class_breaks, class_blocks, common_free, event_blocks
 from services.campus_profiles import friend_connections
-
-
-def calendar_db():
-    import streamlit as st
-
-    return _calendar_db(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SERVICE_ROLE_KEY"])
-
-
-@lru_cache(maxsize=1)
-def _calendar_db(url, key):
-    from supabase import create_client
-
-    return create_client(url, key)
 
 
 class CalendarStore:
@@ -50,6 +36,10 @@ class CalendarStore:
     def add_event(self, fields):
         self.db.table("calendar_events").insert({**fields, "profile_id": self.actor_id}).execute()
 
+    def update_event(self, event_id, fields):
+        (self.db.table("calendar_events").update(fields)
+         .eq("id", event_id).eq("profile_id", self.actor_id).execute())
+
     def delete_event(self, event_id):
         self.db.table("calendar_events").delete().eq("id", event_id).eq("profile_id", self.actor_id).execute()
 
@@ -71,6 +61,36 @@ class CalendarStore:
         (self.db.table("calendar_group_members").update({"status": "accepted" if accept else "declined"})
          .eq("group_id", group_id).eq("profile_id", self.actor_id).eq("status", "pending").execute())
 
+    def rename(self, group_id, name):
+        """只有建立者能改群組名稱。"""
+        group, _ = self._group(group_id)
+        if group["owner_id"] != self.actor_id:
+            raise ValueError("只有群組建立者可以修改名稱。")
+        name = str(name).strip()
+        if not 1 <= len(name) <= 60:
+            raise ValueError("群組名稱需為 1 到 60 字。")
+        self.db.table("calendar_groups").update({"name": name}).eq("id", group_id).execute()
+
+    def remove_member(self, group_id, profile_id):
+        """建立者把成員（含尚未接受邀請的人）移出群組。"""
+        group, members = self._group(group_id)
+        if group["owner_id"] != self.actor_id:
+            raise ValueError("只有群組建立者可以移除成員。")
+        if profile_id == group["owner_id"] or not any(row["profile_id"] == profile_id for row in members):
+            raise ValueError("找不到這位成員。")
+        (self.db.table("calendar_group_members").delete()
+         .eq("group_id", group_id).eq("profile_id", profile_id).execute())
+
+    def delete_group(self, group_id):
+        """建立者刪除整個揪團（成員一起刪）；其他成員只是退出。"""
+        group, _ = self._group(group_id)
+        if group["owner_id"] == self.actor_id:
+            self.db.table("calendar_group_members").delete().eq("group_id", group_id).execute()
+            self.db.table("calendar_groups").delete().eq("id", group_id).eq("owner_id", self.actor_id).execute()
+        else:
+            (self.db.table("calendar_group_members").update({"status": "declined"})
+             .eq("group_id", group_id).eq("profile_id", self.actor_id).execute())
+
     def _group(self, group_id):
         groups = self.db.table("calendar_groups").select("id,name,owner_id").eq("id", group_id).execute().data
         if not groups:
@@ -85,25 +105,37 @@ class CalendarStore:
         return group, members
 
     def invite_options(self, group_id):
+        """任何成員都能邀請自己的好友。已送出、還沒接受的也列出來（pending=True），只是不能再勾選。"""
         group, members = self._group(group_id)
-        if group["owner_id"] != self.actor_id:
-            return {}
         friends, _, _ = friend_connections(self.db, self.actor_id)
-        available = friends - {row["profile_id"] for row in members}
-        return self.names(available)
+        status = {row["profile_id"]: row["status"] for row in members}
+        options = friends - {group["owner_id"]} - {key for key, value in status.items() if value == "accepted"}
+        names = self.names(options)
+        return {key: {"name": name, "pending": status.get(key) == "pending"} for key, name in names.items()}
 
     def names(self, ids):
         if not ids:
             return {}
-        rows = self.db.table("profiles").select("id,name,friend_code").in_("id", sorted(ids)).execute().data
-        return {row["id"]: f"{row['name']} · {row['friend_code']}" for row in rows}
+        rows = self.db.table("profiles").select("id,name").in_("id", sorted(ids)).execute().data
+        return {row["id"]: row["name"] for row in rows}
 
     def invite(self, group_id, ids):
-        if not ids or not set(ids) <= self.invite_options(group_id).keys():
-            raise ValueError("請選擇尚未受邀的好友。")
-        rows = [{"group_id": group_id, "profile_id": profile_id} for profile_id in set(ids)]
-        (self.db.table("calendar_group_members")
-         .upsert(rows, on_conflict="group_id,profile_id", ignore_duplicates=True).execute())
+        group, members = self._group(group_id)
+        friends, _, _ = friend_connections(self.db, self.actor_id)
+        ids = set(ids)
+        if not ids or not ids <= friends:
+            raise ValueError("請選擇要邀請的好友。")
+        # 已經邀請過（例如前一次請求其實已送出）的好友直接略過，不當成錯誤
+        new = ids - {row["profile_id"] for row in members} - {group["owner_id"]}
+        # 之前婉拒過的好友可以再邀請一次
+        declined = ids & {row["profile_id"] for row in members if row["status"] == "declined"}
+        if declined:
+            (self.db.table("calendar_group_members").update({"status": "pending"})
+             .eq("group_id", group_id).in_("profile_id", sorted(declined)).execute())
+        if new:
+            rows = [{"group_id": group_id, "profile_id": profile_id} for profile_id in sorted(new)]
+            (self.db.table("calendar_group_members")
+             .upsert(rows, on_conflict="group_id,profile_id", ignore_duplicates=True).execute())
 
     def availability(self, group_id, week, base_courses, start, end):
         group, members = self._group(group_id)
@@ -121,7 +153,9 @@ class CalendarStore:
         availability = {}
         for offset in range(7):
             day = week + timedelta(days=offset)
-            busy = [*class_blocks(day, courses, lambda _: ""), *event_blocks(day, events)]
+            # 連堂（包含不同門課節數相連）從第一節開始到最後一節結束都算有課，中間的下課不算空檔
+            classes = bridge_class_breaks(class_blocks(day, courses, lambda _: "", merge_consecutive=True))
+            busy = [*classes, *event_blocks(day, events)]
             availability[day] = common_free(busy, start, end)
-        pending = sum(row["status"] == "pending" for row in members)
+        pending = self.names({row["profile_id"] for row in members if row["status"] == "pending"})
         return availability, self.names(ids), pending

@@ -10,6 +10,10 @@ TAIWAN_TIME = timezone(timedelta(hours=8))
 DAY_NAMES = ("一", "二", "三", "四", "五", "六", "日")
 DEFAULT_MATCH_RADIUS_M = 80
 
+IN_CLASS = "正在上{0}課"
+RESTING = "休息中"
+STUDYING = "在偷卷"
+
 # Course data often uses short building codes instead of the map's full name.
 ROOM_ALIASES = {
     "genii": "第二綜合大樓",
@@ -88,21 +92,37 @@ def infer_activity(
     places: list[dict],
     now: datetime,
     radius_m: float = DEFAULT_MATCH_RADIUS_M,
+    building: str | None = None,
 ) -> str:
-    """Return a conservative public status; never guess when GPS is imprecise."""
+    """Return a conservative public status; never guess when GPS is imprecise.
+
+    ``building`` is the map building whose outline contains the position, if any.
+    Being inside the outline is a stronger signal than distance to a label point.
+    """
     if accuracy_m is None or accuracy_m > max(120, radius_m * 1.5):
         return "在線"
+    building = (building or "").strip()
 
     for course in courses:
         if not course_is_now(course, now):
             continue
         for room in str(course.get("course_classroom") or "").split("、"):
             place = place_for_room(room, places)
-            if place and distance_m(lat, lon, place["lat"], place["lon"]) <= radius_m:
-                return f"📖 正在上{course['course_name']}課"
+            if not place:
+                continue
+            inside = building and normalize_name(place["name"]) == normalize_name(building)
+            if inside or distance_m(lat, lon, place["lat"], place["lon"]) <= radius_m:
+                return IN_CLASS.format(course["course_name"])
 
+    # 宿舍的建築名稱是「X齋」（也有「信齋B」這類分棟）；圖書館在偷偷讀書（偷卷）
+    if "齋" in building or "宿舍" in building:
+        return RESTING
+    if "圖書館" in building or "圖書資訊" in building:
+        return STUDYING
+    if building:
+        return "在線"
     if nearby_place(lat, lon, "library", radius_m, places):
-        return "📚 讀書"
+        return STUDYING
     if nearby_place(lat, lon, "dorm", radius_m, places):
-        return "😴 休息"
+        return RESTING
     return "在線"

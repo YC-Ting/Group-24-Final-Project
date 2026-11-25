@@ -1,0 +1,4 @@
+# Bundled upstream MapLibre distribution. Keep these files available at runtime.
+static/maplibre-gl-6.19.0.mjs linguist-vendored
+static/maplibre-gl-worker.mjs linguist-vendored
+static/maplibre-gl-6.19.0.css linguist-vendored

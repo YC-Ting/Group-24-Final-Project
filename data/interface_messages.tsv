@@ -6,13 +6,6 @@ zh-TW	en	my	id
 好友	Friends	သူငယ်ချင်းများ	Teman
 個人檔案	Profile	ကိုယ်ရေးအချက်အလက်	Profil
 通勤資訊	Transport	သွားလာရေး	Transportasi
-CAMPUS LIFE	CAMPUS LIFE	ကျောင်းဝင်းဘဝ	KEHIDUPAN KAMPUS
-FRIEND MAP	FRIEND MAP	သူငယ်ချင်းမြေပုံ	PETA TEMAN
-SCHEDULE	SCHEDULE	အချိန်ဇယား	JADWAL
-SHARED EXPENSES	SHARED EXPENSES	စရိတ်ခွဲဝေမှု	PATUNGAN
-MOBILITY	MOBILITY	သွားလာရေး	TRANSPORTASI
-FRIENDS	FRIENDS	သူငယ်ချင်းများ	TEMAN
-PROFILE	PROFILE	ကိုယ်ရေးအချက်အလက်	PROFIL
 使用 Google 登入	Sign in with Google	Google ဖြင့် ဝင်ရန်	Masuk dengan Google
 登出	Sign out	ထွက်ရန်	Keluar
 管理好友邀請，查看好友分享的課表	Manage friend requests and view shared timetables	သူငယ်ချင်းတောင်းဆိုမှုများနှင့် မျှဝေထားသော အတန်းဇယားများကို ကြည့်ပါ	Kelola permintaan pertemanan dan lihat jadwal yang dibagikan
@@ -211,16 +204,15 @@ PROFILE	PROFILE	ကိုယ်ရေးအချက်အလက်	PROFIL
 紅線/綠線	Red / Green lines	အနီ / အစိမ်းလိုင်း	Jalur merah / hijau
 往新竹火車站	To Hsinchu Railway Station	ရှင်းကျူး မီးရထားဘူတာသို့	Ke Stasiun Kereta Hsinchu
 往高鐵新竹站	To HSR Hsinchu Station	ရှင်းကျူး အမြန်ရထားဘူတာသို့	Ke Stasiun HSR Hsinchu
-⚠️ 時刻表已過適用期間，班次可能已變更，請至總務處網站確認	⚠️ This timetable has expired. Check the General Affairs website for current departures.	⚠️ ဇယား သက်တမ်းကုန်ပြီ။ လက်ရှိ ထွက်ခွာချိန်ကို အထွေထွေရေးရာ ဝက်ဘ်ဆိုက်တွင် စစ်ပါ။	⚠️ Jadwal ini telah kedaluwarsa. Periksa keberangkatan terkini di situs Urusan Umum.
+時刻表已過適用期間，班次可能已變更，請至總務處網站確認	This timetable has expired. Check the General Affairs website for current departures.	ဇယား သက်တမ်းကုန်ပြီ။ လက်ရှိ ထွက်ခွာချိန်ကို အထွေထွေရေးရာ ဝက်ဘ်ဆိုက်တွင် စစ်ပါ။	Jadwal ini telah kedaluwarsa. Periksa keberangkatan terkini di situs Urusan Umum.
 單車、校車與市區公車，出門前先看下一班	Check bikes, campus shuttles, and city buses before you leave	မထွက်မီ စက်ဘီး၊ ကျောင်းဝင်းဘတ်စ်နှင့် မြို့တွင်းဘတ်စ်များကို စစ်ပါ	Periksa sepeda, bus kampus, dan bus kota sebelum berangkat
 校園通勤	Campus transport	ကျောင်းဝင်း သွားလာရေး	Transportasi kampus
-🏫 南大區間車	🏫 Nanda shuttle	🏫 နန်တာ ကျောင်းဝင်းဘတ်စ်	🏫 Bus antar-jemput Nanda
-🚉 對外公車	🚉 City buses	🚉 မြို့တွင်းဘတ်စ်များ	🚉 Bus kota
-🚌 校園公車	🚌 Campus bus	🚌 ကျောင်းဝင်းဘတ်စ်	🚌 Bus kampus
-🔄 重新整理	🔄 Refresh	🔄 ပြန်တင်ရန်	🔄 Muat ulang
+南大區間車	Nanda shuttle	နန်တာ ကျောင်းဝင်းဘတ်စ်	Bus antar-jemput Nanda
+對外公車	City buses	မြို့တွင်းဘတ်စ်များ	Bus kota
+重新整理	Refresh	ပြန်တင်ရန်	Muat ulang
 尚無即時資料	Live data unavailable	တိုက်ရိုက် ဒေတာ မရသေးပါ	Data langsung belum tersedia
 {0} 格可還	{0} docks available	ပြန်အပ်ရန် နေရာ {0} ခု	{0} tempat pengembalian tersedia
- · ⚡{0} 輛電輔車	 · ⚡{0} e-bikes	 · ⚡လျှပ်စစ်စက်ဘီး {0} စီး	 · ⚡{0} sepeda listrik
+ · {0} 輛電輔車	 · {0} e-bikes	 · လျှပ်စစ်စက်ဘီး {0} စီး	 · {0} sepeda listrik
 {0} 輛可借	{0} bikes available	ငှားရန် စက်ဘီး {0} စီး	{0} sepeda tersedia
 讀不到 data/campus_bus.json	Campus bus timetable could not be loaded.	ကျောင်းဝင်းဘတ်စ် အချိန်ဇယား ဖွင့်မရပါ။	Jadwal bus kampus tidak dapat dimuat.
 時刻表適用期間：{0} ~ {1}	Timetable valid: {0}–{1}	ဇယား သက်တမ်း: {0}–{1}	Jadwal berlaku: {0}–{1}
@@ -288,9 +280,9 @@ PROFILE	PROFILE	ကိုယ်ရေးအချက်အလက်	PROFIL
 好友狀態暫時無法更新	Friend status could not be refreshed	သူငယ်ချင်း အခြေအနေကို ယခု အပ်ဒိတ်မရပါ	Status teman tidak dapat diperbarui
 沒有設定活動	No activity set	လှုပ်ရှားမှု မသတ်မှတ်ထားပါ	Aktivitas belum diatur
 {0} 分鐘前更新	Updated {0} min ago	လွန်ခဲ့သော {0} မိနစ်က အပ်ဒိတ်လုပ်ခဲ့သည်	Diperbarui {0} menit lalu
-📖 正在上{0}課	📖 In class: {0}	📖 အတန်းတက်နေသည်: {0}	📖 Sedang kuliah: {0}
-📚 讀書	📚 Studying	📚 စာလေ့လာနေသည်	📚 Sedang belajar
-😴 休息	😴 Resting	😴 အနားယူနေသည်	😴 Sedang beristirahat
+正在上{0}課	In class: {0}	အတန်းတက်နေသည်: {0}	Sedang kuliah: {0}
+在偷卷	Secretly studying	စာလေ့လာနေသည်	Diam-diam belajar
+休息中	Resting	အနားယူနေသည်	Sedang beristirahat
 校園建築	Campus building	ကျောင်းဝင်း အဆောက်အအုံ	Gedung kampus
 無人	Nobody	လူမရှိပါ	Tidak ada orang
 國立清華大學校徽	National Tsing Hua University emblem	NTHU တက္ကသိုလ် အမှတ်တံဆိပ်	Lambang Universitas Nasional Tsing Hua
@@ -416,3 +408,97 @@ PROFILE	PROFILE	ကိုယ်ရေးအချက်အလက်	PROFIL
 你沒有這個群組的存取權限。	You do not have access to this group.	ဤအဖွဲ့ကို ဝင်ကြည့်ခွင့် မရှိပါ။	Anda tidak memiliki akses ke grup ini.
 共同空檔依已登錄的課程與行程計算。	Shared availability is calculated from saved classes and events.	သိမ်းထားသည့် အတန်းများနှင့် အစီအစဉ်များမှ အားလပ်ချိန်ကို တွက်ချက်သည်။	Waktu luang bersama dihitung dari kelas dan acara yang tersimpan.
 接受後會將你的課表與行程納入這個群組的空檔計算。	Accepting includes your timetable and events in this group’s availability calculation.	လက်ခံလျှင် ဤအဖွဲ့၏ အားလပ်ချိန် တွက်ချက်ရာတွင် သင့်အတန်းဇယားနှင့် အစီအစဉ်များ ပါဝင်မည်။	Menerima undangan akan menyertakan jadwal dan acara Anda dalam perhitungan waktu luang grup ini.
+早安，{0}	Good morning, {0}	မင်္ဂလာနံနက်ခင်းပါ {0}	Selamat pagi, {0}
+午安，{0}	Good afternoon, {0}	မင်္ဂလာနေ့လယ်ခင်းပါ {0}	Selamat siang, {0}
+晚安，{0}	Good evening, {0}	မင်္ဂလာညနေခင်းပါ {0}	Selamat malam, {0}
+編輯行程	Edit event	အစီအစဉ် ပြင်ရန်	Ubah acara
+取消	Cancel	ပယ်ဖျက်ရန်	Batal
+刪除	Delete	ဖျက်ရန်	Hapus
+確定要刪除這筆支出嗎？	Delete this expense?	ဤအသုံးစရိတ်ကို ဖျက်မလား။	Hapus pengeluaran ini?
+裁切頭像	Crop photo	ဓာတ်ပုံ ဖြတ်ညှိရန်	Potong foto
+更換頭像	Change photo	ဓာတ်ပုံ ပြောင်းရန်	Ganti foto
+縮放	Zoom	ချဲ့/ချုံ့	Perbesar
+套用	Apply	အသုံးပြုရန်	Terapkan
+按「儲存變更」後才會更新頭像。	Your photo updates after you tap Save changes.	「ပြောင်းလဲမှုများ သိမ်းရန်」 နှိပ်ပြီးမှ ဓာတ်ပုံ ပြောင်းပါမည်။	Foto diperbarui setelah Anda menekan Simpan perubahan.
+新增成員	Add member	အဖွဲ့ဝင် ထည့်ရန်	Tambah anggota
+成員名稱（不需帳號）	Member name (no account needed)	အဖွဲ့ဝင်အမည် (အကောင့် မလိုပါ)	Nama anggota (tanpa akun)
+無帳號	No account	အကောင့်မရှိ	Tanpa akun
+轉帳	Transfers	ငွေလွှဲမှုများ	Transfer
+標記為完成	Mark as done	ပြီးဆုံးကြောင်း မှတ်ရန်	Tandai selesai
+已完成	Done	ပြီးဆုံးပြီ	Selesai
+復原	Undo	ပြန်ဖျက်ရန်	Urungkan
+完成分帳	Finish splitting	ငွေခွဲဝေမှု ပြီးဆုံးရန်	Selesaikan pembagian
+這個活動已封存。	This activity is archived.	ဤအစီအစဉ်ကို သိမ်းဆည်းထားပြီးပါပြီ။	Kegiatan ini sudah diarsipkan.
+重新開啟	Reopen	ပြန်ဖွင့်ရန်	Buka kembali
+封存區	Archive	သိမ်းဆည်းထားသည်များ	Arsip
+各自記帳，找出最少轉帳次數	Everyone logs their own spending; we find the fewest transfers	ကိုယ်စီ စာရင်းသွင်းပြီး အနည်းဆုံး ငွေလွှဲအကြိမ်ကို ရှာပေးသည်	Catat pengeluaran masing-masing, temukan jumlah transfer paling sedikit
+使用教學	App tour	အသုံးပြုနည်း	Panduan aplikasi
+略過	Skip	ကျော်ရန်	Lewati
+上一步	Back	နောက်သို့	Kembali
+下一步	Next	ရှေ့သို့	Lanjut
+開始使用	Get started	စတင်အသုံးပြုရန်	Mulai
+歡迎來到 NTHU Friends	Welcome to NTHU Friends	NTHU Friends မှ ကြိုဆိုပါသည်	Selamat datang di NTHU Friends
+跟好友一起探索清大：看位置、排課表、分帳、查交通，下面帶你快速認識每個功能。	Explore NTHU with your friends: see where they are, plan timetables, split costs and check transport. Here is a quick tour of each feature.	သူငယ်ချင်းများနှင့် NTHU ကို အတူ လေ့လာပါ — တည်နေရာကြည့်ခြင်း၊ အချိန်ဇယားစီစဉ်ခြင်း၊ ငွေခွဲဝေခြင်းနှင့် သွားလာရေး စစ်ဆေးခြင်း။ လုပ်ဆောင်ချက်တစ်ခုချင်းကို အမြန် မိတ်ဆက်ပေးပါမည်။	Jelajahi NTHU bersama teman: lihat lokasi, atur jadwal, bagi biaya, dan cek transportasi. Berikut tur singkat setiap fitur.
+看好友現在在校園哪裡。左下「分享狀態」決定好友看不看得到你，右下可以換地圖樣式，點好友的頭像會顯示他的狀態。	See where your friends are on campus. Share status (bottom left) controls whether friends can see you, the bottom-right button changes the map style, and tapping a friend shows their status.	သူငယ်ချင်းများ ကျောင်းဝင်းထဲ ဘယ်နေရာမှာ ရှိနေသလဲ ကြည့်ပါ။ ဘယ်ဘက်အောက်ရှိ «အခြေအနေ မျှဝေရန်» က သူငယ်ချင်းများ သင့်ကို မြင်နိုင်မမြင်နိုင် ဆုံးဖြတ်ပြီး ညာဘက်အောက်တွင် မြေပုံပုံစံ ပြောင်းနိုင်သည်။ သူငယ်ချင်းကို နှိပ်လျှင် ၎င်း၏ အခြေအနေကို ပြသည်။	Lihat posisi teman di kampus. Bagikan status (kiri bawah) menentukan apakah teman bisa melihat Anda, tombol kanan bawah mengganti gaya peta, dan ketuk teman untuk melihat statusnya.
+「行程總覽」看一週安排，按「新增行程」或點行事曆上的行程就能新增、修改。「課表」可以搜尋加課，「揪團」幫大家找共同空檔。	The overview shows your week; tap Add event, or an event on the calendar, to create or edit one. Timetable lets you search and add courses, and Groups finds free time everyone shares.	ခြုံငုံသုံးသပ်ချက်တွင် တစ်ပတ်စာ အစီအစဉ်ကို ကြည့်ပါ၊ «အစီအစဉ် ထည့်ရန်» သို့မဟုတ် ပြက္ခဒိန်ပေါ်ရှိ အစီအစဉ်ကို နှိပ်၍ ထည့်/ပြင်နိုင်သည်။ အချိန်ဇယားတွင် သင်တန်းရှာ၍ ထည့်နိုင်ပြီး အဖွဲ့တွင် အားလုံး အားလပ်ချိန်ကို ရှာပေးသည်။	Ringkasan menampilkan minggu Anda; ketuk Tambah acara atau acara di kalender untuk membuat atau mengubah. Jadwal kuliah untuk mencari dan menambah mata kuliah, Grup mencarikan waktu luang bersama.
+建立活動後各自記帳，系統會算出最少的轉帳次數。轉完帳按「標記為完成」，全部完成就能「完成分帳」封存活動；沒有帳號的朋友也能加成員。	Create an activity and everyone logs their own spending; the app works out the fewest transfers. Tap Mark as done after paying, and once everything is settled, Finish splitting archives the activity. Friends without an account can be added as members too.	အစီအစဉ် ဖန်တီးပြီး ကိုယ်စီ စာရင်းသွင်းပါ၊ အနည်းဆုံး ငွေလွှဲအကြိမ်ကို တွက်ပေးမည်။ ငွေလွှဲပြီးလျှင် «ပြီးဆုံးကြောင်း မှတ်ရန်» နှိပ်ပါ၊ အားလုံး ပြီးလျှင် «ငွေခွဲဝေမှု ပြီးဆုံးရန်» ဖြင့် သိမ်းဆည်းနိုင်သည်။ အကောင့်မရှိသော သူငယ်ချင်းများကိုလည်း ထည့်နိုင်သည်။	Buat kegiatan lalu catat pengeluaran masing-masing; aplikasi menghitung transfer paling sedikit. Ketuk Tandai selesai setelah membayar, dan setelah semuanya beres, Selesaikan pembagian akan mengarsipkan kegiatan. Teman tanpa akun juga bisa ditambahkan.
+出門前看 YouBike 剩幾台、校園公車、南大區間車與市區公車的下一班。	Before heading out, check YouBike availability and the next campus bus, Nanda shuttle and city bus.	မထွက်ခင် YouBike ကျန်ရှိမှုနှင့် ကျောင်းဝင်းဘတ်စ်၊ နန်ဒါ ကြားဘတ်စ်နှင့် မြို့တွင်းဘတ်စ်၏ နောက်တစ်စီးကို စစ်ဆေးပါ။	Sebelum berangkat, cek ketersediaan YouBike serta bus kampus, shuttle Nanda, dan bus kota berikutnya.
+輸入對方的好友 ID 送出邀請，成為好友後就能在地圖上看到彼此，也能查看對方分享的課表。	Send an invite with your friend's ID. Once you are friends you can see each other on the map and view any timetable they share.	သူငယ်ချင်း၏ ID ဖြင့် ဖိတ်ကြားချက် ပို့ပါ။ သူငယ်ချင်းဖြစ်ပြီးနောက် မြေပုံပေါ်တွင် အချင်းချင်း မြင်နိုင်ပြီး မျှဝေထားသော အချိန်ဇယားကို ကြည့်နိုင်သည်။	Kirim undangan dengan ID teman. Setelah berteman, kalian bisa saling melihat di peta dan melihat jadwal yang dibagikan.
+修改暱稱、系所、頭像與語言，並決定要不要讓好友看你的課表，也能在這邊再看一次教學。	Edit your nickname, department, photo and language, and choose whether friends can see your timetable. You can also replay this tour here.	အမည်ပြောင်၊ ဌာန၊ ဓာတ်ပုံနှင့် ဘာသာစကားကို ပြင်ဆင်ပြီး သူငယ်ချင်းများ သင့်အချိန်ဇယားကို ကြည့်ခွင့် ပေးမပေး ရွေးပါ။ ဤနေရာတွင် အသုံးပြုနည်းကိုလည်း ပြန်ကြည့်နိုင်သည်။	Ubah nama panggilan, jurusan, foto, dan bahasa, serta pilih apakah teman boleh melihat jadwal Anda. Panduan ini juga bisa diputar ulang di sini.
+你的好友都已加入或受邀了。	All your friends have already joined or been invited.	သင့်သူငယ်ချင်းများ အားလုံး ပါဝင်ပြီး သို့မဟုတ် ဖိတ်ကြားပြီးပါပြီ။	Semua teman Anda sudah bergabung atau diundang.
+支出	Expenses	အသုံးစရိတ်များ	Pengeluaran
+新增	Add	ထည့်ရန်	Tambah
+只會列出有公開課表的好友；找不到某位好友，代表他還沒開放分享。	Only friends who share their timetable appear here. If someone is missing, they haven't shared it yet.	အချိန်ဇယားမျှဝေထားသော သူငယ်ချင်းများသာ ဤနေရာတွင် ပေါ်မည်။ မတွေ့ပါက မမျှဝေရသေးပါ။	Hanya teman yang membagikan jadwalnya yang muncul di sini. Jika seseorang tidak ada, ia belum membagikannya.
+目前沒有好友公開課表，等他們在個人檔案開放分享後就會出現在這裡。	No friends share their timetable yet. They'll appear here once they turn on sharing in their profile.	အချိန်ဇယားမျှဝေထားသော သူငယ်ချင်း မရှိသေးပါ။ ပရိုဖိုင်တွင် မျှဝေမှုဖွင့်ပြီးလျှင် ဤနေရာတွင် ပေါ်မည်။	Belum ada teman yang membagikan jadwalnya. Mereka akan muncul di sini setelah mengaktifkan berbagi di profil.
+把 App 加到手機主畫面，使用起來更順手	Add the app to your home screen for the best experience	ပိုမိုလွယ်ကူစွာ အသုံးပြုရန် အက်ပ်ကို ပင်မမျက်နှာပြင်သို့ ထည့်ပါ	Tambahkan aplikasi ke layar utama agar lebih nyaman
+一起探索清大，看看好友在校園的哪裡	Explore NTHU and see where your friends are on campus	NTHU ကို စူးစမ်းပြီး သူငယ်ချင်းများ ကျောင်းဝင်းတွင် ဘယ်မှာရှိသည်ကို ကြည့်ပါ	Jelajahi NTHU dan lihat di mana teman-temanmu di kampus
+下載教學	Install guide	ထည့်သွင်းနည်း	Panduan instal
+選擇手機系統	Choose your phone	ဖုန်းစနစ် ရွေးပါ	Pilih ponsel
+用 Safari 開啟這個網頁	Open this page in Safari	ဤစာမျက်နှာကို Safari တွင် ဖွင့်ပါ	Buka halaman ini di Safari
+點下方工具列的「分享」按鈕	Tap the Share button in the bottom toolbar	အောက်ခြေရှိ Share ခလုတ်ကို နှိပ်ပါ	Ketuk tombol Bagikan di bilah bawah
+往下滑，選擇「加入主畫面」	Scroll down and choose Add to Home Screen	အောက်သို့ဆွဲပြီး Add to Home Screen ကို ရွေးပါ	Gulir ke bawah dan pilih Tambahkan ke Layar Utama
+點右上角「新增」，之後從主畫面打開	Tap Add, then open it from your home screen	Add ကိုနှိပ်ပြီး ပင်မမျက်နှာပြင်မှ ဖွင့်ပါ	Ketuk Tambah, lalu buka dari layar utama
+用 Chrome 開啟這個網頁	Open this page in Chrome	ဤစာမျက်နှာကို Chrome တွင် ဖွင့်ပါ	Buka halaman ini di Chrome
+點右上角的「⋮」選單	Tap the ⋮ menu at the top right	ညာဘက်အပေါ်ရှိ ⋮ မီနူးကို နှိပ်ပါ	Ketuk menu ⋮ di kanan atas
+選擇「安裝應用程式」或「加入主畫面」	Choose Install app or Add to Home screen	Install app သို့မဟုတ် Add to Home screen ကို ရွေးပါ	Pilih Instal aplikasi atau Tambahkan ke Layar utama
+確認安裝，之後從主畫面打開	Confirm, then open it from your home screen	အတည်ပြုပြီး ပင်မမျက်နှာပြင်မှ ဖွင့်ပါ	Konfirmasi, lalu buka dari layar utama
+立即安裝 App	Install app now	အက်ပ်ကို ယခု ထည့်သွင်းရန်	Instal aplikasi sekarang
+繼續使用網頁版	Continue on the web	ဝဘ်ဗားရှင်းဖြင့် ဆက်သုံးရန်	Lanjut di web
+下載 App 教學	How to install the app	အက်ပ်ထည့်သွင်းနည်း	Cara instal aplikasi
+{0} 分鐘前	{0} min ago	လွန်ခဲ့သော {0} မိနစ်	{0} menit lalu
+{0} 小時前	{0} hr ago	လွန်ခဲ့သော {0} နာရီ	{0} jam lalu
+{0} 天前	{0} days ago	လွန်ခဲ့သော {0} ရက်	{0} hari lalu
+{0}在這裡	Here {0}	{0} က ဤနေရာတွင်	Di sini {0}
+刪除群組	Delete group	အုပ်စုကို ဖျက်ရန်	Hapus grup
+退出群組	Leave group	အုပ်စုမှ ထွက်ရန်	Keluar dari grup
+刪除活動	Delete activity	လှုပ်ရှားမှုကို ဖျက်ရန်	Hapus kegiatan
+確定要刪除「{0}」嗎？所有成員都會一起移除，無法復原。	Delete "{0}"? All members will be removed. This can't be undone.	"{0}" ကို ဖျက်မလား။ အဖွဲ့ဝင်အားလုံး ဖယ်ရှားခံရမည်ဖြစ်ပြီး ပြန်ယူ၍မရပါ။	Hapus "{0}"? Semua anggota akan dihapus. Tindakan ini tidak dapat dibatalkan.
+確定要退出「{0}」嗎？	Leave "{0}"?	"{0}" မှ ထွက်မလား။	Keluar dari "{0}"?
+確定要刪除「{0}」嗎？所有支出與轉帳紀錄都會刪除，無法復原。	Delete "{0}"? All expenses and transfers will be deleted. This can't be undone.	"{0}" ကို ဖျက်မလား။ အသုံးစရိတ်နှင့် ငွေလွှဲမှတ်တမ်းအားလုံး ပျက်သွားမည်ဖြစ်ပြီး ပြန်ယူ၍မရပါ။	Hapus "{0}"? Semua pengeluaran dan transfer akan dihapus. Tindakan ini tidak dapat dibatalkan.
+尚未接受	Not accepted yet	မလက်ခံရသေးပါ	Belum diterima
+共同空檔	Free time together	အတူအားလပ်ချိန်	Waktu luang bersama
+學校尚未公布上課時間	Class time not published by the school	ကျောင်းက အတန်းချိန် မထုတ်ပြန်ရသေးပါ	Jadwal belum diumumkan sekolah
+{0} 學校沒有公布上課時間，可以在下方「已選課程」自己設定。	The school hasn't published times for {0}. You can set them under Selected courses below.	{0} အတွက် အတန်းချိန် မထုတ်ပြန်ရသေးပါ။ အောက်ရှိ ရွေးထားသောသင်တန်းများတွင် ကိုယ်တိုင်သတ်မှတ်နိုင်သည်။	Sekolah belum mengumumkan jadwal {0}. Kamu bisa mengaturnya di Mata kuliah terpilih di bawah.
+設定時間	Set time	အချိန် သတ်မှတ်ရန်	Atur waktu
+設定「{0}」的上課時間	Set class time for "{0}"	"{0}" အတွက် အတန်းချိန် သတ်မှတ်ရန်	Atur jadwal "{0}"
+儲存時間	Save time	အချိန် သိမ်းရန်	Simpan waktu
+上課星期	Class days	အတန်းရက်များ	Hari kuliah
+結束活動	End the activity	လှုပ်ရှားမှု ပြီးဆုံးရန်	Akhiri kegiatan
+：所有轉帳都標記完成後才能按。活動會移到封存區，紀錄都會保留，之後也能重新開啟。	: available once every transfer is marked done. The activity moves to the archive with all records kept, and you can reopen it later.	: ငွေလွှဲအားလုံး ပြီးကြောင်း မှတ်ပြီးမှ နှိပ်နိုင်သည်။ မှတ်တမ်းအားလုံး သိမ်းထားပြီး နောက်မှ ပြန်ဖွင့်နိုင်သည်။	: bisa ditekan setelah semua transfer ditandai selesai. Kegiatan dipindah ke arsip, semua catatan disimpan dan bisa dibuka lagi.
+：只有建立者可以刪除，已經記了帳也能刪。所有支出、轉帳與成員都會永久刪除，無法復原。	: only the creator can delete, even after expenses are recorded. All expenses, transfers and members are permanently deleted and can't be recovered.	: ဖန်တီးသူသာ ဖျက်နိုင်သည်။ အသုံးစရိတ်၊ ငွေလွှဲနှင့် အဖွဲ့ဝင်အားလုံး အပြီးတိုင်ပျက်သွားမည်။	: hanya pembuat yang bisa menghapus, meski sudah ada catatan. Semua pengeluaran, transfer dan anggota dihapus permanen.
+還有 {0} 筆轉帳沒標記完成。	{0} transfers still need to be marked done.	ငွေလွှဲ {0} ခု မပြီးသေးပါ။	Masih ada {0} transfer yang belum selesai.
+還沒有任何支出。	No expenses yet.	အသုံးစရိတ် မရှိသေးပါ။	Belum ada pengeluaran.
+你不是這個活動的建立者，所以不能刪除。	Only the creator of this activity can delete it.	ဤလှုပ်ရှားမှုကို ဖန်တီးသူသာ ဖျက်နိုင်သည်။	Hanya pembuat kegiatan ini yang bisa menghapusnya.
+修改名稱	Rename	အမည်ပြောင်းရန်	Ubah nama
+儲存	Save	သိမ်းရန်	Simpan
+移除{0}	Remove {0}	{0} ကို ဖယ်ရှားရန်	Hapus {0}
+確定要把「{0}」移出群組嗎？	Remove "{0}" from the group?	"{0}" ကို အုပ်စုမှ ဖယ်ရှားမလား။	Keluarkan "{0}" dari grup?
+確定要把「{0}」移出活動嗎？	Remove "{0}" from the activity?	"{0}" ကို လှုပ်ရှားမှုမှ ဖယ်ရှားမလား။	Keluarkan "{0}" dari kegiatan?
+這位成員已經有支出或轉帳紀錄，請先刪除相關紀錄再移除。	This member has expenses or transfers. Delete those records first.	ဤအဖွဲ့ဝင်တွင် အသုံးစရိတ် သို့မဟုတ် ငွေလွှဲမှတ်တမ်း ရှိသည်။ အရင်ဖျက်ပါ။	Anggota ini punya catatan pengeluaran atau transfer. Hapus catatannya dulu.
+時間	Time	အချိန်	Waktu
+教室	Classroom	စာသင်ခန်း	Ruang kelas
+類型	Type	အမျိုးအစား	Jenis
+課程	Course	သင်တန်း	Mata kuliah
+日期	Date	ရက်စွဲ	Tanggal
+課表分享	Timetable sharing	အချိန်ဇယား မျှဝေမှု	Berbagi jadwal
+僅自己可查看	Only me	ကိုယ်တိုင်သာ ကြည့်နိုင်သည်	Hanya saya

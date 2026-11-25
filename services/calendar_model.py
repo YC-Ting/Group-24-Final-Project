@@ -30,6 +30,7 @@ class Block:
     title: str = ""
     kind: str = "once"
     detail: str = ""
+    event_id: str = ""  # 自訂行程的 id，前端點擊區塊時用來開啟編輯
 
 
 def week_start(day):
@@ -91,9 +92,25 @@ def event_blocks(day, events):
         recurrence = event["recurrence"]
         kind = "once" if recurrence == "once" else "recurring"
         if end > DAY_MINUTES and _occurs(day - timedelta(days=1), first, recurrence, until):
-            yield Block(0, end - DAY_MINUTES, event.get("title", ""), kind)
+            yield Block(0, end - DAY_MINUTES, event.get("title", ""), kind, event_id=str(event.get("id") or ""))
         if _occurs(day, first, recurrence, until):
-            yield Block(start, min(end, DAY_MINUTES), event.get("title", ""), kind)
+            yield Block(start, min(end, DAY_MINUTES), event.get("title", ""), kind, event_id=str(event.get("id") or ""))
+
+
+# 節與節之間的下課最長 20 分鐘（例如第二、三節之間、午休後）
+CLASS_BREAK_MINUTES = 20
+
+
+def bridge_class_breaks(blocks, gap=CLASS_BREAK_MINUTES):
+    """把節數相連的課（不論是不是同一門）之間的下課併起來，視為一直在上課。"""
+    merged = []
+    for block in sorted(blocks, key=lambda b: b.start):
+        if merged and block.start - merged[-1].end <= gap:
+            last = merged[-1]
+            merged[-1] = Block(last.start, max(last.end, block.end), last.title, last.kind)
+        else:
+            merged.append(block)
+    return merged
 
 
 def common_free(blocks, start=0, end=DAY_MINUTES):

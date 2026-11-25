@@ -1,8 +1,0 @@
-streamlit[auth]==1.66.0
-requests
-streamlit-autorefresh
-streamlit-geolocation
-streamlit-js-eval
-supabase
-pandas
-Pillow>=10.3

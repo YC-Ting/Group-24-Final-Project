@@ -252,6 +252,26 @@ def campus_bus_route_plan(data, paths):
     return routes
 
 
+def campus_bus_animation_routes(data, paths):
+    """Compile route distances and bearings once for the browser's animation clock."""
+    routes = campus_bus_route_plan(data, paths)
+    for legs in routes.values():
+        for leg in legs:
+            points = leg.pop("points")
+            distance = 0.0
+            segments = []
+            for first, last in zip(points, points[1:]):
+                east = (last[0] - first[0]) * 101_060
+                north = (last[1] - first[1]) * 111_320
+                length = math.hypot(east, north)
+                if length:
+                    segments.append({"a": first, "b": last, "length": length, "start": distance,
+                                     "heading": math.degrees(math.atan2(east, north))})
+                    distance += length
+            leg.update(segments=segments, distance=distance)
+    return routes
+
+
 def scheduled_campus_trips(now, data, paths, horizon_seconds=0):
     """Return valid scheduled trips, with a look-ahead for in-browser animation."""
     if not data or not date.fromisoformat(data["valid_from"]) <= now.date() <= date.fromisoformat(data["valid_to"]):
@@ -307,6 +327,16 @@ def _parse_minute(raw):
     return int(raw.rstrip("FP")), flags
 
 
+ROUTE_NUMBERS = {"一": "1", "二": "2", "三": "3", "四": "4"}
+
+
+def nanda_route_label(route_name, paid=False):
+    """時刻表的路線代號（例如「一台積館」）轉成看得懂的「1 號線・經台積館」。"""
+    number = ROUTE_NUMBERS.get(route_name[:1])
+    label = f"{number} 號線・經{route_name[1:]}" if number and len(route_name) > 1 else route_name
+    return label + "（付費 83 號公車）" if paid else label
+
+
 def nanda_departures(direction, now, data, limit=3):
     """某個方向接下來的區間車。
 
@@ -337,6 +367,7 @@ def nanda_departures(direction, now, data, limit=3):
                     wait = int((depart - now).total_seconds() // 60)
                     results.append({
                         "route": route_name,
+                        "line": nanda_route_label(route_name, flags["paid"]),
                         "time": depart,
                         "wait": wait,
                         "wait_text": format_wait(wait),

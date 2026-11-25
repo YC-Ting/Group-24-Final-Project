@@ -5,6 +5,7 @@ from pathlib import Path
 from services.buildings import _campus_store
 from services.campus_map_component import map_payload
 from services.campus_places import load_places, point_in_polygon
+from services.campus_render import building_at, campus_scene, map_details
 from services.campus_scenery import load_scenery
 
 
@@ -38,8 +39,42 @@ class CampusMapComponentTests(unittest.TestCase):
 
     def test_maplibre_module_has_its_companion_worker(self):
         assets = Path(__file__).parents[1] / "static"
-        self.assertTrue((assets / "maplibre-gl-6.19.0.js").is_file())
-        self.assertTrue((assets / "maplibre-gl-worker.js").is_file())
+        self.assertTrue((assets / "maplibre-gl-6.19.0.mjs").is_file())
+        self.assertTrue((assets / "maplibre-gl-worker.mjs").is_file())
+
+    def test_render_scene_uses_the_same_footprints_for_occupancy_and_styles(self):
+        scene = campus_scene()
+        buildings = scene["buildings"]["features"]
+        library = [item for item in buildings if item["properties"]["name"] == "總圖書館"]
+        self.assertEqual([item["properties"]["height"] for item in library], [16, 12, 28])
+        square = next(item for item in buildings if item["properties"]["name"] == "台達館")
+        ring = square["geometry"]["coordinates"][0][:-1]
+        lon, lat = (sum(axis) / len(ring) for axis in zip(*ring))
+        self.assertEqual(buildings[building_at(lon, lat)]["properties"]["name"], "台達館")
+        self.assertIsNone(building_at(0, 0))
+        self.assertFalse(any(item["properties"]["name"] == "大禮堂" for item in buildings))
+        self.assertEqual(scene["construction"]["features"][0]["properties"]["top"], 0.2)
+        lake = scene["ground"]["features"][-1]
+        self.assertEqual(len(lake["geometry"]["coordinates"]), 3)
+        self.assertEqual(lake["properties"]["kind"], "water")
+
+    def test_mobile_geometry_reduces_windows_without_losing_the_tree_canopies_or_bridge(self):
+        mobile = map_details(True)
+        desktop = map_details(False)
+        self.assertEqual(mobile["trees"], desktop["trees"])
+        self.assertEqual(len(mobile["trees"]["features"]), 3 * len(campus_scene()["trees"]))
+        compact, full = mobile["architecture"], desktop["architecture"]
+        self.assertEqual(compact["bridge"], full["bridge"])
+        self.assertEqual(compact["foundations"], full["foundations"])
+        self.assertEqual(compact["wallAnchors"], full["wallAnchors"])
+        self.assertTrue(compact["columns"])
+        self.assertLess(len(compact["columns"]), len(full["columns"]))
+        for column in compact["columns"]:
+            self.assertLess(column["wall"], len(compact["wallAnchors"]))
+            self.assertLessEqual(len(column["rows"]), 3)
+            ring, = column["geometry"]["coordinates"]
+            self.assertEqual(ring[0], ring[-1])
+            self.assertTrue(all(row["base"] < row["top"] for row in column["rows"]))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import json
 import re
+from functools import lru_cache
 
 from pathlib import Path
 
@@ -43,7 +44,14 @@ def get_teachers(raw):
 
 def load_courses():
     """讀取並清理課程資料，回傳 {科號: 課程dict}"""
-    with open(COURSE_FILE, encoding="utf-8") as f:
+    version = COURSE_FILE.stat()
+    return _load_courses(COURSE_FILE, (version.st_mtime_ns, version.st_size, version.st_ino))
+
+
+@lru_cache(maxsize=1)
+def _load_courses(path, version):
+    # The version is part of the cache key so a refreshed feed is used by the next request.
+    with path.open(encoding="utf-8") as f:
         data = json.load(f)
 
     courses = {}
