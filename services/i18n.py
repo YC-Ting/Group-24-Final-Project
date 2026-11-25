@@ -35,7 +35,7 @@ def messages():
     return _catalogs()[current_language()]
 
 
-def tr(message, *args, **kwargs):
+def translate(message, *args, **kwargs):
     translated = messages().get(message, message)
     return translated.format(*args, **kwargs) if args or kwargs else translated
 
@@ -46,7 +46,7 @@ def option_labeler():
 
 
 def weekday(day):
-    return f"週{day}" if current_language() == DEFAULT_LANGUAGE else tr(f"星期{day}")
+    return f"週{day}" if current_language() == DEFAULT_LANGUAGE else translate(f"星期{day}")
 
 
 def course_title(course):
@@ -55,16 +55,14 @@ def course_title(course):
     return course["course_name"]
 
 
-def activity_label(activity):
-    if activity.startswith("📖 正在上") and activity.endswith("課"):
-        return tr("📖 正在上{0}課", activity.removeprefix("📖 正在上").removesuffix("課"))
-    return tr(activity)
+def activity_label(activity: str):
+    return translate(activity)
 
 
 def wait_label(minutes, zero="即將發車"):
     if minutes < 1:
-        return tr(zero)
+        return translate(zero)
     if minutes < 60:
-        return tr("{0} 分鐘後", minutes)
+        return translate("{0} 分鐘後", minutes)
     hours, minutes = divmod(minutes, 60)
-    return tr("{0} 小時 {1} 分後", hours, minutes) if minutes else tr("{0} 小時後", hours)
+    return translate("{0} 小時 {1} 分後", hours, minutes) if minutes else translate("{0} 小時後", hours)

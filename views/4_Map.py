@@ -2,7 +2,7 @@ import html
 
 import streamlit as st
 
-from services.i18n import activity_label, option_labeler, tr
+from services.i18n import activity_label, option_labeler, translate
 
 from datetime import datetime, timezone, timedelta
 from services import campus_profiles
@@ -57,38 +57,38 @@ def render_map_settings():
     state = st.session_state
     label = option_labeler()
     with st.container(key="map_settings"):
-        st.markdown(tr("#### 位置分享"))
+        st.markdown(translate("#### 位置分享"))
         state["_share_mode_control"] = state.get("share_mode", ONLINE)
-        st.radio(tr("分享狀態"), (ONLINE, INVISIBLE), key="_share_mode_control",
+        st.radio(translate("分享狀態"), (ONLINE, INVISIBLE), key="_share_mode_control",
                  horizontal=True, on_change=_save_share_mode, format_func=label)
         if state.get("share_mode", ONLINE) == ONLINE:
             if state.get("gps_error"):
-                st.caption(tr("目前無法取得位置，地圖以清大為中心。"))
+                st.caption(translate("目前無法取得位置，地圖以清大為中心。"))
             elif state.get("last_gps"):
-                st.caption(tr("位置每 15 秒更新 · 好友看到：{0}", activity_label(state.get("visible_activity", ONLINE))))
+                st.caption(translate("位置每 15 秒更新 · 好友看到：{0}", activity_label(state.get("visible_activity", ONLINE))))
             else:
-                st.caption(tr("等待定位權限，地圖先顯示清大。"))
+                st.caption(translate("等待定位權限，地圖先顯示清大。"))
             state.setdefault("_activity_choice_control", state.get("activity_choice", "自動判斷"))
             st.selectbox(
-                tr("好友看到的狀態"), ("自動判斷", "只顯示在線", "自訂文字"),
+                translate("好友看到的狀態"), ("自動判斷", "只顯示在線", "自訂文字"),
                 key="_activity_choice_control", on_change=_save_activity_choice, format_func=label,
             )
             if state.get("activity_choice") == "自訂文字":
                 state.setdefault("_custom_activity_control", state.get("custom_activity", ""))
                 st.text_input(
-                    tr("自訂狀態"), key="_custom_activity_control", max_chars=30,
+                    translate("自訂狀態"), key="_custom_activity_control", max_chars=30,
                     on_change=_save_custom_activity,
                 )
         else:
-            st.caption(tr("已暫停位置分享，地圖以清大為中心。"))
+            st.caption(translate("已暫停位置分享，地圖以清大為中心。"))
 
         st.divider()
-        st.markdown(tr("#### 地圖顯示"))
-        style = st.selectbox(tr("底圖樣式"), ("校園柔和", "街道細節", "夜間"), format_func=label, key="map_style")
-        density = st.selectbox(tr("建築名稱"), ("精簡", "完整", "關閉"), format_func=label, key="map_label_density")
-        st.page_link("views/3_Commute.py", label=tr("通勤資訊"), icon=":material/directions_bus:")
+        st.markdown(translate("#### 地圖顯示"))
+        style = st.selectbox(translate("底圖樣式"), ("校園柔和", "街道細節", "夜間"), format_func=label, key="map_style")
+        density = st.selectbox(translate("建築名稱"), ("精簡", "完整", "關閉"), format_func=label, key="map_label_density")
+        st.page_link("views/3_Commute.py", label=translate("通勤資訊"), icon=":material/directions_bus:")
         if fullscreen_url := fullscreen_map_url():
-            st.link_button(tr("全螢幕開啟地圖"), fullscreen_url, icon=":material/fullscreen:")
+            st.link_button(translate("全螢幕開啟地圖"), fullscreen_url, icon=":material/fullscreen:")
         return style, density
 
 
@@ -100,7 +100,7 @@ with st.container(key="map_topbar"):
             unsafe_allow_html=True,
         )
     with locate:
-        with st.popover(tr("設定"), icon=":material/settings:", help=tr("位置、活動與地圖設定"), width="stretch"):
+        with st.popover(translate("設定"), icon=":material/settings:", help=translate("位置、活動與地圖設定"), width="stretch"):
             style_choice, label_density = render_map_settings()
 
 # ---------- 好友狀態 ----------
@@ -125,7 +125,7 @@ def fetch_people():
         profile = profiles.get(p["user_id"], {})
         people.append({
             "id": p["user_id"],
-            "name": profile.get("name") or tr("好友"),
+            "name": profile.get("name") or translate("好友"),
             "avatar": campus_profiles.safe_avatar(profile.get("avatar")),
             "lat": p["lat"],
             "lon": p["lon"],
@@ -141,10 +141,10 @@ def render_live_map():
     try:
         people = fetch_people()
         friend_count = sum(not person["is_me"] for person in people)
-        legend = tr("{0} 位好友在地圖上", friend_count)
+        legend = translate("{0} 位好友在地圖上", friend_count)
     except Exception:
         people = []
-        legend = tr("好友狀態暫時無法更新")
+        legend = translate("好友狀態暫時無法更新")
 
     st.markdown(
         '<div class="campus-map-legend">'
@@ -194,9 +194,9 @@ def render_live_map():
             safe_initial = html.escape(str(selected_friend["name"])[:1] or "?")
             avatar = campus_profiles.safe_avatar(selected_friend.get("avatar"))
             avatar_markup = f'<img src="{avatar}" alt="">' if avatar else safe_initial
-            safe_activity = html.escape(str(selected_friend.get("activity") or tr("沒有設定活動")))
+            safe_activity = html.escape(str(selected_friend.get("activity") or translate("沒有設定活動")))
             mins = int(selected_friend.get("mins") or 0)
-            updated = html.escape(tr("{0} 分鐘前更新", mins))
+            updated = html.escape(translate("{0} 分鐘前更新", mins))
             st.markdown(
                 '<div class="friend-summary">'
                 f'<div class="friend-avatar">{avatar_markup}</div>'

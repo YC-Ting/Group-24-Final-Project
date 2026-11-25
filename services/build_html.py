@@ -2,7 +2,7 @@ import html
 
 from collections import defaultdict
 
-from services.i18n import course_title, tr, weekday
+from services.i18n import course_title, translate, weekday
 
 
 PERIOD_TIMES = {
@@ -25,7 +25,7 @@ PERIOD_TIMES = {
 
 def period_header(p):
     t = PERIOD_TIMES.get(str(p))
-    label = html.escape(tr("第{0}節", p))
+    label = html.escape(translate("第{0}節", p))
     return f"{label}<br>{t}" if t else label
 
 
@@ -35,7 +35,7 @@ def build_table_html(days, periods, my_courses, courses):
     for code in my_courses:
         c = courses[code]
         name = html.escape(str(course_title(c)))
-        room = html.escape(str(c["course_classroom"] or tr("無教室")))
+        room = html.escape(str(c["course_classroom"] or translate("無教室")))
         for d, ps in c["course_time"].items():
             for p in ps:
                 grid[(d, p)].append(f"<b>{name}</b><br>{room}")
@@ -58,19 +58,19 @@ def build_table_html(days, periods, my_courses, courses):
             if not slots:
                 continue
             first = min((period_order.get(str(slot), 100) for slot in slots), default=100)
-            times = ", ".join(html.escape(tr("第{0}節", slot)) for slot in slots)
+            times = ", ".join(html.escape(translate("第{0}節", slot)) for slot in slots)
             entries.append((first, (
                 '<div class="sch-lesson">'
                 f'<div class="sch-time">{times}</div>'
                 f'<strong>{html.escape(str(course_title(course)))}</strong>'
-                f'<span>{html.escape(str(course["course_classroom"] or tr("無教室")))}</span>'
+                f'<span>{html.escape(str(course["course_classroom"] or translate("無教室")))}</span>'
                 '</div>'
             )))
         entries.sort(key=lambda item: item[0])
-        lessons = "".join(markup for _, markup in entries) or f'<div class="sch-empty">{html.escape(tr("這天沒有課程"))}</div>'
+        lessons = "".join(markup for _, markup in entries) or f'<div class="sch-empty">{html.escape(translate("這天沒有課程"))}</div>'
         mobile_days.append(
             f'<section class="sch-day"><div class="sch-day-heading">{html.escape(weekday(day))}'
-            f'<small>{html.escape(tr("{0} 門課", len(entries)))}</small></div>{lessons}</section>'
+            f'<small>{html.escape(translate("{0} 門課", len(entries)))}</small></div>{lessons}</section>'
         )
 
     style = """

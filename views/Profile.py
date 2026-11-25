@@ -1,6 +1,6 @@
 import streamlit as st
 
-from services.i18n import tr
+from services.i18n import translate
 
 from services.presence_runtime import logout_and_hide
 from services.profile_ui import edit_language, edit_profile, load_current_profile, profile_schema_ready, show_avatar
@@ -14,12 +14,12 @@ if not st.user.is_logged_in:
 
 db, email, profile = load_current_profile()
 if notice := st.session_state.pop("profile_notice", None):
-    st.success(tr(notice))
+    st.success(translate(notice))
 if profile is not None:
     show_avatar(profile, width=64)
     edit_language(db, email, profile)
 if profile is None or profile_schema_ready(profile):
     edit_profile(db, email, profile)
 else:
-    st.info(tr("個人檔案功能正在等待資料庫更新。"))
-st.button(tr("登出"), on_click=logout_and_hide)
+    st.info(translate("個人檔案功能正在等待資料庫更新。"))
+st.button(translate("登出"), on_click=logout_and_hide)

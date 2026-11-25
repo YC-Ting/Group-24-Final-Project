@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 import streamlit as st
 
-from services.i18n import tr
+from services.i18n import translate
 
 
 _PREVIEW_PATH = Path(__file__).resolve().parent.parent / "static" / "campus-preview.webp"
@@ -270,8 +270,8 @@ def inject_map_css() -> None:
         </style>
         """
         '<div class="campus-map-fallback">'
-        f'<img src="{_PREVIEW_URL}" alt="{html.escape(tr("清華大學校園平面地圖"), quote=True)}">'
-        f'<span class="campus-map-fallback-label">{html.escape(tr("2D 校園地圖"))} · © OpenStreetMap</span>'
+        f'<img src="{_PREVIEW_URL}" alt="{html.escape(translate("清華大學校園平面地圖"), quote=True)}">'
+        f'<span class="campus-map-fallback-label">{html.escape(translate("2D 校園地圖"))} · © OpenStreetMap</span>'
         '</div>',
         unsafe_allow_html=True,
     )

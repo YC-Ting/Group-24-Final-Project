@@ -4,7 +4,7 @@ import html
 
 import streamlit as st
 
-from services.i18n import tr
+from services.i18n import translate
 
 
 NAV_TABS = (
@@ -344,9 +344,9 @@ def inject_app_css() -> None:
 def page_header(section: str, title: str, subtitle: str) -> None:
     with st.container(key="page_header"):
         st.markdown(
-            f'<div class="campus-eyebrow">{html.escape(tr(section))}</div>'
-            f'<div class="campus-page-title">{html.escape(tr(title))}</div>'
-            f'<div class="campus-page-subtitle">{html.escape(tr(subtitle))}</div>',
+            f'<div class="campus-eyebrow">{html.escape(translate(section))}</div>'
+            f'<div class="campus-page-title">{html.escape(translate(title))}</div>'
+            f'<div class="campus-page-subtitle">{html.escape(translate(subtitle))}</div>',
             unsafe_allow_html=True,
         )
 
@@ -358,11 +358,11 @@ def login_prompt(title: str, subtitle: str) -> None:
             '<div class="campus-login-building one"></div>'
             '<div class="campus-login-building two"></div>'
             '<div class="campus-login-pin" aria-hidden="true">●</div></div>'
-            f'<div class="campus-login-title">{html.escape(tr(title))}</div>'
-            f'<div class="campus-login-copy">{html.escape(tr(subtitle))}</div>',
+            f'<div class="campus-login-title">{html.escape(translate(title))}</div>'
+            f'<div class="campus-login-copy">{html.escape(translate(subtitle))}</div>',
             unsafe_allow_html=True,
         )
-        st.button(tr("使用 Google 登入"), type="primary", on_click=st.login, width="stretch")
+        st.button(translate("使用 Google 登入"), type="primary", on_click=st.login, width="stretch")
 
 
 def bottom_navigation(pages: dict, current_page) -> None:
@@ -372,4 +372,4 @@ def bottom_navigation(pages: dict, current_page) -> None:
                 page = pages[slug]
                 active = page.url_path == current_page.url_path
                 with st.container(key="active_tab" if active else f"tab_{slug}"):
-                    st.page_link(page, label=tr(label), icon=icon, width="stretch")
+                    st.page_link(page, label=translate(label), icon=icon, width="stretch")
