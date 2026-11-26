@@ -3,8 +3,8 @@
 from collections import Counter
 from dataclasses import asdict, dataclass, replace
 
-from services.calendar_model import DAY_MINUTES, layout_blocks, minute
-from services.schedule import DAY_ORDER, PERIOD_ORDER, PERIOD_TIMES
+from services.schedules.calendar_model import DAY_MINUTES, layout_blocks, minute
+from services.schedules.schedule import DAY_ORDER, PERIOD_ORDER, PERIOD_TIMES
 
 
 PERIOD_SPANS = tuple(PERIOD_TIMES[period].split("-") for period in PERIOD_ORDER)

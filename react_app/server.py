@@ -25,20 +25,21 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from supabase import create_client
 
-from services import campus_profiles, schedule, user_store
-from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
-from services.calendar_store import CalendarStore
-from services.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
+from services.profile import campus_profiles, presence_status, user_store
+from services.schedules import schedule
+from services.schedules.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
+from services.schedules.calendar_store import CalendarStore
+from services.commute.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
                                  is_expired, load_campus_bus, load_nanda, nanda_departures, now_tw, scheduled_campus_trips)
-from services.campus_render import building_at, campus_scene, map_details
-from services.city_bus import get_arrivals, load_config
-from services.expense_math import calculate_balances, minimize_transfers, parse_money
-from services.expense_export import transfers_csv
-from services.expense_store import ExpenseStore
-from services.presence_status import infer_activity
-from services.campus_places import load_places
-from services.schedule_view import course_search_view, timetable_view, week_layout, week_window
-from services.ubike import campus_bike_stations
+from services.campus_map.campus_render import building_at, campus_scene, map_details
+from services.commute.city_bus import get_arrivals, load_config
+from services.expense.expense_math import calculate_balances, minimize_transfers, parse_money
+from services.expense.expense_export import transfers_csv
+from services.expense.expense_store import ExpenseStore
+from services.profile.presence_status import infer_activity
+from services.campus_map.campus_places import load_places
+from services.schedules.schedule_view import course_search_view, timetable_view, week_layout, week_window
+from services.commute.ubike import campus_bike_stations
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -435,7 +436,7 @@ def map_module_source():
     }
     source = "\n".join(f"const {key} = {json.dumps(value, ensure_ascii=False, separators=(',', ':'))};"
                        for key, value in definitions.items())
-    return source + "\n" + (ROOT / "services/campus_map.js").read_text(encoding="utf-8")
+    return source + "\n" + (ROOT / "services/campus_map/campus_map.js").read_text(encoding="utf-8")
 
 
 def map_module(request):

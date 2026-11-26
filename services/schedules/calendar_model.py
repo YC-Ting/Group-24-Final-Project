@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from services.schedule import DAY_MAP, DAY_ORDER, PERIOD_TIMES
+from services.schedules.schedule import DAY_MAP, DAY_ORDER, PERIOD_TIMES
 
 
 DAY_MINUTES = 1440

@@ -1,6 +1,6 @@
 """Choose readable building labels for the current campus map view."""
 
-from services.campus_places import distance_m
+from services.campus_map.campus_places import distance_m
 
 
 DISPLAY_NAMES = {

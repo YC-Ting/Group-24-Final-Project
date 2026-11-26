@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 import unittest
 
-from services.campus_bus import (
+from services.commute.campus_bus import (
     TAIPEI, _position_along_leg, campus_bus_paths, campus_bus_stop_markers, estimate_campus_buses, load_campus_bus,
     scheduled_campus_trips,
 )

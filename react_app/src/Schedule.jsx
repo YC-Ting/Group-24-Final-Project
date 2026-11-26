@@ -5,7 +5,7 @@ import {Icon} from './art';
 
 const days = ['一','二','三','四','五','六','日'];
 const periods = ['1','2','3','4','n','5','6','7','8','9','a','b','c','d'];
-// Same bell schedule as PERIOD_TIMES in services/schedule.py.
+// Same bell schedule as PERIOD_TIMES in services/schedules/schedule.py.
 const periodTimes = [
   '08:00–08:50', '09:00–09:50', '10:10–11:00', '11:10–12:00', '12:10–13:00',
   '13:20–14:10', '14:20–15:10', '15:30–16:20', '16:30–17:20', '17:30–18:20',

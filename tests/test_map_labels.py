@@ -1,8 +1,8 @@
 import unittest
 
-from services.campus_places import distance_m, load_places, point_in_polygon
-from services.buildings import _campus_store
-from services.map_labels import select_map_labels
+from services.campus_map.campus_places import distance_m, load_places, point_in_polygon
+from services.campus_map.buildings import _campus_store
+from services.campus_map.map_labels import select_map_labels
 
 
 class MapLabelTests(unittest.TestCase):

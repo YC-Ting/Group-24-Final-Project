@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from services.presence_status import infer_activity, place_for_room
+from services.profile.presence_status import infer_activity, place_for_room
 
 
 PLACES = [

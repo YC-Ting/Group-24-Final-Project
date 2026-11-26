@@ -19,7 +19,7 @@ from threading import Lock
 OSM_MAP_URL = "https://api.openstreetmap.org/api/0.6/map"
 HEADERS = {"User-Agent": "CampusLifeAssistant/1.0 (building map)"}
 CAMPUS_BBOX = (120.984, 24.782, 121.002, 24.802)  # NTHU main campus area
-CAMPUS_FILE = Path(__file__).parent.parent / "data" / "campus_buildings.json"
+CAMPUS_FILE = Path(__file__).resolve().parents[2] / "data" / "campus_buildings.json"
 SNAP_DEGREES = 0.002
 SNAP_PADDING_METERS = 200
 SUCCESS_TTL = 3600

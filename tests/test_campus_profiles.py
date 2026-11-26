@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from PIL import Image
 
-from services import campus_profiles as profiles
+from services.profile import campus_profiles as profiles
 
 
 class CampusProfilesTests(unittest.TestCase):

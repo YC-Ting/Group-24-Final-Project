@@ -3,11 +3,11 @@ import requests
 
 from pathlib import Path
 
-from services.TDX_request import get_token
+from services.api.tdx import get_token
 
 BASE_URL = "https://tdx.transportdata.tw/api/basic"
 
-BASE_DIR = Path(__file__).parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 CONFIG_FILE = BASE_DIR / "data" / "city_bus.json"
 
 # TDX 的站牌狀態代碼

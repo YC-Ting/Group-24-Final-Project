@@ -6,7 +6,7 @@ from io import StringIO
 from pathlib import Path
 
 
-MESSAGES = Path(__file__).resolve().parents[1] / "data" / "interface_messages.tsv"
+MESSAGES = Path(__file__).resolve().parents[2] / "data" / "interface_messages.tsv"
 
 
 @lru_cache(maxsize=1)

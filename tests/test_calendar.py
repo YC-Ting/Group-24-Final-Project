@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 from datetime import date
 
-from services.calendar_model import Block, class_blocks, common_free, event_blocks, layout_blocks, week_start
+from services.schedules.calendar_model import Block, class_blocks, common_free, event_blocks, layout_blocks, week_start
 
 
 class CalendarTests(unittest.TestCase):
@@ -45,10 +45,10 @@ class CalendarTests(unittest.TestCase):
 
 class GroupInviteTests(unittest.TestCase):
     def store(self, members):
-        from services.calendar_store import CalendarStore
+        from services.schedules.calendar_store import CalendarStore
         store = CalendarStore(MagicMock(), "host")
         patch.object(store, "_group", return_value=({"owner_id": "host"}, members)).start()
-        patch("services.calendar_store.friend_connections", return_value=({"a", "b"}, set(), set())).start()
+        patch("services.schedules.calendar_store.friend_connections", return_value=({"a", "b"}, set(), set())).start()
         self.addCleanup(patch.stopall)
         return store
 
@@ -76,7 +76,7 @@ class GroupInviteTests(unittest.TestCase):
         self.assertEqual([(b.start, b.end) for b in common_free(blocks, 480, 720)], [(660, 720)])
 
     def test_back_to_back_classes_of_different_courses_leave_no_break(self):
-        from services.calendar_model import bridge_class_breaks
+        from services.schedules.calendar_model import bridge_class_breaks
         first = {"course_id": "11510 A", "course_name": "A", "course_time": {"M": ["1", "2"]}}
         second = {"course_id": "11510 B", "course_name": "B", "course_time": {"M": ["3"]}}
         later = {"course_id": "11510 C", "course_name": "C", "course_time": {"M": ["5"]}}

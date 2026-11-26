@@ -10,3 +10,5 @@ data/custom_courses.json
 .DS_Store
 test.py
 key.toml
+instruction.md
+my_test/

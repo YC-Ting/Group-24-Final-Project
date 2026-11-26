@@ -4,7 +4,7 @@ from functools import lru_cache
 
 from pathlib import Path
 
-BASE_DIR = Path(__file__).parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 COURSE_FILE = BASE_DIR / "data" / "courses.json"
 
 DAY_MAP = {"M": "一", "T": "二", "W": "三", "R": "四", "F": "五", "S": "六", "U": "日"}
@@ -83,7 +83,7 @@ def search_courses(courses, keyword):
     ]
 
 
-# 已選課程的讀寫改由 services/user_store.py 負責（存在 Supabase，依登入帳號區分）
+# 已選課程的讀寫改由 services/profile/user_store.py 負責（存在 Supabase，依登入帳號區分）
 
 
 def find_conflicts(code, my_courses, courses):

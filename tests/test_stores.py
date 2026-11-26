@@ -5,8 +5,8 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from services import user_store
-from services.calendar_store import CalendarStore
+from services.profile import user_store
+from services.schedules.calendar_store import CalendarStore
 
 
 def rows(data):
@@ -74,7 +74,7 @@ class CalendarGroupAccessTests(unittest.TestCase):
         members = [{"profile_id": "a", "status": "accepted"}, {"profile_id": "b", "status": "pending"}]
         store = self.store("a", group, members)
         store.names = lambda ids: {key: key.upper() for key in ids}
-        with patch("services.calendar_store.friend_connections", return_value=({"host", "b", "c"}, set(), set())):
+        with patch("services.schedules.calendar_store.friend_connections", return_value=({"host", "b", "c"}, set(), set())):
             options = store.invite_options("g")
         # 建立者與已加入的人不列；已邀請未接受的標記 pending
         self.assertEqual(options, {"b": {"name": "B", "pending": True}, "c": {"name": "C", "pending": False}})
@@ -157,7 +157,7 @@ class DeleteTests(unittest.TestCase):
         self.assertEqual(store.db.table.return_value.update.call_args.args[0], {"status": "declined"})
 
     def test_owner_deletes_activity_and_everything_in_it(self):
-        from services.expense_store import ExpenseStore
+        from services.expense.expense_store import ExpenseStore
         store = ExpenseStore(MagicMock(), "host")
         store._activity = MagicMock(return_value={"owner_id": "host"})
         store.delete_activity("event")
@@ -166,7 +166,7 @@ class DeleteTests(unittest.TestCase):
         self.assertEqual(tables, ["expense_entries", "expense_guests", "expense_members", "expense_activities"])
 
     def test_members_cannot_delete_an_activity(self):
-        from services.expense_store import ExpenseStore
+        from services.expense.expense_store import ExpenseStore
         store = ExpenseStore(MagicMock(), "member")
         store._activity = MagicMock(side_effect=ValueError("你沒有這個活動的存取權限。"))
         with self.assertRaises(ValueError):
@@ -176,7 +176,7 @@ class DeleteTests(unittest.TestCase):
 
 class RenameAndRemoveTests(unittest.TestCase):
     def expense(self, actor="host", entries=(), guests=None, members=()):
-        from services.expense_store import ExpenseStore
+        from services.expense.expense_store import ExpenseStore
         store = ExpenseStore(MagicMock(), actor)
         store._activity = MagicMock(return_value={"owner_id": "host"})
         store.guests = MagicMock(return_value=guests or {})

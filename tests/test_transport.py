@@ -6,7 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import requests
 
-from services import TDX_request, city_bus, ubike
+from services.api import tdx
+from services.commute import city_bus, ubike
 
 
 def response(payload):
@@ -164,29 +165,29 @@ class CityBusTests(unittest.TestCase):
 
 class TdxTokenTests(unittest.TestCase):
     def setUp(self):
-        self.saved = (TDX_request._token, TDX_request._expires)
-        TDX_request._token, TDX_request._expires = None, 0
+        self.saved = (tdx._token, tdx._expires)
+        tdx._token, tdx._expires = None, 0
 
     def tearDown(self):
-        TDX_request._token, TDX_request._expires = self.saved
+        tdx._token, tdx._expires = self.saved
 
     def test_environment_credentials_take_priority(self):
         with patch.dict(os.environ, {"TDX_CLIENT_ID": "id", "TDX_CLIENT_SECRET": "secret"}):
-            self.assertEqual(TDX_request._credentials(), ("id", "secret"))
+            self.assertEqual(tdx._credentials(), ("id", "secret"))
 
     def test_token_is_cached_until_it_expires(self):
-        with patch.object(TDX_request, "_get_token",
+        with patch.object(tdx, "_get_token",
                           side_effect=[{"access_token": "a", "expires_in": 3600}, {"access_token": "b"}]) as fetch:
-            self.assertEqual(TDX_request.get_token(), "a")
-            self.assertEqual(TDX_request.get_token(), "a")
+            self.assertEqual(tdx.get_token(), "a")
+            self.assertEqual(tdx.get_token(), "a")
             self.assertEqual(fetch.call_count, 1)
-            TDX_request._expires = 0
-            self.assertEqual(TDX_request.get_token(), "b")
+            tdx._expires = 0
+            self.assertEqual(tdx.get_token(), "b")
 
     def test_token_request_sends_client_credentials(self):
-        with patch.object(TDX_request, "_credentials", return_value=("id", "secret")), \
-             patch.object(TDX_request.requests, "post", return_value=response({"access_token": "t"})) as post:
-            self.assertEqual(TDX_request._get_token(), {"access_token": "t"})
+        with patch.object(tdx, "_credentials", return_value=("id", "secret")), \
+             patch.object(tdx.requests, "post", return_value=response({"access_token": "t"})) as post:
+            self.assertEqual(tdx._get_token(), {"access_token": "t"})
         self.assertEqual(post.call_args.kwargs["data"],
                          {"grant_type": "client_credentials", "client_id": "id", "client_secret": "secret"})
 
