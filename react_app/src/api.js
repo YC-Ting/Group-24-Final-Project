@@ -10,7 +10,13 @@ export async function request(path, token, body, signal) {
     method: body === undefined ? 'GET' : 'POST',
     headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const result = await response.json();
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    // 後端休眠、重啟或 proxy 失敗時回應可能是空的。別讓 JSON 解析錯誤直接顯示給使用者。
+    throw new Error('服務暫時無法使用。');
+  }
   if (!response.ok) throw new Error(result.error || '服務暫時無法使用。');
   return result;
 }

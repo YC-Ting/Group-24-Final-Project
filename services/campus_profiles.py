@@ -15,9 +15,25 @@ AVATAR_PREFIX = "data:image/jpeg;base64,"
 
 def normalize_friend_id(value):
     value = value.strip()
-    if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", value):
-        raise ValueError("好友 ID 需為 3 到 20 個英文字母、數字或底線。")
+    if not re.fullmatch(r"[A-Za-z0-9]{3,20}", value):
+        raise ValueError("好友 ID 需為 3 到 20 個英文字母或數字。")
     return value.upper()
+
+
+def profile_with_friend_id(db, friend_id):
+    """Return the profile holding this friend ID, or None when nobody uses it."""
+    # LIKE treats underscores as wildcards. Escape them so codes saved under the
+    # older rule still match exactly.
+    rows = (db.table("profiles").select("id,friend_code")
+            .ilike("friend_code", friend_id.replace("_", r"\_")).execute().data)
+    return next((row for row in rows if row["friend_code"].upper() == friend_id), None)
+
+
+def ensure_friend_id_available(db, friend_id, *, owner_id=None):
+    """Reject a friend ID that another profile already holds."""
+    other = profile_with_friend_id(db, friend_id)
+    if other is not None and other["id"] != owner_id:
+        raise ValueError("這個好友 ID 已被使用。")
 
 
 def profile_fields(name, department, friend_id):
@@ -67,10 +83,7 @@ def profiles_by_id(db, ids, profile_ready):
 
 def send_friend_request(db, user_id, raw_id):
     friend_id = normalize_friend_id(raw_id)
-    # LIKE treats underscores as wildcards. Escape them for an exact ILIKE lookup.
-    rows = (db.table("profiles").select("id,friend_code")
-            .ilike("friend_code", friend_id.replace("_", r"\_")).execute().data)
-    other = next((row for row in rows if row["friend_code"].upper() == friend_id), None)
+    other = profile_with_friend_id(db, friend_id)
     if other is None:
         raise ValueError("找不到這個好友 ID。")
     other_id = other["id"]

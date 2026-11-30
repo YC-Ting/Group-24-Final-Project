@@ -122,8 +122,8 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
         setCropped(null);
         setRemoveAvatar(false);
       }
-    } catch {
-      setNotice('無法儲存個人檔案，請稍後再試。');
+    } catch (error) {
+      setNotice(error.message ? t(error.message) : t('無法儲存個人檔案，請稍後再試。'));
     } finally {
       setBusy(false);
     }
@@ -151,7 +151,9 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
       <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || defaultLanguage}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>{t('暱稱')}<input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
       <DepartmentPicker value={department} original={profile?.department} onChange={setDepartment} t={t}/>
-      <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" defaultValue={profile?.friend_code}/></label>
+      <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9]{3,20}"
+        placeholder={t('例如 ABC123')} title={t('3 到 20 個英文字母或數字，不分大小寫，且不能與他人重複。')} defaultValue={profile?.friend_code}/>
+        <small className="hint">{t('3 到 20 個英文字母或數字，不分大小寫，且不能與他人重複。')}</small></label>
       <label>{t('課表分享')}
         <select name="sharing" defaultValue={profile?.share_schedule ? 'allow' : 'private'}>
           <option value="allow">{t('讓已確認的好友查看我的課表')}</option>

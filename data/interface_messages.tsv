@@ -37,7 +37,9 @@ zh-TW	en	my	id
 無法儲存個人檔案，請稍後再試。	Could not save the profile. Try again later.	ပရိုဖိုင် မသိမ်းနိုင်ပါ။ နောက်မှ ထပ်စမ်းပါ။	Profil tidak dapat disimpan. Coba lagi nanti.
 找不到 SUPABASE_URL / SUPABASE_KEY，請檢查 .streamlit/secrets.toml 並重啟 Streamlit。	Database configuration is missing. Check the Streamlit secrets and restart the app.	ဒေတာဘေ့စ် ဆက်တင် မတွေ့ပါ။ Streamlit secrets ကို စစ်ပြီး အက်ပ်ကို ပြန်စပါ။	Konfigurasi basis data tidak ditemukan. Periksa secrets Streamlit lalu mulai ulang aplikasi.
 讀取帳號失敗：{0}	Could not load the account: {0}	အကောင့် ဖွင့်မရပါ။ {0}	Akun tidak dapat dimuat: {0}
-好友 ID 需為 3 到 20 個英文字母、數字或底線。	Friend IDs must contain 3–20 letters, digits, or underscores.	သူငယ်ချင်း ID တွင် အက္ခရာ၊ ဂဏန်း သို့မဟုတ် အောက်မျဉ်း ၃ မှ ၂၀ လုံး ပါရမည်။	ID teman harus berisi 3–20 huruf, angka, atau garis bawah.
+好友 ID 需為 3 到 20 個英文字母或數字。	Friend IDs must contain 3–20 letters or digits.	သူငယ်ချင်း ID တွင် အက္ခရာ သို့မဟုတ် ဂဏန်း ၃ မှ ၂၀ လုံး ပါရမည်။	ID teman harus berisi 3–20 huruf atau angka.
+例如 ABC123	e.g. ABC123	ဥပမာ ABC123	contoh ABC123
+3 到 20 個英文字母或數字，不分大小寫，且不能與他人重複。	3–20 letters or digits, not case-sensitive, and must be unique.	အက္ခရာ သို့မဟုတ် ဂဏန်း ၃ မှ ၂၀ လုံး၊ စာလုံးအကြီးအသေး မခွဲခြားပါ၊ အခြားသူနှင့် မတူရပါ။	3–20 huruf atau angka, tidak membedakan huruf besar/kecil, dan harus unik.
 請填寫暱稱（最多 20 字）與系所（最多 40 字）。	Enter a nickname (up to 20 characters) and select a department.	အမည်ပြောင် (အများဆုံး စာလုံး ၂၀) ဖြည့်ပြီး ဌာနကို ရွေးပါ။	Masukkan nama panggilan (maksimal 20 karakter) dan pilih jurusan.
 請上傳 5 MB 以下的照片。	Upload a photo no larger than 5 MB.	5 MB ထက် မကြီးသော ဓာတ်ပုံ တင်ပါ။	Unggah foto berukuran maksimal 5 MB.
 照片解析度太高，請縮小後再上傳。	The photo resolution is too high. Resize it and upload it again.	ဓာတ်ပုံ အရွယ်အစား ကြီးလွန်းသည်။ သေးအောင်လုပ်ပြီး ပြန်တင်ပါ။	Resolusi foto terlalu tinggi. Perkecil lalu unggah kembali.

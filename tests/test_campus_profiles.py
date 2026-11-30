@@ -45,5 +45,36 @@ class CampusProfilesTests(unittest.TestCase):
             profiles.avatar_from_upload(b"<svg></svg>")
 
 
+class FriendIdTests(unittest.TestCase):
+    def _db_holding(self, rows):
+        db = MagicMock()
+        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(data=rows)
+        return db
+
+    def test_letters_and_digits_are_accepted_and_upper_cased(self):
+        self.assertEqual(profiles.normalize_friend_id("  abc123  "), "ABC123")
+
+    def test_underscores_and_other_characters_are_rejected(self):
+        for value in ("ab_cd", "abc-1", "ab cd", "好友id", "ab", "a" * 21):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                profiles.normalize_friend_id(value)
+
+    def test_unused_friend_id_is_available(self):
+        profiles.ensure_friend_id_available(self._db_holding([]), "ABC123", owner_id="me")
+
+    def test_friend_id_held_by_another_profile_is_rejected(self):
+        db = self._db_holding([{"id": "other", "friend_code": "abc123"}])
+        with self.assertRaises(ValueError):
+            profiles.ensure_friend_id_available(db, "ABC123", owner_id="me")
+
+    def test_keeping_your_own_friend_id_is_allowed(self):
+        db = self._db_holding([{"id": "me", "friend_code": "ABC123"}])
+        profiles.ensure_friend_id_available(db, "ABC123", owner_id="me")
+
+    def test_similar_codes_returned_by_the_database_do_not_block(self):
+        db = self._db_holding([{"id": "other", "friend_code": "ABC124"}])
+        profiles.ensure_friend_id_available(db, "ABC123", owner_id="me")
+
+
 if __name__ == "__main__":
     unittest.main()

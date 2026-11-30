@@ -200,16 +200,24 @@ def handle(request, body):
         if language not in LANGUAGES or body["department"] not in departments() and body["department"] != (profile or {}).get("department"):
             raise ValueError()
         fields = campus_profiles.profile_fields(body["name"], body["department"], body["friend_code"])
+        campus_profiles.ensure_friend_id_available(db, fields["friend_code"],
+                                                   owner_id=profile["id"] if profile else None)
         fields.update(preferred_language=language, share_schedule=body.get("share_schedule") is True)
         if body.get("avatar") is not None:
             raw = body["avatar"]
             if not isinstance(raw, str) or len(raw) > 6_700_000:
                 raise ValueError()
             fields["avatar"] = campus_profiles.avatar_from_upload(base64.b64decode(raw, validate=True)) if raw else None
-        if profile:
-            db.table("profiles").update(fields).eq("id", profile["id"]).execute()
-        else:
-            db.table("profiles").insert({**fields, "email": email}).execute()
+        try:
+            if profile:
+                db.table("profiles").update(fields).eq("id", profile["id"]).execute()
+            else:
+                db.table("profiles").insert({**fields, "email": email}).execute()
+        except APIError as exc:
+            # 兩個人可能在上面的檢查與這次寫入之間搶到同一個 ID。
+            if exc.code == "23505" and "friend_code" in str(exc):
+                raise ValueError("這個好友 ID 已被使用。")
+            raise
         return own_profile(db, email)
     if profile is None:
         raise HTTPException(403, "請先建立個人檔案。")
