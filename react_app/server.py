@@ -199,7 +199,8 @@ def handle(request, body):
         language = body["preferred_language"]
         if language not in LANGUAGES or body["department"] not in departments() and body["department"] != (profile or {}).get("department"):
             raise ValueError()
-        fields = campus_profiles.profile_fields(body["name"], body["department"], body["friend_code"])
+        fields = campus_profiles.profile_fields(body["name"], body["department"], body["friend_code"],
+                                              current_id=(profile or {}).get("friend_code"))
         campus_profiles.ensure_friend_id_available(db, fields["friend_code"],
                                                    owner_id=profile["id"] if profile else None)
         fields.update(preferred_language=language, share_schedule=body.get("share_schedule") is True)

@@ -88,6 +88,14 @@ function markTutorialDone() {
   try {localStorage.setItem(TUTORIAL_KEY, '1');} catch { /* 存不了就算了 */ }
 }
 
+// 新 ID 只能用英文字母與數字；舊規則建立、含底線的 ID 仍允許原樣保留（大小寫不拘）。
+function friendIdPattern(current) {
+  const strict = '[A-Za-z0-9]{3,20}';
+  if (!current?.includes('_')) return strict;
+  const legacy = Array.from(current, char => /[A-Za-z]/.test(char) ? `[${char.toUpperCase()}${char.toLowerCase()}]` : char).join('');
+  return `${strict}|${legacy}`;
+}
+
 function Profile({profile, name, t, save, signOut, setNotice, install, onTutorial, defaultLanguage = 'zh-TW'}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
@@ -151,9 +159,10 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
       <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || defaultLanguage}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>{t('暱稱')}<input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
       <DepartmentPicker value={department} original={profile?.department} onChange={setDepartment} t={t}/>
-      <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9]{3,20}"
+      <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern={friendIdPattern(profile?.friend_code)}
         placeholder={t('例如 ABC123')} title={t('3 到 20 個英文字母或數字，不分大小寫，且不能與他人重複。')} defaultValue={profile?.friend_code}/>
-        <small className="hint">{t('3 到 20 個英文字母或數字，不分大小寫，且不能與他人重複。')}</small></label>
+        <small className="hint">{t('3 到 20 個英文字母或數字，不分大小寫，且不能與他人重複。')}</small>
+        {profile?.friend_code?.includes('_') && <small className="hint">{t('你目前的好友 ID 含有底線，仍可繼續使用；若要修改，新的 ID 只能使用英文字母或數字。')}</small>}</label>
       <label>{t('課表分享')}
         <select name="sharing" defaultValue={profile?.share_schedule ? 'allow' : 'private'}>
           <option value="allow">{t('讓已確認的好友查看我的課表')}</option>

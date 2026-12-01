@@ -6,14 +6,23 @@ export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 export async function request(path, token, body, signal) {
   const headers = token ? {Authorization: 'Bearer ' + token} : {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(API_BASE + '/api/' + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let response;
+  try {
+    response = await fetch(API_BASE + '/api/' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (error) {
+    // 取消請求（切換頁面、元件卸載）要原樣拋出，呼叫端才能照舊忽略它。
+    if (signal?.aborted || error?.name === 'AbortError') throw error;
+    // 斷線、後端沒回應或 CORS 失敗時 fetch 會丟出「Failed to fetch」，換成看得懂的訊息。
+    throw new Error('無法連線到伺服器，請檢查網路後再試。');
+  }
   let result;
   try {
     result = await response.json();
-  } catch {
+  } catch (error) {
+    if (signal?.aborted || error?.name === 'AbortError') throw error;
     // 後端休眠、重啟或 proxy 失敗時回應可能是空的。別讓 JSON 解析錯誤直接顯示給使用者。
     throw new Error('服務暫時無法使用。');
   }

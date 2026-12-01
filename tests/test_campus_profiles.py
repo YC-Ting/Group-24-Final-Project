@@ -75,6 +75,22 @@ class FriendIdTests(unittest.TestCase):
         db = self._db_holding([{"id": "other", "friend_code": "ABC124"}])
         profiles.ensure_friend_id_available(db, "ABC123", owner_id="me")
 
+    def test_existing_underscore_id_can_be_kept(self):
+        fields = profiles.profile_fields("小明", "資工系", " old_id ", current_id="OLD_ID")
+        self.assertEqual(fields["friend_code"], "OLD_ID")
+
+    def test_changing_to_a_new_underscore_id_is_rejected(self):
+        with self.assertRaises(ValueError):
+            profiles.profile_fields("小明", "資工系", "new_id", current_id="OLD_ID")
+        with self.assertRaises(ValueError):
+            profiles.profile_fields("小明", "資工系", "new_id")
+
+    def test_friend_request_finds_a_legacy_underscore_id(self):
+        db = self._db_holding([{"id": "other", "friend_code": "OLD_ID"}])
+        self.assertEqual(profiles.profile_with_friend_id(db, profiles.normalize_friend_id("old_id", allow_legacy=True)),
+                         {"id": "other", "friend_code": "OLD_ID"})
+        db.table.return_value.select.return_value.ilike.assert_called_with("friend_code", r"OLD\_ID")
+
 
 if __name__ == "__main__":
     unittest.main()
