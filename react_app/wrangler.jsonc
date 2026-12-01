@@ -5,5 +5,7 @@
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // PR／分支預覽用 `npx wrangler preview` 部署，需要這個區塊（可以留空）。
+  "previews": {}
 }

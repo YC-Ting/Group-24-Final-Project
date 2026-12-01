@@ -13,18 +13,43 @@ PROFILE_COLUMNS = "id,name,friend_code,department,avatar,share_schedule"
 AVATAR_PREFIX = "data:image/jpeg;base64,"
 
 
-def normalize_friend_id(value):
+# 新的好友 ID 只能用英文字母與數字；舊規則允許底線，已存在的舊 ID 仍可沿用與被搜尋。
+FRIEND_ID_PATTERN = r"[A-Za-z0-9]{3,20}"
+LEGACY_FRIEND_ID_PATTERN = r"[A-Za-z0-9_]{3,20}"
+
+
+def normalize_friend_id(value, *, allow_legacy=False):
     value = value.strip()
-    if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", value):
-        raise ValueError("好友 ID 需為 3 到 20 個英文字母、數字或底線。")
+    pattern = LEGACY_FRIEND_ID_PATTERN if allow_legacy else FRIEND_ID_PATTERN
+    if not re.fullmatch(pattern, value):
+        raise ValueError("好友 ID 需為 3 到 20 個英文字母或數字。")
     return value.upper()
 
 
-def profile_fields(name, department, friend_id):
+def profile_with_friend_id(db, friend_id):
+    """Return the profile holding this friend ID, or None when nobody uses it."""
+    # LIKE treats underscores as wildcards. Escape them so codes saved under the
+    # older rule still match exactly.
+    rows = (db.table("profiles").select("id,friend_code")
+            .ilike("friend_code", friend_id.replace("_", r"\_")).execute().data)
+    return next((row for row in rows if row["friend_code"].upper() == friend_id), None)
+
+
+def ensure_friend_id_available(db, friend_id, *, owner_id=None):
+    """Reject a friend ID that another profile already holds."""
+    other = profile_with_friend_id(db, friend_id)
+    if other is not None and other["id"] != owner_id:
+        raise ValueError("這個好友 ID 已被使用。")
+
+
+def profile_fields(name, department, friend_id, current_id=None):
     name, department = name.strip(), department.strip()
     if not 1 <= len(name) <= 20 or not 1 <= len(department) <= 40:
         raise ValueError("請填寫暱稱（最多 20 字）與系所（最多 40 字）。")
-    return {"name": name, "department": department, "friend_code": normalize_friend_id(friend_id)}
+    # 沿用自己原本含底線的舊 ID 可以照常存檔；改成別的 ID 時才套用新規則。
+    keeps_current = bool(current_id) and friend_id.strip().upper() == current_id.upper()
+    return {"name": name, "department": department,
+            "friend_code": normalize_friend_id(friend_id, allow_legacy=keeps_current)}
 
 
 def avatar_from_upload(content):
@@ -66,11 +91,9 @@ def profiles_by_id(db, ids, profile_ready):
 
 
 def send_friend_request(db, user_id, raw_id):
-    friend_id = normalize_friend_id(raw_id)
-    # LIKE treats underscores as wildcards. Escape them for an exact ILIKE lookup.
-    rows = (db.table("profiles").select("id,friend_code")
-            .ilike("friend_code", friend_id.replace("_", r"\_")).execute().data)
-    other = next((row for row in rows if row["friend_code"].upper() == friend_id), None)
+    # 其他人可能還在用舊規則建立、含底線的 ID，查詢時要能找到他們。
+    friend_id = normalize_friend_id(raw_id, allow_legacy=True)
+    other = profile_with_friend_id(db, friend_id)
     if other is None:
         raise ValueError("找不到這個好友 ID。")
     other_id = other["id"]
