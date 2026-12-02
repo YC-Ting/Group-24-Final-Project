@@ -172,7 +172,7 @@ function EventDialog({event, date, act, t, onClose}) {
 export function Agenda({token, revision, act, t}) {
   const [week, setWeek] = useState(monday);
   const [dialog, setDialog] = useState(null);
-  const {data, error} = useData(query('agenda', {week}), token, revision);
+  const {data, error} = useData(query('agenda', {week, lang: t.language}), token, revision);
   // 每次打開都給新的 key，確保是全新的視窗（會重新 showModal）
   const open = value => setDialog({...value, key: Date.now()});
   function edit(id) {
@@ -189,8 +189,8 @@ export function Agenda({token, revision, act, t}) {
 
 function CourseRows({courses, action, t}) {
   return <ul className="entries">{courses.map(course => <li key={course.course_id}>
-    <div><strong>{course.course_english_name && document.documentElement.lang !== 'zh-TW' ? course.course_english_name : course.course_name}</strong>
-      <small>{[course.course_teacher_name, course.course_classroom].filter(Boolean).join(' · ')}</small>
+    <div><strong>{course.display_name || course.course_name}</strong>
+      <small>{[course.display_teacher ?? course.course_teacher_name, course.display_classroom ?? course.course_classroom].filter(Boolean).join(' · ')}</small>
       {course.display_times?.map(({day, start, time}) =>
         <small key={day + start}>{t('星期' + day)} {time}</small>)}
       {course.display_times && !course.display_times.length && <small>{t('學校尚未公布上課時間')}</small>}
@@ -210,7 +210,7 @@ function courseTone(id) {
 function TimetableGrid({courses, grid, showWeekend, t}) {
   const coursesById = new Map(courses.map(course => [course.course_id, course]));
   const visibleDays = showWeekend ? days : days.slice(0, 5);
-  const weekdays = new Intl.DateTimeFormat(document.documentElement.lang, {weekday: 'short', timeZone: 'UTC'});
+  const weekdays = new Intl.DateTimeFormat(t.language || 'zh-TW', {weekday: 'short', timeZone: 'UTC'});
   const detailId = useId();
   const details = useRef(null);
   const [slot, setSlot] = useState(null);
@@ -241,13 +241,13 @@ function TimetableGrid({courses, grid, showWeekend, t}) {
               style={{gridRow: (start + 1) + ' / ' + (end + 1), insetInlineStart: (100 * lane / lanes) + '%', width: (100 / lanes) + '%'}}>
               <button type="button" className={'timetable-slot' + (long ? ' timetable-slot-long' : '')}
                 data-tone={courseTone(course.course_id)} aria-haspopup="dialog"
-                aria-label={course.course_name + ' · ' + dayLabel + ' · ' + time}
+                aria-label={(course.display_name || course.course_name) + ' · ' + dayLabel + ' · ' + time}
                 onClick={() => {
                   setSlot({dayLabel, time, course});
                   details.current.showModal();
                 }}>
-                <span className="timetable-course-name">{course.course_name}</span>
-                {long && course.course_classroom && <small className="timetable-classroom">{course.course_classroom}</small>}
+                <span className="timetable-course-name">{course.display_name || course.course_name}</span>
+                {long && course.course_classroom && <small className="timetable-classroom">{course.display_classroom ?? course.course_classroom}</small>}
               </button>
             </div>;
           })}</div>
@@ -267,11 +267,11 @@ export function Timetable({token, revision, act, timetable, error, t}) {
   const [view, setView] = useState('mine');
   const [showWeekend, setShowWeekend] = useState(null);
   const [search, setSearch] = useState('');
-  const saved = useData(token ? query('schedule', {layout: 1}) : '', token, revision);
-  const results = useData(search.trim() && token ? query('courses', {q: search, layout: 1}) : '', token);
+  const saved = useData(token ? query('schedule', {layout: 1, lang: t.language}) : '', token, revision);
+  const results = useData(search.trim() && token ? query('courses', {q: search, layout: 1, lang: t.language}) : '', token);
   const friends = useData(token ? 'friends' : '', token, revision);
   const [id, setId] = useState('');
-  const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1}), token, revision);
+  const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1, lang: t.language}), token, revision);
   const ownView = !!token && view === 'mine';
   const sharing = (friends.data?.friends || []).filter(person => person.share_schedule);
   // 學校沒公布時間的課（例如大一體育），讓使用者自己設定
@@ -303,7 +303,7 @@ export function Timetable({token, revision, act, timetable, error, t}) {
     {errorText && <p role="alert">{t(errorText)}</p>}
     {viewData === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
     {ownView && untimed.length > 0 && <p className="notice">{t('{0} 學校沒有公布上課時間，可以在下方「已選課程」自己設定。')
-      .replace('{0}', untimed.map(course => course.course_name).join('、'))}</p>}
+      .replace('{0}', untimed.map(course => course.display_name || course.course_name).join(' / '))}</p>}
     {Array.isArray(shown) && <TimetableGrid courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}
     {ownView && <>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
@@ -338,7 +338,7 @@ export function Timetable({token, revision, act, timetable, error, t}) {
         const slots = Object.fromEntries(days.map(day => [day, data.getAll('period-' + day)]));
         if (await act('course-time', {id: editingCourse.course_id, room: data.get('room'), slots})) setEditing('');
       }}>
-        <h3 className="section-title">{t('設定「{0}」的上課時間').replace('{0}', editingCourse.course_name)}</h3>
+        <h3 className="section-title">{t('設定「{0}」的上課時間').replace('{0}', editingCourse.display_name || editingCourse.course_name)}</h3>
         <label>{t('教室（選填）')}<input name="room" defaultValue={editingCourse.course_classroom}/></label>
         <div className="weights-group" role="group" aria-label={t('上課星期')}>
           {days.map(day => <details key={day} open={Boolean(editingCourse.course_time?.[day]?.length)}><summary>{t('星期' + day)}</summary>

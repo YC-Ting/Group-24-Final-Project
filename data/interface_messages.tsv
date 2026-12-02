@@ -24,26 +24,26 @@ zh-TW	en	my	id
 搜尋或選擇系所	Search or select a department	ဌာနကို ရှာပါ သို့မဟုတ် ရွေးပါ	Cari atau pilih jurusan
 可輸入中文或英文搜尋清大系所。	Search NTHU academic units in Chinese or English.	NTHU ဌာနများကို တရုတ် သို့မဟုတ် အင်္ဂလိပ်ဖြင့် ရှာနိုင်သည်။	Cari unit akademik NTHU dalam bahasa Mandarin atau Inggris.
 暱稱	Nickname	အမည်ပြောင်	Nama panggilan
-好友 ID	Friend ID	သူငယ်ချင်း ID	ID teman
-3 到 20 個英文字母、數字或底線，不分大小寫。	Use 3–20 letters, digits, or underscores. Case is ignored.	အက္ခရာ၊ ဂဏန်း၊ အောက်မျဉ်း ၃ မှ ၂၀ လုံး။ စာလုံးအကြီးအသေး မခွဲပါ။	Gunakan 3–20 huruf, angka, atau garis bawah. Huruf besar dan kecil dianggap sama.
+好友 ID	Friend ID	မိတ်ဆွေချိတ်ဆက်ရေး ID	ID pertemanan
+3 到 20 個英文字母、數字或底線，不分大小寫。	Use 3–20 English letters, digits, or underscores. Case is ignored.	အင်္ဂလိပ်အက္ခရာ၊ ဂဏန်း သို့မဟုတ် အောက်မျဉ်း ၃ မှ ၂၀ လုံး သုံးပါ။ စာလုံးအကြီးအသေး မခွဲပါ။	Gunakan 3–20 huruf Latin, angka, atau garis bawah. Huruf besar dan kecil dianggap sama.
 上傳頭像	Upload a profile photo	ပရိုဖိုင်ဓာတ်ပုံ တင်ရန်	Unggah foto profil
 更換頭像	Change your profile photo	ပရိုဖိုင်ဓာတ်ပုံ ပြောင်းရန်	Ganti foto profil
 移除目前的頭像	Remove the current photo	လက်ရှိဓာတ်ပုံ ဖယ်ရန်	Hapus foto saat ini
-讓已確認的好友查看我的課表	Let confirmed friends view my timetable	အတည်ပြုထားသော သူငယ်ချင်းများကို အတန်းဇယား ကြည့်ခွင့်ပြုရန်	Izinkan teman yang dikonfirmasi melihat jadwal saya
+讓已確認的好友查看我的課表	Let accepted friends view my timetable	မိတ်ဆွေအဖြစ် လက်ခံပြီးသူများကို ကျွန်ုပ်၏ အတန်းဇယား ကြည့်ခွင့်ပြုရန်	Izinkan teman yang sudah diterima melihat jadwal kuliah saya
 儲存變更	Save changes	ပြောင်းလဲမှုများ သိမ်းရန်	Simpan perubahan
 已儲存個人檔案	Profile saved	ပရိုဖိုင် သိမ်းပြီးပါပြီ	Profil tersimpan
-這個好友 ID 已被使用。	This friend ID is already taken.	ဤသူငယ်ချင်း ID ကို အသုံးပြုထားပြီးဖြစ်သည်။	ID teman ini sudah digunakan.
+這個好友 ID 已被使用。	This friend ID is already taken.	ဤ ID ကို အသုံးပြုထားပြီးဖြစ်သည်။	ID pertemanan ini sudah digunakan.
 資料庫尚未完成個人檔案更新，暫時無法儲存。	The database needs an update before this profile can be saved.	ပရိုဖိုင် သိမ်းရန် ဒေတာဘေ့စ် အပ်ဒိတ် လိုအပ်သည်။	Basis data perlu diperbarui sebelum profil dapat disimpan.
 無法儲存個人檔案，請稍後再試。	Could not save the profile. Try again later.	ပရိုဖိုင် မသိမ်းနိုင်ပါ။ နောက်မှ ထပ်စမ်းပါ။	Profil tidak dapat disimpan. Coba lagi nanti.
 找不到 SUPABASE_URL / SUPABASE_KEY，請檢查 .streamlit/secrets.toml 並重啟 Streamlit。	Database configuration is missing. Check the Streamlit secrets and restart the app.	ဒေတာဘေ့စ် ဆက်တင် မတွေ့ပါ။ Streamlit secrets ကို စစ်ပြီး အက်ပ်ကို ပြန်စပါ။	Konfigurasi basis data tidak ditemukan. Periksa secrets Streamlit lalu mulai ulang aplikasi.
 讀取帳號失敗：{0}	Could not load the account: {0}	အကောင့် ဖွင့်မရပါ။ {0}	Akun tidak dapat dimuat: {0}
-好友 ID 需為 3 到 20 個英文字母、數字或底線。	Friend IDs must contain 3–20 letters, digits, or underscores.	သူငယ်ချင်း ID တွင် အက္ခရာ၊ ဂဏန်း သို့မဟုတ် အောက်မျဉ်း ၃ မှ ၂၀ လုံး ပါရမည်။	ID teman harus berisi 3–20 huruf, angka, atau garis bawah.
+好友 ID 需為 3 到 20 個英文字母、數字或底線。	Friend IDs must contain 3–20 English letters, digits, or underscores.	ID တွင် အင်္ဂလိပ်အက္ခရာ၊ ဂဏန်း သို့မဟုတ် အောက်မျဉ်း ၃ မှ ၂၀ လုံး ပါရမည်။	ID pertemanan harus berisi 3–20 huruf Latin, angka, atau garis bawah.
 請填寫暱稱（最多 20 字）與系所（最多 40 字）。	Enter a nickname (up to 20 characters) and select a department.	အမည်ပြောင် (အများဆုံး စာလုံး ၂၀) ဖြည့်ပြီး ဌာနကို ရွေးပါ။	Masukkan nama panggilan (maksimal 20 karakter) dan pilih jurusan.
 請上傳 5 MB 以下的照片。	Upload a photo no larger than 5 MB.	5 MB ထက် မကြီးသော ဓာတ်ပုံ တင်ပါ။	Unggah foto berukuran maksimal 5 MB.
 照片解析度太高，請縮小後再上傳。	The photo resolution is too high. Resize it and upload it again.	ဓာတ်ပုံ အရွယ်အစား ကြီးလွန်းသည်။ သေးအောင်လုပ်ပြီး ပြန်တင်ပါ။	Resolusi foto terlalu tinggi. Perkecil lalu unggah kembali.
 無法讀取這張照片，請使用 JPG、PNG 或 WebP。	Could not read this photo. Use JPG, PNG, or WebP.	ဓာတ်ပုံ ဖတ်မရပါ။ JPG၊ PNG သို့မဟုတ် WebP သုံးပါ။	Foto tidak dapat dibaca. Gunakan JPG, PNG, atau WebP.
-找不到這個好友 ID。	This friend ID was not found.	ဤသူငယ်ချင်း ID ကို မတွေ့ပါ။	ID teman ini tidak ditemukan.
-無法加入自己的好友 ID。	You cannot add your own friend ID.	မိမိ၏ သူငယ်ချင်း ID ကို ထည့်၍မရပါ။	Anda tidak dapat menambahkan ID teman milik sendiri.
+找不到這個好友 ID。	This friend ID was not found.	ဤ ID ကို မတွေ့ပါ။	ID pertemanan ini tidak ditemukan.
+無法加入自己的好友 ID。	You cannot add your own friend ID.	သင့်ကိုယ်ပိုင် ID ကို မိတ်ဆွေအဖြစ် ထည့်၍မရပါ။	Anda tidak dapat menambahkan ID milik sendiri sebagai teman.
 這個好友邀請已不存在。	This friend request no longer exists.	ဤသူငယ်ချင်းတောင်းဆိုမှု မရှိတော့ပါ။	Permintaan pertemanan ini sudah tidak ada.
 暫時無法載入好友。	Friends could not be loaded.	သူငယ်ချင်းများကို ယခု ဖွင့်မရပါ။	Daftar teman belum dapat dimuat.
 ← 好友列表	← Friends list	← သူငယ်ချင်းစာရင်း	← Daftar teman
@@ -59,8 +59,8 @@ zh-TW	en	my	id
 無法接受邀請，請稍後再試。	Could not accept the request. Try again later.	တောင်းဆိုမှု လက်ခံမရပါ။ နောက်မှ ထပ်စမ်းပါ။	Permintaan tidak dapat diterima. Coba lagi nanti.
 {0} 份邀請等待對方確認	Pending outgoing requests: {0}	စောင့်ဆိုင်းနေသော တောင်းဆိုမှု: {0}	Permintaan terkirim yang menunggu: {0}
 加入好友	Add a friend	သူငယ်ချင်း ထည့်ရန်	Tambah teman
-我的好友 ID　{0}	My friend ID · {0}	ကျွန်ုပ်၏ သူငယ်ချင်း ID · {0}	ID teman saya · {0}
-對方的好友 ID	Their friend ID	သူတို့၏ သူငယ်ချင်း ID	ID teman mereka
+我的好友 ID　{0}	My friend ID · {0}	သင့်ကိုယ်ပိုင် ID · {0}	ID pertemanan saya · {0}
+對方的好友 ID	Your friend's ID	မိတ်ဆွေ၏ ID	ID milik teman
 送出邀請	Send invitation	ဖိတ်ကြားချက် ပို့ရန်	Kirim undangan
 邀請無法送出，請稍後再試。	Could not send the request. Try again later.	တောင်းဆိုမှု ပို့မရပါ။ နောက်မှ ထပ်စမ်းပါ။	Permintaan tidak dapat dikirim. Coba lagi nanti.
 已送出好友邀請。	Friend request sent.	သူငယ်ချင်းတောင်းဆိုမှု ပို့ပြီးပါပြီ။	Permintaan pertemanan terkirim.
@@ -416,7 +416,6 @@ zh-TW	en	my	id
 刪除	Delete	ဖျက်ရန်	Hapus
 確定要刪除這筆支出嗎？	Delete this expense?	ဤအသုံးစရိတ်ကို ဖျက်မလား။	Hapus pengeluaran ini?
 裁切頭像	Crop photo	ဓာတ်ပုံ ဖြတ်ညှိရန်	Potong foto
-更換頭像	Change photo	ဓာတ်ပုံ ပြောင်းရန်	Ganti foto
 縮放	Zoom	ချဲ့/ချုံ့	Perbesar
 套用	Apply	အသုံးပြုရန်	Terapkan
 按「儲存變更」後才會更新頭像。	Your photo updates after you tap Save changes.	「ပြောင်းလဲမှုများ သိမ်းရန်」 နှိပ်ပြီးမှ ဓာတ်ပုံ ပြောင်းပါမည်။	Foto diperbarui setelah Anda menekan Simpan perubahan.
@@ -502,3 +501,44 @@ zh-TW	en	my	id
 日期	Date	ရက်စွဲ	Tanggal
 課表分享	Timetable sharing	အချိန်ဇယား မျှဝေမှု	Berbagi jadwal
 僅自己可查看	Only me	ကိုယ်တိုင်သာ ကြည့်နိုင်သည်	Hanya saya
+我的好友 ID	My friend ID	သင့်ကိုယ်ပိုင် ID	ID pertemanan saya
+這是你自己的 ID，分享給朋友即可讓對方加你為好友。	This is your own ID. Share it so friends can add you.	ဤ ID သည် သင့်ကိုယ်ပိုင် ID ဖြစ်သည်။ မိတ်ဆွေများက သင့်ကို ထည့်နိုင်ရန် ဤ ID ကို မျှဝေပါ။	Ini ID milik Anda sendiri. Bagikan agar teman dapat menambahkan Anda.
+載入中	Loading…	ဖွင့်နေသည်…	Memuat…
+好友清單	Friends list	မိတ်ဆွေစာရင်း	Daftar teman
+新增好友	Add a friend	မိတ်ဆွေထည့်ရန်	Tambah teman
+目前還沒有好友。	No friends yet.	မိတ်ဆွေ မရှိသေးပါ။	Belum ada teman.
+返回好友清單	Back to friends	မိတ်ဆွေစာရင်းသို့ ပြန်ရန်	Kembali ke daftar teman
+找不到符合的系所。	No matching departments found.	ကိုက်ညီသောဌာန မတွေ့ပါ။	Tidak ada jurusan yang cocok.
+請從選單選擇系所。	Please select a department from the list.	စာရင်းမှ ဌာနတစ်ခုကို ရွေးပါ။	Pilih jurusan dari daftar.
+拖曳圖片或使用方向鍵調整裁切位置。	Drag the image or use the arrow keys to adjust the crop.	ဖြတ်တောက်မည့်နေရာကို ချိန်ရန် ပုံကိုဆွဲရွှေ့ပါ သို့မဟုတ် မြားခလုတ်များကို သုံးပါ။	Geser gambar atau gunakan tombol panah untuk mengatur posisi potongan.
+無法讀取這張圖片，請重新選擇。	Could not read this image. Please select another one.	ဤပုံကို ဖတ်၍မရပါ။ အခြားပုံတစ်ပုံကို ရွေးပါ။	Gambar ini tidak dapat dibaca. Pilih gambar lain.
+載入圖片中…	Loading image…	ပုံကို ဖွင့်နေသည်…	Memuat gambar…
+回到今天	Back to today	ယနေ့သို့ ပြန်ရန်	Kembali ke hari ini
+新增群組	Create a group	အုပ်စုဖန်တီးရန်	Buat grup
+節次	Period	အတန်းချိန်အပိုင်း	Jam kuliah
+這位好友尚未公開課表。	This friend has not shared their timetable.	ဤမိတ်ဆွေသည် အတန်းဇယား မမျှဝေရသေးပါ။	Teman ini belum membagikan jadwal kuliahnya.
+顯示週末	Show weekends	စနေ၊ တနင်္ဂနွေကို ပြရန်	Tampilkan akhir pekan
+取消移除	Keep photo	ဓာတ်ပုံကို ဆက်ထားရန်	Pertahankan foto
+移除頭像	Remove profile photo	ပရိုဖိုင်ဓာတ်ပုံ ဖယ်ရှားရန်	Hapus foto profil
+不顯示建築名稱	Off	အမည်များကို မပြရန်	Nonaktif
+服務暫時無法使用。	The service is temporarily unavailable.	ဝန်ဆောင်မှုကို ယာယီ အသုံးမပြုနိုင်ပါ။	Layanan sementara tidak tersedia.
+登入已失效。	Your session has expired. Please sign in again.	ဝင်ရောက်အသုံးပြုချိန် ကုန်ဆုံးသွားပါပြီ။ ပြန်ဝင်ပါ။	Sesi Anda telah berakhir. Silakan masuk kembali.
+請先登入。	Please sign in first.	အရင် ဝင်ရောက်ပါ။	Silakan masuk terlebih dahulu.
+請先建立個人檔案。	Please create your profile first.	အရင် သင့်ပရိုဖိုင်ကို ဖန်တီးပါ။	Buat profil Anda terlebih dahulu.
+請用已驗證電子郵件的 Google 帳號登入。	Sign in with a Google account whose email is verified.	အီးမေးလ်အတည်ပြုပြီးသော Google အကောင့်ဖြင့် ဝင်ပါ။	Masuk dengan akun Google yang alamat emailnya sudah diverifikasi.
+請確認欄位內容或伺服器設定。	Please check the form entries or server settings.	ဖြည့်ထားသောအချက်အလက် သို့မဟုတ် ဆာဗာဆက်တင်များကို စစ်ပါ။	Periksa isian formulir atau pengaturan server.
+資料暫時無法讀取或儲存。	Data could not be loaded or saved. Please try again later.	ဒေတာကို ဖွင့်၍မရ သို့မဟုတ် သိမ်း၍မရပါ။ နောက်မှ ပြန်စမ်းပါ။	Data belum dapat dimuat atau disimpan. Coba lagi nanti.
+資料太大。	The submitted data is too large.	ပို့လိုက်သောဒေတာ ကြီးလွန်းသည်။	Data yang dikirim terlalu besar.
+帳號資料重複，請聯絡管理員。	Duplicate account records found. Please contact the administrator.	အကောင့်မှတ်တမ်း ထပ်နေသည်။ စီမံခန့်ခွဲသူကို ဆက်သွယ်ပါ။	Ditemukan data akun duplikat. Hubungi administrator.
+請設定 Supabase 伺服器金鑰。	Please configure the Supabase server key.	Supabase ဆာဗာကီးကို သတ်မှတ်ပါ။	Konfigurasikan kunci server Supabase.
+請設定 Supabase 網址與 publishable key。	Please configure the Supabase URL and publishable key.	Supabase URL နှင့် publishable key ကို သတ်မှတ်ပါ။	Konfigurasikan URL dan publishable key Supabase.
+只有建立者能改群組名稱。	Only the creator can rename this group.	ဖန်တီးသူသာ အုပ်စုအမည် ပြောင်းနိုင်သည်။	Hanya pembuat yang dapat mengubah nama grup.
+只有群組建立者可以修改名稱。	Only the group creator can change its name.	အုပ်စုဖန်တီးသူသာ အမည် ပြောင်းနိုင်သည်။	Hanya pembuat grup yang dapat mengubah namanya.
+只有群組建立者可以移除成員。	Only the group creator can remove members.	အုပ်စုဖန်တီးသူသာ အဖွဲ့ဝင်များကို ဖယ်ရှားနိုင်သည်။	Hanya pembuat grup yang dapat mengeluarkan anggota.
+找不到這位成員。	This member could not be found.	ဤအဖွဲ့ဝင်ကို မတွေ့ပါ။	Anggota ini tidak ditemukan.
+群組名稱需為 1 到 60 字。	Group names must contain 1–60 characters.	အုပ်စုအမည်တွင် စာလုံး ၁ မှ ၆၀ လုံး ပါရမည်။	Nama grup harus terdiri dari 1–60 karakter.
+請選擇要邀請的好友。	Please select the friends you want to invite.	ဖိတ်ကြားလိုသော မိတ်ဆွေများကို ရွေးပါ။	Pilih teman yang ingin diundang.
+不能移除活動的建立者。	The activity creator cannot be removed.	လှုပ်ရှားမှုဖန်တီးသူကို ဖယ်ရှား၍မရပါ။	Pembuat kegiatan tidak dapat dikeluarkan.
+匯款人與收款人都必須是活動成員。	Both the sender and recipient must be activity members.	ငွေလွှဲသူနှင့် ငွေလက်ခံသူ နှစ်ဦးစလုံးသည် လှုပ်ရှားမှုအဖွဲ့ဝင် ဖြစ်ရမည်။	Pengirim dan penerima transfer harus menjadi anggota kegiatan.
+只有建立者能改活動名稱。	Only the creator can rename this activity.	ဖန်တီးသူသာ လှုပ်ရှားမှုအမည် ပြောင်းနိုင်သည်။	Hanya pembuat yang dapat mengubah nama kegiatan.
+成員名稱需為 1 到 20 字。	Member names must contain 1–20 characters.	အဖွဲ့ဝင်အမည်တွင် စာလုံး ၁ မှ ၂၀ လုံး ပါရမည်။	Nama anggota harus terdiri dari 1–20 karakter.

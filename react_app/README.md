@@ -18,6 +18,14 @@ npm --prefix react_app run dev
 
 課程資料 `data/courses.json` 不會自動更新，需要時從儲存庫根目錄執行 `python -m services.update_course`。
 
+## 翻譯維護
+
+介面、地標與常見課名分別放在 `data/interface_messages.tsv`、`data/place_messages.tsv`、`data/course_messages.tsv`，前後端共用這三份字典。每列須有英文、緬甸語和印尼語，並保留原文中的 `{0}` 等參數。
+
+英文課名與教師拼寫優先使用校方課程資料；緬甸語、印尼語沒有收錄的課名會使用校方英文名。自訂課名、行程名稱和未知教室保留原文。API 的 `lang` 只影響顯示欄位，編輯課程時仍使用原始名稱和教室，避免把譯文寫回個人課表。課程搜尋也支援已收錄的本地語課名。
+
+館舍名稱與代碼參考[清大課務組館舍代碼](https://curricul.site.nthu.edu.tw/p/404-1208-50862.php?Lang=zh-tw)及既有校園資料；宿舍專名保留既有地圖的拉丁拼寫，設施用途則翻成各語言。新增字典時可執行 `python -m unittest tests.test_localization`，檢查缺漏、重複、參數、地圖標籤涵蓋率及課表 API 的一致性。`node --test tests/test_frontend_localization.mjs` 另會檢查前端字典、自己的 ID 與對方 ID 的區別，以及地圖切換語言時的快取更新。
+
 本機 React 網址是 `http://localhost:5173`。正式環境從儲存庫根目錄執行 `docker build -f react_app/Dockerfile -t nthu-friends .`。容器預設使用 8000 埠，可用 `PORT` 覆寫。
 
 ## 前後端分開部署（建議）

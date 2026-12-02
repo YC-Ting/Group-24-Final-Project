@@ -39,6 +39,7 @@ from services.presence_status import infer_activity
 from services.campus_places import load_places
 from services.schedule_view import course_search_view, timetable_view, week_layout, week_window
 from services.ubike import campus_bike_stations
+from services.localization import activity_display, course_display
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -223,9 +224,17 @@ def handle(request, body):
 
 def read_action(action, params, db, email, pid, calendar, expenses):
     now = now_tw()
+    language = params.get("lang", "zh-TW")
+
+    def localized(courses):
+        if courses is None or language not in {"en", "my", "id"}:
+            return courses
+        return [course_display(course, language) for course in courses]
+
     if action == "map":
         bus = load_campus_bus()
-        return {"people": map_people(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
+        people = [{**person, "activity": activity_display(person["activity"], language)} for person in map_people(db, pid)]
+        return {"people": people, "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
                 "bus_trips": scheduled_campus_trips(now, bus, campus_bus_paths(), horizon_seconds=120),
                 "server_time_ms": int(now.timestamp() * 1000), "bus_stops": campus_bus_stop_markers(bus)}
     if action == "friends":
@@ -234,14 +243,17 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         return {"friends": [people[key] for key in friends if key in people],
                 "incoming": [people[key] for key in incoming if key in people], "outgoing": len(outgoing)}
     if action == "friend-schedule":
-        courses = campus_profiles.friend_schedule(db, pid, params["id"], schedule_db=db)
+        courses = localized(campus_profiles.friend_schedule(db, pid, params["id"], schedule_db=db))
         return timetable_view(courses) if params.get("layout") == "1" else courses
     if action == "schedule":
-        courses = selected_courses(db, email)[2]
+        courses = localized(selected_courses(db, email)[2])
         return timetable_view(courses) if params.get("layout") == "1" else courses
     if action == "courses":
         term = params.get("q", "").strip()
-        courses = schedule.search_courses(schedule.load_courses(), term)[:100]
+        catalogue = schedule.load_courses()
+        if language in {"en", "my", "id"}:
+            catalogue = {code: course_display(course, language) for code, course in catalogue.items()}
+        courses = schedule.search_courses(catalogue, term)[:100]
         return course_search_view(courses) if params.get("layout") == "1" else courses
     if action in {"agenda", "availability"}:
         week = week_start(date.fromisoformat(params.get("week", now.date().isoformat())))
@@ -252,9 +264,12 @@ def read_action(action, params, db, email, pid, calendar, expenses):
                     "layout": week_layout(free, 480, 1320, availability=True),
                     "full_layout": week_layout(free, 0, 1440, availability=True)}
         events = calendar.events(week)
-        courses = selected_courses(db, email)[2]
+        courses = localized(selected_courses(db, email)[2])
+        courses = [{**course, "course_classroom": course.get("display_classroom", course.get("course_classroom", ""))}
+                   for course in courses]
         dates = [week + timedelta(days=n) for n in range(7)]
-        days = {day: [*class_blocks(day, courses, merge_consecutive=True), *event_blocks(day, events)] for day in dates}
+        days = {day: [*class_blocks(day, courses, lambda course: course.get("display_name", course["course_name"]),
+                                   merge_consecutive=True), *event_blocks(day, events)] for day in dates}
         return {"days": {day.isoformat(): [asdict(block) for block in blocks] for day, blocks in days.items()},
                 "layout": week_layout(days, *week_window(days)), "events": events}
     if action == "groups":

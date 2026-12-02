@@ -37,9 +37,13 @@ def parse_schedule(raw):
     return "、".join(rooms), slots
 
 
-def get_teachers(raw):
+def get_teachers(raw, english=False):
     lines = [l for l in raw.strip().split("\n") if l.strip()]
-    return "、".join(l.split("\t")[0] for l in lines)
+    names = []
+    for line in lines:
+        parts = line.split("\t")
+        names.append(parts[1].strip() if english and len(parts) > 1 and parts[1].strip() else parts[0].strip())
+    return (", " if english else "、").join(names)
 
 
 def load_courses():
@@ -65,6 +69,7 @@ def _load_courses(path, version):
             "course_english_name": c["課程英文名稱"],
             "course_credits": c["學分數"],
             "course_teacher_name": get_teachers(c["授課教師"]),
+            "course_teacher_english_name": get_teachers(c["授課教師"], english=True),
             # "language_inclass" : c["授課語言"], #uncomment when needed
             # "enrollment_explanation" : c["不可加簽說明"], #uncomment when needed
             "course_classroom": room,
@@ -79,7 +84,8 @@ def search_courses(courses, keyword):
         return []
     return [
         c for c in courses.values()
-        if keyword in c["course_name"].lower() or keyword in c["course_english_name"].lower()
+        if any(keyword in c.get(field, "").lower()
+               for field in ("course_name", "course_english_name", "display_name"))
     ]
 
 

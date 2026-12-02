@@ -12,15 +12,8 @@ import Welcome from './Welcome';
 import {Expenses, Transport} from './Community';
 import {InstallApp, useAppInstall} from './InstallApp';
 import Tutorial from './Tutorial';
-import interfaceMessages from '../../data/interface_messages.tsv?raw';
+import {createTranslator} from './localization';
 import './site.css';
-
-// 介面翻譯直接打包進前端，後端還在喚醒時畫面文字也能立刻顯示。
-const catalogue = (() => {
-  const [header, ...rows] = interfaceMessages.trimEnd().split(/\r?\n/).map(line => line.split('\t'));
-  return Object.fromEntries(header.slice(1).map((lang, index) =>
-    [lang, Object.fromEntries(rows.map(row => [row[0], row[index + 1]]))]));
-})();
 
 // Supabase 網址與 publishable key 可在建置時提供，讓登入不必等後端。
 const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -151,7 +144,8 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
       <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || defaultLanguage}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>{t('暱稱')}<input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
       <DepartmentPicker value={department} original={profile?.department} onChange={setDepartment} t={t}/>
-      <label>{t('好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" defaultValue={profile?.friend_code}/></label>
+      <label>{t('我的好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" defaultValue={profile?.friend_code}/>
+        <small>{t('這是你自己的 ID，分享給朋友即可讓對方加你為好友。')}</small></label>
       <label>{t('課表分享')}
         <select name="sharing" defaultValue={profile?.share_schedule ? 'allow' : 'private'}>
           <option value="allow">{t('讓已確認的好友查看我的課表')}</option>
@@ -171,7 +165,7 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
 function Friends({token, revision, act, t}) {
   const {data, error} = useData('friends', token, revision);
   const [id, setId] = useState('');
-  const friend = useData(id && query('friend-schedule', {id, layout: 1}), token, revision);
+  const friend = useData(id && query('friend-schedule', {id, layout: 1, lang: t.language}), token, revision);
   const selected = data?.friends.find(item => item.id === id);
   if (selected) return <section className="card friend-schedule-card">
     <div><button type="button" className="secondary" onClick={() => setId('')}>{t('返回好友清單')}</button></div>
@@ -244,8 +238,8 @@ function App() {
   useEffect(() => {
     if (hasProfile && !tutorialDone()) setTutorial(current => current || 'required');
   }, [hasProfile]);
-  const messages = useMemo(() => catalogue[language] || {}, [language]);
-  const t = text => messages[text] || text;
+  const t = useMemo(() => createTranslator(language), [language]);
+  const messages = t.messages;
   useEffect(() => {
     const update = () => setPage(viewName());
     addEventListener('hashchange', update);

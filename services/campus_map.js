@@ -4,7 +4,10 @@ const STYLES = {
 };
 
 function tr(state, source, ...args) {
-  const text = state.data.messages?.[source] ?? source ?? "";
+  const messages = state.data.messages || {};
+  const course = /^正在上(.+)課$/.exec(source || "");
+  const text = messages[source] || (course && messages["正在上{0}課"]
+    ? messages["正在上{0}課"].replace("{0}", messages[course[1]] || course[1]) : source) || "";
   return args.length ? text.replace(/\{(\d+)\}/g, (_, index) => args[index] ?? "") : text;
 }
 const LANDMARKS = [
@@ -474,7 +477,8 @@ function addLandmarks(state) {
         content.append(photo, credit, document.createTextNode(" · "), license);
       }
       content.append(description, source);
-      new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
+      state.landmarkPopup?.remove();
+      state.landmarkPopup = new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
     });
     return new state.lib.Marker({element, anchor: "bottom", pitchAlignment: "viewport"})
       .setLngLat([lon, lat]).addTo(state.map);
@@ -554,7 +558,7 @@ function personMarker(state, person) {
   const element = document.createElement(person.is_me ? "div" : "button");
   if (!person.is_me) element.type = "button";
   element.className = `person-marker${person.is_me ? " is-me" : ""}${isStale(person) ? " is-stale" : ""}`;
-  element.title = `${person.name} · ${person.activity || tr(state, "在線")}`;
+  element.title = `${person.name} · ${tr(state, person.activity || "在線")}`;
   element.setAttribute("aria-label", element.title);
 
   const avatar = document.createElement("span");
@@ -619,7 +623,8 @@ function attachBuildingPopup(state) {
       row.textContent = activity ? `${person} · ${activity}` : person;
       content.append(row);
     }
-    new state.lib.Popup({offset: 12}).setLngLat(event.lngLat).setDOMContent(content).addTo(state.map);
+    state.buildingPopup?.remove();
+    state.buildingPopup = new state.lib.Popup({offset: 12}).setLngLat(event.lngLat).setDOMContent(content).addTo(state.map);
   });
   state.map.on("mouseenter", "campus-buildings-3d", () => {state.map.getCanvas().style.cursor = "pointer";});
   state.map.on("mouseleave", "campus-buildings-3d", () => {state.map.getCanvas().style.cursor = "";});
@@ -918,6 +923,32 @@ function watchMapSize(state, host) {
   }
 }
 
+function refreshMapTranslations(state) {
+  // Geometry and people may be unchanged when only the language changes.
+  // Invalidate their display caches so old labels cannot remain on the map.
+  state.labelSignature = null;
+  state.peopleSignature = null;
+  state.occupancySignature = null;
+  state.transportSignature = null;
+  state.transportDetailsSignature = null;
+  for (const marker of state.transportMarkers.values()) marker.remove();
+  state.transportMarkers.clear();
+  for (const marker of state.landmarkMarkers || []) marker.remove();
+  state.landmarkMarkers = null;
+  state.landmarkPopup?.remove();
+  state.buildingPopup?.remove();
+  if (state.constructionMarker) {
+    state.constructionMarker.getElement().querySelector("strong").textContent = tr(state, CONSTRUCTION_SLOGAN);
+  }
+  const locate = state.host.querySelector(".campus-locate");
+  if (locate) {
+    locate.title = tr(state, "定位我的位置");
+    locate.setAttribute("aria-label", locate.title);
+  }
+  const status = state.preview.querySelector(".campus-preview-status");
+  if (status) status.textContent = tr(state, state.previewStatus || "2D 校園地圖 · 3D 載入中");
+}
+
 export default function({data, parentElement, setTriggerValue, compactAttribution = true}) {
   const host = parentElement.querySelector(".campus-map-root");
   const container = host?.querySelector(".campus-map");
@@ -933,7 +964,9 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
   if (state) {
     const previousMode = state.data.center_mode;
     const wasOnline = state.data.online;
+    const languageChanged = state.data.messages !== data.messages;
     state.data = data;
+    if (languageChanged) refreshMapTranslations(state);
     state.setTriggerValue = setTriggerValue;
     refreshBusAnimation(state);
     const modeChanged = previousMode !== data.center_mode;
@@ -952,6 +985,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
         state.map.setStyle(styleFor(data.style));
       }
       updateLabels(state);
+      if (languageChanged) addLandmarks(state);
       updatePeople(state);
       updateTransport(state);
     }
@@ -980,6 +1014,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
   });
   const stopWatching = watchMapSize(state, host);
   const showPreview = (message) => {
+    state.previewStatus = message;
     status.textContent = tr(state, message);
     preview.hidden = false;
     container.classList.add("is-loading");

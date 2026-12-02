@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {API_BASE, request, withLiveBikes} from './api';
+import {API_BASE, query, request, withLiveBikes} from './api';
 import {Avatar, Segmented} from './ui';
 import {Icon} from './art';
 
@@ -57,13 +57,13 @@ export default function Map({token, t, messages, active}) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const refresh = () => request('map', token, undefined, controller.signal)
+    const refresh = () => request(query('map', {lang: t.language}), token, undefined, controller.signal)
       .then(async data => ({...data, bikes: await withLiveBikes(data.bikes)}))
       .then(setMap).catch(error => {if (!controller.signal.aborted) setError(error.message);});
     refresh();
     const timer = setInterval(refresh, 15_000);
     return () => {controller.abort(); clearInterval(timer);};
-  }, [token]);
+  }, [token, t.language]);
 
   useEffect(() => {
     if (!renderer || !ref.current) return;
@@ -142,7 +142,8 @@ export default function Map({token, t, messages, active}) {
         {online && <label>{t('自訂狀態')}<input maxLength={30} value={activity}
           onChange={event => setActivity(event.target.value)}/></label>}
         <Segmented label={t('底圖樣式')} options={STYLES} value={style} onChange={setStyle} t={t}/>
-        <Segmented label={t('建築名稱')} options={DENSITIES} value={density} onChange={setDensity} t={t}/>
+        <Segmented label={t('建築名稱')} options={DENSITIES} value={density} onChange={setDensity}
+          t={value => t(value === '關閉' ? '不顯示建築名稱' : value)}/>
       </div>}
       <button type="button" className="map-pill" aria-pressed={online} onClick={() => share(!online)}>
         <Icon name="wave" size={22}/><span>{t('分享狀態')}</span>
