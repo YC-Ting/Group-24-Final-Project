@@ -1,15 +1,16 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
-import {query, request, useData} from './api';
+import {invalidate, prefetch, query, request, useData, usePending} from './api';
 import Map from './Map';
 import {Avatar} from './ui';
 import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
-import {Agenda, CalendarGroups, Timetable} from './Schedule';
+import {Agenda, CalendarGroups, Timetable, monday} from './Schedule';
 import Welcome from './Welcome';
-import {Expenses, Transport} from './Community';
+import {Expenses} from './Community';
+import {Transport} from './Transport';
 import {InstallApp, useAppInstall} from './InstallApp';
 import Tutorial from './Tutorial';
 import Exploration from './Exploration';
@@ -83,7 +84,12 @@ function markTutorialDone() {
   try {localStorage.setItem(TUTORIAL_KEY, '1');} catch { /* 存不了就算了 */ }
 }
 
-function Profile({profile, name, t, save, signOut, setNotice, install, onTutorial, defaultLanguage = 'zh-TW'}) {
+const FRIEND_CODE = /^[A-Za-z0-9_]{3,20}$/;
+
+function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, install, onTutorial, defaultLanguage = 'zh-TW'}) {
+  const [code, setCode] = useState(profile?.friend_code || suggestedCode || '');
+  useEffect(() => {if (!profile && suggestedCode) setCode(current => current || suggestedCode);}, [profile, suggestedCode]);
+  const codeValid = FRIEND_CODE.test(code);
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // 選好、還在裁切中的檔案
@@ -96,8 +102,9 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
     event.target.value = '';
     setNotice('');
     if (!file) return;
-    if (file.size > 5_000_000) {
-      setNotice(t('請上傳 5 MB 以下的照片。'));
+    // 照片會先在手機上縮小、裁切成 256 px 再上傳，所以原檔大一點也沒關係
+    if (file.size > 30_000_000) {
+      setNotice(t('請上傳 30 MB 以下的照片。'));
       return;
     }
     setPending(file);
@@ -146,15 +153,19 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
       <label>{t('偏好語言')}<select name="language" defaultValue={profile?.preferred_language || defaultLanguage}>{Object.entries(languages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>{t('暱稱')}<input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
       <DepartmentPicker value={department} original={profile?.department} onChange={setDepartment} t={t}/>
-      <label>{t('我的好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}" defaultValue={profile?.friend_code}/>
-        <small>{t('這是你自己的 ID，分享給朋友即可讓對方加你為好友。')}</small></label>
+      <label>{t('我的好友 ID')}<input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}"
+        value={code} onChange={event => setCode(event.target.value.replace(/\s/g, ''))} aria-invalid={code !== '' && !codeValid}
+        aria-describedby="friend-code-rule" autoCapitalize="characters" autoComplete="off" spellCheck={false}/>
+        <small id="friend-code-rule" className={code !== '' && !codeValid ? 'field-error' : undefined}>
+          {t('格式：3–20 個英文字母、數字或底線（_），不分大小寫，例如 MING_2026。')}</small>
+        <small>{t(profile ? '這是你自己的 ID，分享給朋友即可讓對方加你為好友。' : '已先幫你產生一個，可以直接使用，也可以改成好記的。')}</small></label>
       <label>{t('課表分享')}
         <select name="sharing" defaultValue={profile?.share_schedule ? 'allow' : 'private'}>
           <option value="allow">{t('讓已確認的好友查看我的課表')}</option>
           <option value="private">{t('僅自己可查看')}</option>
         </select>
       </label>
-      <button disabled={busy}>{t('儲存變更')}</button>
+      <button disabled={busy || !codeValid}>{t(busy ? '儲存中…' : '儲存變更')}</button>
     </form>
     <div className="profile-footer">
       {install}
@@ -164,7 +175,27 @@ function Profile({profile, name, t, save, signOut, setNotice, install, onTutoria
   </section>;
 }
 
-function Friends({token, revision, act, t}) {
+function OwnFriendCode({code, t}) {
+  const [copied, setCopied] = useState(false);
+  if (!code) return null;
+  const message = t('加我為 NTHU Friends 好友，我的好友 ID 是 {0}').replace('{0}', code);
+  return <section className="card own-code">
+    <div>
+      <span className="own-code-label">{t('我的好友 ID')}</span>
+      <strong className="own-code-value">{code}</strong>
+      <small>{t('把這個 ID 給朋友，對方在下方輸入就能加你。')}</small>
+    </div>
+    <div className="own-code-actions">
+      <button type="button" className="secondary" onClick={async () => {
+        try {await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000);} catch { /* 不支援就算了 */ }
+      }}>{t(copied ? '已複製' : '複製')}</button>
+      {navigator.share && <button type="button" className="secondary" onClick={() =>
+        navigator.share({text: message}).catch(() => {})}>{t('分享')}</button>}
+    </div>
+  </section>;
+}
+
+function Friends({token, revision, act, t, profile, setPing}) {
   const {data, error} = useData('friends', token, revision);
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id, layout: 1, lang: t.language}), token, revision);
@@ -176,6 +207,7 @@ function Friends({token, revision, act, t}) {
     <Timetable timetable={friend.data} error={friend.error} t={t}/>
   </section>;
   return <div className="stack">
+    <OwnFriendCode code={profile?.friend_code} t={t}/>
     <section className="card">
       <h2>{t('新增好友')}</h2>
       <form className="inline" onSubmit={event => {
@@ -201,6 +233,11 @@ function Friends({token, revision, act, t}) {
             <strong>{item.name}</strong>
             {item.department && <span className="friend-department">{item.department}</span>}
           </div>
+          <button type="button" className="secondary icon-button" onClick={async () => {
+            if (await act('poke', {id: item.id})) setPing({text: t('已向{0}打招呼').replace('{0}', item.name)});
+          }} aria-label={t('向{0}打招呼').replace('{0}', item.name)} title={t('打招呼')}>
+            <Icon name="wave"/>
+          </button>
           <button type="button" className="secondary icon-button" onClick={() => setId(item.id)}
             aria-label={item.name + ' · ' + t('好友課表')} title={t('好友課表')}>
             <Icon name="calendar"/>
@@ -230,6 +267,13 @@ function App() {
   const [page, setPage] = useState(viewName);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  const [ping, setPing] = useState(null);  // 打招呼、靠近好友等短暫提示
+  const busy = usePending();
+  useEffect(() => {
+    if (!ping) return;
+    const timer = setTimeout(() => setPing(null), ping.sticky ? 12000 : 4000);
+    return () => clearTimeout(timer);
+  }, [ping]);
   // 'required'：第一次使用一定要看完；'replay'：從個人檔案重看，可以略過
   const [tutorial, setTutorial] = useState(false);
   const token = session?.access_token;
@@ -241,6 +285,13 @@ function App() {
   useEffect(() => {
     if (hasProfile && !tutorialDone()) setTutorial(current => current || 'required');
   }, [hasProfile]);
+  // 名片載入後，趁空檔先抓各分頁會用到的資料，第一次切過去就不必等
+  useEffect(() => {
+    if (!hasProfile || !token) return;
+    const lang = account.profile.preferred_language || 'zh-TW';
+    prefetch(['friends', 'activities', 'groups', 'exploration', 'transport', 'calendar-feed',
+      query('agenda', {week: monday(), lang}), query('schedule', {layout: 1, lang})], token);
+  }, [hasProfile, token]);
   const t = useMemo(() => createTranslator(language), [language]);
   const messages = t.messages;
   useEffect(() => {
@@ -265,11 +316,13 @@ function App() {
     setNotice('');
     try {
       const result = await request(action, token, body);
+      invalidate();
       setRevision(value => value + 1);
       return result;
     } catch (error) {
       setNotice(error.message);
       // 失敗時也重新讀取，畫面才會和伺服器上的實際狀態一致
+      invalidate();
       setRevision(value => value + 1);
       return null;
     }
@@ -281,7 +334,15 @@ function App() {
     location.hash = '';
   }
 
-  const feedback = (error || notice) && <div className="toast" role="alert">{t(error || notice)}</div>;
+  const feedback = <>
+    <div className={'progress-bar' + (busy ? ' is-busy' : '')} aria-hidden="true"/>
+    {(error || notice) && <div className="toast" role="alert">{t(error || notice)}
+      <button type="button" className="toast-close" aria-label={t('關閉')} onClick={() => setNotice('')}>×</button></div>}
+    {ping && !(error || notice) && <div className="toast toast-ping" role="status">
+      <Icon name="wave" size={20}/><span>{ping.text}</span>
+      {ping.action && <button type="button" className="toast-action" onClick={() => {ping.action.run(); setPing(null);}}>{ping.action.label}</button>}
+    </div>}
+  </>;
   const backdrop = <div className="backdrop"><img src="/app/static/campus-preview.webp" alt=""/><HandFilter/></div>;
   if (!session) return <div className="app">
     <Welcome t={t} install={install} ready={Boolean(client) && session !== undefined} signIn={async () => {
@@ -306,7 +367,7 @@ function App() {
       {account && <PageHeader page="onboarding" t={t}/>}
       <div className="sheet-body">
         {!account ? <p role="status">{t('載入中')}</p> : <Profile key="new" profile={null}
-          name={account.name} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
+          name={account.name} suggestedCode={account.suggested_code} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
             const result = await act('profile', body);
             if (result) setTutorial('required');
             return result;
@@ -320,7 +381,7 @@ function App() {
   const shared = {token, revision, act, t};
   return <div className="app">
     <HandFilter/>
-    <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages}}/>
+    <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages, act, setPing}}/>
     {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-scroll"><div className="page-inner">
       {page !== 'transport' && <PageHeader page={page} t={t}/>}
       {page === 'profile' && <Exploration {...{token, revision, t}}/>}
@@ -328,7 +389,8 @@ function App() {
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
         install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared} language={language}/> :
-        page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> : <Friends {...shared}/>}
+        page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> :
+        <Friends {...shared} profile={account.profile} setPing={setPing}/>}
     </div></div></main>}
     {feedback}
     {tutorial && <Tutorial t={t} required={tutorial === 'required'} onClose={() => {

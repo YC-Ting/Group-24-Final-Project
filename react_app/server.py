@@ -5,7 +5,10 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 import tomllib
+from hashlib import sha256
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
@@ -26,7 +29,8 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from supabase import create_client
 
-from services import achievements, campus_profiles, ical, receipt_scan, schedule, user_store
+from services import achievements, campus_profiles, ical, pokes, receipt_scan, schedule, user_store
+from services.transport_view import search_places, transport_geometry
 from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
 from services.calendar_store import CalendarStore
 from services.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
@@ -85,12 +89,52 @@ def admin_client():
     return create_client(url, key)
 
 
+@lru_cache
+def auth_client():
+    return create_client(*credentials())
+
+
+class TTLCache:
+    """很小的記憶體快取：每個請求都要驗證登入、讀個人檔案，各要一次往返 Supabase，
+    快取幾十秒就能讓切換分頁、按按鈕明顯變快。"""
+
+    def __init__(self, seconds, size=512):
+        self.seconds, self.size = seconds, size
+        self.items = {}
+        self.lock = threading.Lock()
+
+    def get(self, key):
+        with self.lock:
+            hit = self.items.get(key)
+            if hit and hit[0] > time.monotonic():
+                return hit[1]
+            self.items.pop(key, None)
+            return None
+
+    def put(self, key, value):
+        with self.lock:
+            if len(self.items) >= self.size:
+                self.items.pop(next(iter(self.items)))
+            self.items[key] = (time.monotonic() + self.seconds, value)
+
+    def drop(self, key):
+        with self.lock:
+            self.items.pop(key, None)
+
+
+VERIFIED_TOKENS = TTLCache(120)
+PROFILES = TTLCache(30)
+
+
 def identity(request):
     prefix, _, token = request.headers.get("authorization", "").partition(" ")
     if prefix.lower() != "bearer" or not token:
         raise HTTPException(401, "請先登入。")
+    digest = sha256(token.encode()).hexdigest()
+    if (known := VERIFIED_TOKENS.get(digest)) is not None:
+        return known
     try:
-        user = create_client(*credentials()).auth.get_user(token).user
+        user = auth_client().auth.get_user(token).user
     except HTTPException:
         raise
     except Exception as exc:
@@ -101,7 +145,9 @@ def identity(request):
         for item in user.identities or ()
     ):
         raise HTTPException(403, "請用已驗證電子郵件的 Google 帳號登入。")
-    return user.email.lower(), (user.user_metadata or {}).get("name", "")
+    result = user.email.lower(), (user.user_metadata or {}).get("name", "")
+    VERIFIED_TOKENS.put(digest, result)
+    return result
 
 
 def course_slots(body):
@@ -121,10 +167,14 @@ def selected_courses(db, email):
     return ids, custom, [combined[code] for code in ids if isinstance(code, str) and code in combined]
 
 
-def own_profile(db, email):
+def own_profile(db, email, fresh=False):
+    if not fresh and (cached := PROFILES.get(email)) is not None:
+        return cached
     rows = db.table("profiles").select(campus_profiles.PROFILE_COLUMNS + ",preferred_language").eq("email", email).limit(2).execute().data
     if len(rows) > 1:
         raise HTTPException(409, "帳號資料重複，請聯絡管理員。")
+    if rows:
+        PROFILES.put(email, rows[0])
     return rows[0] if rows else None
 
 
@@ -156,6 +206,13 @@ def check_in(db, profile_id, lat, lon, accuracy):
     except (APIError, ValueError, TypeError):
         LOG.warning("Building check-in skipped")
         return None
+
+
+def collected_pokes(db, profile_id):
+    try:
+        return pokes.collect(db, profile_id)
+    except APIError:
+        return []
 
 
 def visited_buildings(db, profile_id):
@@ -244,12 +301,15 @@ def handle(request, body):
     profile = own_profile(db, email)
     if action == "profile":
         if request.method == "GET":
-            return {"profile": profile, "name": name}
+            suggestion = None if profile else campus_profiles.suggest_friend_code(db, email)
+            return {"profile": profile, "name": name, "suggested_code": suggestion}
         language = body["preferred_language"]
         if language not in LANGUAGES or body["department"] not in departments() and body["department"] != (profile or {}).get("department"):
             raise ValueError()
         fields = campus_profiles.profile_fields(body["name"], body["department"], body["friend_code"])
         fields.update(preferred_language=language, share_schedule=body.get("share_schedule") is True)
+        if campus_profiles.friend_code_taken(db, fields["friend_code"], (profile or {}).get("id")):
+            raise ValueError("這個好友 ID 已經有人使用，請換一個。")
         if body.get("avatar") is not None:
             raw = body["avatar"]
             if not isinstance(raw, str) or len(raw) > 6_700_000:
@@ -259,7 +319,7 @@ def handle(request, body):
             db.table("profiles").update(fields).eq("id", profile["id"]).execute()
         else:
             db.table("profiles").insert({**fields, "email": email}).execute()
-        return own_profile(db, email)
+        return own_profile(db, email, fresh=True)
     if profile is None:
         raise HTTPException(403, "請先建立個人檔案。")
     pid = profile["id"]
@@ -286,7 +346,7 @@ def read_action(action, params, db, email, pid, calendar, expenses):
     if action == "map":
         bus = load_campus_bus()
         people = [{**person, "activity": activity_display(person["activity"], language)} for person in map_people(db, pid)]
-        return {"people": people, "visited": visited_buildings(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
+        return {"people": people, "visited": visited_buildings(db, pid), "pokes": collected_pokes(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
                 "bus_trips": scheduled_campus_trips(now, bus, campus_bus_paths(), horizon_seconds=120),
                 "server_time_ms": int(now.timestamp() * 1000), "bus_stops": campus_bus_stop_markers(bus)}
     if action == "friends":
@@ -355,7 +415,7 @@ def read_action(action, params, db, email, pid, calendar, expenses):
     if action == "transport":
         bus, shuttle = load_campus_bus(), load_nanda()
         return {"bikes": campus_bike_stations(wait_seconds=2),
-                "campus": {stop: [{**row, "time": row["time"].strftime("%H:%M")} for row in campus_arrivals(stop, now, bus)]
+                "campus": {stop: [{**row, "time": row["time"].strftime("%H:%M")} for row in campus_arrivals(stop, now, bus, limit=8)]
                            for stop in bus["stops"]},
                 "shuttle": {direction: [{**row, "time": row["time"].strftime("%H:%M")} for row in nanda_departures(direction, now, shuttle)]
                             for direction in shuttle["directions"]},
@@ -376,6 +436,8 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         return receipt_scan.scan([str(code)[:4000] for code in codes], image_bytes, now_tw().date())
     elif action == "friend-request":
         campus_profiles.send_friend_request(db, pid, body["code"])
+    elif action == "poke":
+        pokes.send(db, pid, str(body["id"]))
     elif action == "friend-accept":
         campus_profiles.accept_friend_request(db, pid, body["id"])
     elif action in {"course-add", "course-remove", "course-custom"}:
@@ -398,6 +460,21 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         elif code not in ids and (code in schedule.load_courses() or code in custom):
             ids.append(code)
         user_store.save(email, ids, custom, db)
+    elif action == "course-import":
+        # 先預覽（dry_run）找到哪些課，使用者確認後再一次加入
+        text = str(body.get("text", ""))[:20000]
+        catalogue = schedule.load_courses()
+        found, unknown = schedule.extract_course_ids(text, catalogue)
+        ids, custom, _ = selected_courses(db, email)
+        new = [code for code in found if code not in ids][:40]
+        if not body.get("dry_run") and new:
+            user_store.save(email, ids + new, custom, db)
+        language = profile.get("preferred_language")
+        courses = localized_courses([catalogue[code] for code in found], language)
+        return {"courses": [{"course_id": course["course_id"], "name": course.get("display_name", course["course_name"]),
+                             "teacher": course.get("display_teacher", course.get("course_teacher_name", "")),
+                             "added": course["course_id"] in ids} for course in courses],
+                "new": len(new), "unknown": unknown[:20]}
     elif action == "course-time":
         # 學校資料沒有公布時間的課（例如大一體育）：自己填上課時間，只存在自己的課表
         ids, custom, _ = selected_courses(db, email)
@@ -553,6 +630,22 @@ async def calendar_feed_async(request):
     return await run_in_threadpool(calendar_feed, request)
 
 
+@lru_cache(maxsize=2)
+def public_json(name):
+    data = transport_geometry() if name == "transport" else search_places()
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def transport_map(request):
+    return Response(public_json("transport"), media_type="application/json",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
+def campus_search(request):
+    return Response(public_json("search"), media_type="application/json",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
 def index(request):
     if not (DIST / "index.html").is_file():
         return Response("Build the React frontend before starting the production server.", status_code=503)
@@ -573,8 +666,13 @@ app = Starlette(middleware=[
 ], routes=[
     # 給排程 ping 使用，讓 Render 免費方案的服務保持喚醒。
     Route("/healthz", lambda _: PlainTextResponse("ok", headers={"Cache-Control": "no-store"})),
-    Route("/api/{action}", api, methods=["GET", "POST"]),
+    Route("/api/{action}", api, methods=["GET", "POST"],
+          middleware=[Middleware(GZipMiddleware, minimum_size=1200, compresslevel=5)]),
     Route("/calendar/{token}.ics", calendar_feed_async),
+    Route("/transport-map.json", transport_map,
+          middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),
+    Route("/campus-search.json", campus_search,
+          middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),
     Route("/campus-map.mjs", map_module, middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),
     Route("/campus-map-details.json", campus_map_details,
           middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),

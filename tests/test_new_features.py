@@ -206,3 +206,102 @@ class ServerFeatureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeedbackRoundTests(unittest.TestCase):
+    """第二輪：使用者回饋（匯入課表、好友 ID、打招呼、通勤示意圖、快取）。"""
+
+    def test_course_codes_are_found_in_pasted_text(self):
+        from services import schedule
+        catalogue = {"11510CS  135501": {}, "11510MATH102001": {}, "11510AES 450100": {}}
+        text = "選課結果\n11510CS  135501 計算機程式設計\n11510MATH102001\nAES 450100 (no term)\n11510XX 999999\n11510CS135501"
+        found, unknown = schedule.extract_course_ids(text, catalogue)
+        self.assertEqual(found, ["11510CS  135501", "11510MATH102001", "11510AES 450100"])
+        self.assertEqual(unknown, ["11510XX 999999"])
+        self.assertEqual(schedule.extract_course_ids("", catalogue), ([], []))
+
+    def test_suggested_friend_code_is_valid_and_unique(self):
+        from services import campus_profiles
+        db = MagicMock()
+        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(data=[])
+        code = campus_profiles.suggest_friend_code(db, "ming.lee+test@gapp.nthu.edu.tw")
+        self.assertRegex(code, r"^MINGLEETEST\d{3}$")
+        self.assertEqual(campus_profiles.normalize_friend_id(code), code)
+        self.assertRegex(campus_profiles.suggest_friend_code(db, "x@y.z"), r"^XNTH\d{3}$")
+
+    def test_friend_code_taken_ignores_case_and_own_profile(self):
+        from services import campus_profiles
+        db = MagicMock()
+        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(
+            data=[{"id": "me", "friend_code": "MING_1"}])
+        self.assertTrue(campus_profiles.friend_code_taken(db, "ming_1"))
+        self.assertFalse(campus_profiles.friend_code_taken(db, "ming_1", own_id="me"))
+        db.table.return_value.select.return_value.ilike.assert_called_with("friend_code", r"ming\_1")
+
+    def test_pokes_need_friendship_and_respect_cooldown(self):
+        from services import pokes
+        db = MagicMock()
+        with patch.object(pokes, "friend_connections", return_value=({"friend"}, set(), set())):
+            with self.assertRaisesRegex(ValueError, "已確認的好友"):
+                pokes.send(db, "me", "stranger")
+            recent = db.table.return_value.select.return_value.eq.return_value.eq.return_value.gte.return_value.limit.return_value.execute
+            recent.return_value = SimpleNamespace(data=[{"id": 1}])
+            with self.assertRaisesRegex(ValueError, "稍等"):
+                pokes.send(db, "me", "friend")
+            recent.return_value = SimpleNamespace(data=[])
+            pokes.send(db, "me", "friend")
+        db.table.return_value.insert.assert_called_once_with({"from_id": "me", "to_id": "friend"})
+
+    def test_collected_pokes_are_marked_seen_and_merged_per_sender(self):
+        from services import pokes
+        db = MagicMock()
+        pending = db.table.return_value.select.return_value.eq.return_value.is_.return_value.gte.return_value.order.return_value.limit.return_value.execute
+        pending.return_value = SimpleNamespace(data=[{"id": 1, "from_id": "a", "created_at": "t1"},
+                                                     {"id": 2, "from_id": "a", "created_at": "t2"}])
+        db.table.return_value.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(
+            data=[{"id": "a", "name": "小明", "avatar": ""}])
+        result = pokes.collect(db, "me")
+        self.assertEqual(result, [{"id": 2, "from": "a", "name": "小明", "at": "t2"}])
+        self.assertEqual(db.table.return_value.update.return_value.in_.call_args.args, ("id", [1, 2]))
+
+    def test_transport_geometry_is_small_and_complete(self):
+        import json
+        from services.transport_view import search_places, simplify, transport_geometry
+        geometry = transport_geometry()
+        self.assertLess(len(json.dumps(geometry)), 120_000)
+        self.assertEqual(set(geometry["bus"]["routes"]), {"紅線", "綠線"})
+        for route in geometry["bus"]["routes"].values():
+            self.assertTrue(set(route["stops"]) <= set(geometry["bus"]["stops"]))
+            self.assertEqual(len(route["stops"]), len(route["minutes"]))
+        self.assertEqual(len(geometry["bikes"]), 4)
+        kinds = {place["kind"] for place in search_places()}
+        self.assertTrue({"bus", "bike", "building"} <= kinds)
+        self.assertEqual(simplify([[0, 0], [1, 0.0000001], [2, 0]], 0.001), [[0, 0], [2, 0]])
+
+    def test_ttl_cache_expires(self):
+        try:
+            from react_app import server
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        cache = server.TTLCache(seconds=10, size=2)
+        with patch.object(server.time, "monotonic", return_value=100):
+            cache.put("a", 1)
+            cache.put("b", 2)
+            cache.put("c", 3)
+            self.assertIsNone(cache.get("a"))
+            self.assertEqual(cache.get("c"), 3)
+        with patch.object(server.time, "monotonic", return_value=111):
+            self.assertIsNone(cache.get("c"))
+
+    def test_public_map_routes_are_cacheable(self):
+        try:
+            from starlette.testclient import TestClient
+            from react_app import server
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        client = TestClient(server.app)
+        for path in ("/transport-map.json", "/campus-search.json"):
+            response = client.get(path, headers={"Accept-Encoding": "gzip"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("max-age", response.headers["cache-control"])
+            self.assertEqual(response.headers.get("content-encoding"), "gzip")

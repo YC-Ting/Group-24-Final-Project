@@ -172,3 +172,13 @@ button.person-marker { cursor: pointer; }
 .campus-map .maplibregl-ctrl button:hover { background-color: rgb(0 0 0 / .05); }
 .campus-map .maplibregl-ctrl button:active { transform: none; box-shadow: none; }
 .campus-map .maplibregl-popup-content { padding-right: 30px; }
+
+/* 搜尋結果的定位針 */
+.campus-focus-pin {
+  width: 28px; height: 28px; margin-bottom: 4px; border: 3px solid #fbf9f1; border-radius: 50% 50% 50% 0;
+  background: #c4664a; transform: rotate(-45deg); box-shadow: 0 6px 16px rgb(36 56 49 / .35);
+  animation: campus-pin-drop .45s cubic-bezier(.3, 1.4, .5, 1);
+}
+.campus-focus-pin::after {content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fbf9f1}
+@keyframes campus-pin-drop {from {transform: translateY(-24px) rotate(-45deg); opacity: 0}}
+@media (prefers-reduced-motion: reduce) {.campus-focus-pin {animation: none}}

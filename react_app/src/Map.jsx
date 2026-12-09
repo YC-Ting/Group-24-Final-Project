@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {API_BASE, query, request, withLiveBikes} from './api';
 import {Avatar, Segmented} from './ui';
 import {Icon} from './art';
@@ -7,6 +7,10 @@ const CAMPUS = {lat: 24.793, lon: 120.994};
 const MODULE_PATH = API_BASE + '/campus-map.mjs';
 const STYLES = ['校園柔和', '街道細節', '夜間'];
 const DENSITIES = ['精簡', '完整', '關閉'];
+// 好友在這個距離內、而且位置是最近 5 分鐘內更新的，就提醒「就在附近」
+const NEARBY_METERS = 150;
+const NEARBY_FRESH_SECONDS = 300;
+const KIND_LABELS = {building: '建築', dorm: '宿舍', library: '圖書館', bus: '校園公車站', bike: 'YouBike 站'};
 
 // 好友卡片上的狀態：超過兩分鐘沒更新就顯示「多久前在這裡」
 function personStatus(person, t) {
@@ -19,8 +23,72 @@ function personStatus(person, t) {
   return t('{0}在這裡').replace('{0}', ago);
 }
 
+function meters(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLon = (b.lon - a.lon) * rad * Math.cos((a.lat + b.lat) / 2 * rad);
+  return Math.round(6_371_000 * Math.hypot(dLat, dLon));
+}
+
+// 導航交給 Google 地圖（手機上會開啟 App），起點留空就是使用者目前的位置
+function directionsUrl(place) {
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + place.lat + ',' + place.lon;
+}
+
+let placesPromise;
+function loadPlaces() {
+  placesPromise ||= fetch(API_BASE + '/campus-search.json').then(response => {
+    if (!response.ok) throw new Error('places');
+    return response.json();
+  }).catch(error => {placesPromise = null; throw error;});
+  return placesPromise;
+}
+
+function PlaceSearch({t, onPick, onClose}) {
+  const [places, setPlaces] = useState([]);
+  const [text, setText] = useState('');
+  const [failed, setFailed] = useState(false);
+  const input = useRef(null);
+  useEffect(() => {
+    input.current?.focus();
+    loadPlaces().then(setPlaces).catch(() => setFailed(true));
+  }, []);
+  // 中文原名、目前語言的譯名都能搜；比對開頭的排前面
+  const results = useMemo(() => {
+    const term = text.trim().toLowerCase();
+    if (!term) return [];
+    return places.map(place => {
+      const shown = t(place.name);
+      const names = [place.name, shown].map(name => name.toLowerCase());
+      const score = names.some(name => name.startsWith(term)) ? 0 : names.some(name => name.includes(term)) ? 1 : -1;
+      return {...place, shown, score};
+    }).filter(place => place.score >= 0).sort((a, b) => a.score - b.score || a.shown.length - b.shown.length).slice(0, 8);
+  }, [places, text, t]);
+  return <div className="card map-search-panel" role="dialog" aria-label={t('搜尋地點')}>
+    <div className="map-search-field">
+      <Icon name="search" size={20}/>
+      <input ref={input} type="search" value={text} onChange={event => setText(event.target.value)}
+        placeholder={t('搜尋建築、宿舍、公車站…')} aria-label={t('搜尋地點')} enterKeyHint="search"
+        onKeyDown={event => {
+          if (event.key === 'Enter' && results[0]) onPick(results[0]);
+          if (event.key === 'Escape') onClose();
+        }}/>
+      <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={onClose}><Icon name="close" size={20}/></button>
+    </div>
+    {failed && <p role="alert">{t('地點資料暫時無法載入，請稍後再試。')}</p>}
+    {text.trim() && !results.length && !failed && <p role="status" className="map-search-empty">{t('找不到符合的地點')}</p>}
+    {results.length > 0 && <ul className="map-search-results">{results.map(place => <li key={place.kind + place.name}>
+      <button type="button" onClick={() => onPick(place)}>
+        <Icon name={place.kind === 'bus' ? 'bus' : place.kind === 'bike' ? 'bike' : 'pin'} size={20}/>
+        <span><strong>{place.shown}</strong>{place.shown !== place.name && <small>{place.name}</small>}</span>
+        <small className="map-search-kind">{t(KIND_LABELS[place.kind] || '建築')}</small>
+      </button>
+    </li>)}</ul>}
+  </div>;
+}
+
 // 地圖一直掛在最底層；切到其他分頁時只隱藏地圖自己的頂列與面板，地圖不必重新載入。
-export default function Map({token, t, messages, active}) {
+export default function Map({token, t, messages, active, act, setPing}) {
   const ref = useRef(null);
   const runtime = useRef(null);
   const [map, setMap] = useState(null);
@@ -30,10 +98,15 @@ export default function Map({token, t, messages, active}) {
   const [density, setDensity] = useState(DENSITIES[0]);
   const [activity, setActivity] = useState('');
   const [friend, setFriend] = useState(null);
+  const [place, setPlace] = useState(null);       // 地點卡片：點建築或搜尋結果
+  const [focus, setFocus] = useState(null);       // 搜尋結果，地圖會飛過去插針
+  const [searching, setSearching] = useState(false);
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
   const [renderer, setRenderer] = useState(null);
   const [checkIn, setCheckIn] = useState('');  // 剛打卡的建築，顯示幾秒後消失
+  const [poking, setPoking] = useState(false);
+  const alerted = useRef(new Set());           // 這次開啟 App 已經提醒過「在附近」的好友
 
   useEffect(() => {
     let alive = true;
@@ -42,7 +115,7 @@ export default function Map({token, t, messages, active}) {
     }).catch(() => {
       if (alive) setError('3D 地圖無法啟動 · 平面地圖');
     });
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=10'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=11'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
@@ -58,9 +131,20 @@ export default function Map({token, t, messages, active}) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const refresh = () => request(query('map', {lang: t.language}), token, undefined, controller.signal)
+    const refresh = () => request(query('map', {lang: t.language}), token, undefined, controller.signal, {quiet: true})
       .then(async data => ({...data, bikes: await withLiveBikes(data.bikes)}))
-      .then(setMap).catch(error => {if (!controller.signal.aborted) setError(error.message);});
+      .then(data => {
+        setMap(data);
+        setError(current => (current && !current.includes('位置') ? '' : current));
+        // 好友打招呼：在任何分頁都會跳出提示
+        for (const poke of data.pokes || []) {
+          setPing({text: t('{0} 向你打招呼').replace('{0}', poke.name), sticky: true,
+            action: {label: t('回個招呼'), run: () => act('poke', {id: poke.from}).then(ok =>
+              ok && setPing({text: t('已向{0}打招呼').replace('{0}', poke.name)}))}});
+          navigator.vibrate?.(80);
+        }
+      })
+      .catch(error => {if (!controller.signal.aborted) setError(error.message);});
     refresh();
     const timer = setInterval(refresh, 15_000);
     return () => {controller.abort(); clearInterval(timer);};
@@ -70,14 +154,20 @@ export default function Map({token, t, messages, active}) {
     if (!renderer || !ref.current) return;
     runtime.current = renderer({
       data: {...map, people: (map?.people || []).filter(person => online || !person.is_me),
-        center, center_mode: center === CAMPUS ? 'campus' : 'device',
+        center, center_mode: center === CAMPUS ? 'campus' : 'device', focus,
         visited: map?.visited || [], style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
       parentElement: ref.current,
-      setTriggerValue: (_name, value) => {
-        setFriend(value);
+      setTriggerValue: (name, value) => {
+        if (name === 'place') {
+          setFriend(null);
+          setPlace(value);
+        } else {
+          setPlace(null);
+          setFriend(value);
+        }
       },
     });
-  }, [renderer, map, center, style, density, online, messages]);
+  }, [renderer, map, center, style, density, online, messages, focus]);
 
   useEffect(() => {
     if (!online) return;
@@ -88,13 +178,13 @@ export default function Map({token, t, messages, active}) {
       lastSent = Date.now();
       const {latitude: lat, longitude: lon, accuracy} = coords;
       if (lat > 24.774 && lat < 24.813 && lon > 120.967 && lon < 121.017) setCenter({lat, lon});
-      request('presence', token, {online: true, lat, lon, accuracy, activity, mode: activity ? 'custom' : 'auto'})
+      request('presence', token, {online: true, lat, lon, accuracy, activity, mode: activity ? 'custom' : 'auto'}, undefined, {quiet: true})
         .then(result => {
           // 今天第一次走進這棟建築：提示一下，地圖上也立刻標成已探索
-          const place = result?.checked_in;
-          if (!alive || !place?.new) return;
-          setCheckIn(place.building);
-          setMap(current => current && {...current, visited: [...new Set([...(current.visited || []), place.building])]});
+          const visit = result?.checked_in;
+          if (!alive || !visit?.new) return;
+          setCheckIn(visit.building);
+          setMap(current => current && {...current, visited: [...new Set([...(current.visited || []), visit.building])]});
         })
         .catch(error => {if (alive) setError(error.message);});
     }, () => {if (alive) setError('目前無法取得位置，請再試一次');});
@@ -104,6 +194,22 @@ export default function Map({token, t, messages, active}) {
     };
   }, [online, token, activity]);
 
+  // 分享狀態時，好友走到附近就提醒一次（每位好友每次開啟 App 最多一次）
+  useEffect(() => {
+    if (!online || center === CAMPUS || !map?.people) return;
+    for (const person of map.people) {
+      if (person.is_me || (person.age || 0) > NEARBY_FRESH_SECONDS || alerted.current.has(person.id)) continue;
+      const distance = meters(center, person);
+      if (distance > NEARBY_METERS) continue;
+      alerted.current.add(person.id);
+      setPing({text: t('{0} 就在附近（約 {1} 公尺）').replace('{0}', person.name).replace('{1}', distance), sticky: true,
+        action: {label: t('打招呼'), run: () => act('poke', {id: person.id}).then(ok =>
+          ok && setPing({text: t('已向{0}打招呼').replace('{0}', person.name)}))}});
+      navigator.vibrate?.([60, 40, 60]);
+      break;
+    }
+  }, [online, center, map]);
+
   function share(next) {
     if (next && !navigator.geolocation) {
       setError('目前無法取得位置，請再試一次');
@@ -111,7 +217,10 @@ export default function Map({token, t, messages, active}) {
     }
     setError('');
     setOnline(next);
-    if (!next) request('presence', token, {online: false}).catch(error => setError(error.message));
+    if (!next) {
+      setCenter(CAMPUS);
+      request('presence', token, {online: false}, undefined, {quiet: true}).catch(error => setError(error.message));
+    }
   }
 
   useEffect(() => {
@@ -119,6 +228,24 @@ export default function Map({token, t, messages, active}) {
     const timer = setTimeout(() => setCheckIn(''), 6000);
     return () => clearTimeout(timer);
   }, [checkIn]);
+
+  async function poke(target) {
+    setPoking(true);
+    if (await act('poke', {id: target.id})) setPing({text: t('已向{0}打招呼').replace('{0}', target.name)});
+    setPoking(false);
+  }
+
+  function pick(result) {
+    setSearching(false);
+    setFriend(null);
+    setFocus({...result, key: result.name + Date.now()});
+    setPlace({name: result.name, lon: result.lon, lat: result.lat, kind: result.kind});
+  }
+
+  function closePlace() {
+    setPlace(null);
+    setFocus(null);
+  }
 
   const people = (map?.people || []).filter(item => !item.is_me);
   const person = map?.people.find(item => item.id === friend);
@@ -143,16 +270,38 @@ export default function Map({token, t, messages, active}) {
       </div></div>
     </div>
     {active && <>
-      <p className="map-chip">{count}</p>
-      {error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
-      {checkIn && !error && <p className="map-chip map-chip-checkin" role="status">
+      {searching ? <PlaceSearch t={t} onPick={pick} onClose={() => setSearching(false)}/> :
+        <button type="button" className="map-search-button" onClick={() => {setSearching(true); setSettings(false);}}>
+          <Icon name="search" size={20}/><span>{t('搜尋地點')}</span>
+        </button>}
+      {!searching && <p className="map-chip">{count}</p>}
+      {!searching && error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
+      {!searching && checkIn && !error && <p className="map-chip map-chip-checkin" role="status">
         {t('已在「{0}」打卡').replace('{0}', t(checkIn))}</p>}
       {person && <aside className="card person-card map-person">
         <Avatar person={person}/>
         <div className="person-text"><strong>{person.name}</strong><span>{personStatus(person, t)}</span></div>
-        <button className="ghost icon-button" aria-label={t('關閉')} onClick={() => setFriend(null)}>
-          <Icon name="close"/>
-        </button>
+        <div className="map-card-actions">
+          <button type="button" className="secondary" disabled={poking} onClick={() => poke(person)}>
+            <Icon name="wave" size={18}/>{t('打招呼')}</button>
+          <a className="button" href={directionsUrl(person)} target="_blank" rel="noreferrer">{t('導航')}</a>
+          <button className="ghost icon-button" aria-label={t('關閉')} onClick={() => setFriend(null)}>
+            <Icon name="close"/>
+          </button>
+        </div>
+      </aside>}
+      {place && !person && <aside className="card map-person place-card" aria-label={t(place.name)}>
+        <div className="place-head">
+          <span className="place-icon" aria-hidden="true"><Icon name={place.kind === 'bus' ? 'bus' : place.kind === 'bike' ? 'bike' : 'pin'}/></span>
+          <div className="person-text"><strong>{t(place.name)}</strong>
+            <span>{place.people?.length ? t('{0} 位好友在這裡').replace('{0}', place.people.length)
+              : map?.visited?.includes(place.name) ? t('你來過這裡') : t(KIND_LABELS[place.kind] || '建築')}</span></div>
+          <button className="ghost icon-button" aria-label={t('關閉')} onClick={closePlace}><Icon name="close"/></button>
+        </div>
+        {place.people?.length > 0 && <ul className="place-people">{place.people.map(entry => <li key={entry.name}>
+          <strong>{entry.name}</strong>{entry.activity && <span>{entry.activity}</span>}</li>)}</ul>}
+        <a className="button button-primary" href={directionsUrl(place)} target="_blank" rel="noreferrer">
+          <Icon name="pin" size={18}/>{t('從我的位置導航')}</a>
       </aside>}
       {settings && <div className="card map-popover" role="dialog" aria-label={t('設定')}>
         {online && <label>{t('自訂狀態')}<input maxLength={30} value={activity}

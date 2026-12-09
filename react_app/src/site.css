@@ -275,7 +275,8 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   font-size: .85rem;
   box-shadow: var(--shadow-paper);
 }
-.map-chip-error {top: calc(env(safe-area-inset-top) + 52px); color: var(--danger)}
+.map-chip {top: calc(var(--map-top, 12px) + 56px)}
+.map-chip-error {top: calc(var(--map-top, 12px) + 96px); color: var(--danger)}
 .map-pill, .map-round {
   position: absolute;
   z-index: 30;
@@ -617,7 +618,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .week-step:hover {background: var(--sage-50)}
 .week-today {grid-column: 1 / -1; justify-self: center; min-height: 34px; padding: 0 .9rem; border-radius: 999px; font-size: .85rem}
 .grid-scroll {overflow: auto; overscroll-behavior: contain; max-height: 62dvh; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper)}
-.week-grid {display: grid; grid-template-columns: 48px repeat(7, minmax(calc(96px * var(--zoom, 1)), 1fr)); min-width: calc(720px * var(--zoom, 1)); font-size: .78rem; line-height: 1.35}
+.week-grid {display: grid; grid-template-columns: 48px repeat(var(--days, 7), minmax(calc(96px * var(--zoom, 1)), 1fr)); min-width: calc((48px + var(--days, 7) * 96px) * var(--zoom, 1)); font-size: .78rem; line-height: 1.35}
 .day-heading, .day-axis {position: sticky; top: 0; z-index: 3; padding: 8px 4px; background: var(--paper); color: var(--muted); text-align: center}
 .day-heading b {display: block; color: var(--ink); font-size: 1rem; font-weight: 400}
 .day-heading.today, .day-heading.today b {color: var(--sage-500)}
@@ -823,4 +824,194 @@ button.secondary.danger-text:hover {background: #f6e7e1}
 a.button {display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 1rem; border: 1.5px solid rgb(45 63 57 / .35); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 0 rgb(45 63 57 / .25); font-size: .93rem; text-decoration: none}
 a.button:hover {background: var(--sage-50)}
 button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-decoration: underline; font-size: inherit}
-.map-chip-checkin {top: calc(env(safe-area-inset-top) + 52px); background: var(--moss); color: var(--pine-deep)}
+.map-chip-checkin {top: calc(var(--map-top, 12px) + 96px); background: var(--moss); color: var(--pine-deep)}
+
+/* ── 載入進度條：有請求在等回應時，畫面最上方出現一條細線（延遲一下才出現，快的請求不會閃） ── */
+.progress-bar {position: fixed; z-index: 90; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .2s}
+.progress-bar::after {content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 0 3px 3px 0; background: var(--sage-500); animation: progress-slide 1.1s ease-in-out infinite}
+.progress-bar.is-busy {opacity: 1; transition-delay: .18s}
+@keyframes progress-slide {from {transform: translateX(-100%)} to {transform: translateX(260%)}}
+@media (prefers-reduced-motion: reduce) {.progress-bar::after {animation: none; width: 100%; opacity: .6}}
+
+.toast {display: flex; align-items: center; gap: .6rem}
+.toast-close {min-height: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); box-shadow: none; color: inherit; font-size: 1rem}
+.toast-ping {background: var(--paper); color: var(--ink); border: 1.5px solid var(--sage-300)}
+.toast-ping svg {flex: none; color: var(--pine)}
+.toast-action {min-height: 32px; padding: 0 .8rem; border-radius: 10px; font-size: .85rem}
+
+/* ── 地圖搜尋與地點卡片 ── */
+.map-search-button {
+  position: absolute; z-index: 30; top: var(--map-top, 12px); left: max(12px, env(safe-area-inset-left));
+  width: min(360px, calc(100% - 96px)); min-height: 46px; justify-content: flex-start; gap: .55rem; padding: 0 1rem;
+  border: 1.5px solid rgb(45 63 57 / .3); border-radius: 16px; background: var(--paper); color: var(--muted);
+  box-shadow: 0 2px 0 rgb(45 63 57 / .25), 0 10px 30px rgb(36 56 49 / .18); font-size: .95rem; letter-spacing: 0
+}
+.map-search-button:hover {background: var(--paper); color: var(--ink)}
+.map-search-button svg {color: var(--pine)}
+.map-search-panel {position: absolute; z-index: 40; top: var(--map-top, 12px); left: max(12px, env(safe-area-inset-left));
+  width: min(420px, calc(100% - 24px)); max-height: calc(100% - var(--tabbar-clear) - 40px); overflow: auto; padding: 8px; gap: 4px; box-shadow: var(--shadow-float)}
+.map-search-field {display: flex; align-items: center; gap: .5rem; padding-left: .5rem; color: var(--pine)}
+.map-search-panel .map-search-field input[type="search"] {flex: 1; min-height: 44px; padding: 0; min-width: 0; border: 0; background: transparent; box-shadow: none; font-size: 1rem; outline: none}
+.map-search-results {display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line)}
+.map-search-results button {width: 100%; justify-content: flex-start; gap: .75rem; min-height: 52px; padding: .4rem .6rem; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--ink); text-align: start; letter-spacing: 0}
+.map-search-results button:hover, .map-search-results button:focus-visible {background: var(--sage-50)}
+.map-search-results button > svg {flex: none; color: var(--pine)}
+.map-search-results span {display: grid; flex: 1; min-width: 0}
+.map-search-results span small {font-size: .75rem}
+.map-search-kind {flex: none; padding: .1rem .5rem; border-radius: 999px; background: var(--sage-50)}
+.map-search-empty {padding: .6rem .5rem}
+
+.map-card-actions {display: flex; align-items: center; gap: .4rem}
+.map-card-actions .button, .map-card-actions .secondary {min-height: 36px; padding: 0 .7rem; font-size: .85rem}
+.person-card.map-person {grid-template-columns: auto minmax(0, 1fr); row-gap: 10px}
+.person-card.map-person .map-card-actions {grid-column: 1 / -1; justify-content: flex-end}
+.place-card {display: grid; gap: 10px}
+.place-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px}
+.place-icon {display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--sage-50); color: var(--pine)}
+.place-people {display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; font-size: .88rem}
+.place-people li {display: flex; gap: .5rem; padding: .35rem .6rem; border-radius: 10px; background: var(--sage-50)}
+.place-people span {color: var(--muted)}
+a.button {gap: .4rem}
+a.button.button-primary {border-color: var(--pine-deep); background: var(--pine); color: var(--paper); box-shadow: 0 2px 0 var(--pine-deep)}
+a.button.button-primary:hover {background: var(--pine-deep)}
+
+/* ── 好友 ID ── */
+.own-code {grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: linear-gradient(135deg, var(--paper), var(--moss))}
+.own-code > div:first-child {display: grid; gap: .1rem}
+.own-code-label {color: var(--muted); font-size: .8rem}
+.own-code-value {font-size: 1.6rem; font-weight: 800; letter-spacing: .08em; color: var(--pine-deep); font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+.own-code-actions {display: grid; gap: .4rem}
+.field-error {color: var(--danger)}
+input[aria-invalid="true"] {border-color: var(--danger)}
+
+/* ── 週曆：顯示天數 ── */
+.agenda-toolbar {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem}
+.agenda-toolbar .add-event {margin: 0}
+.span-picker button {min-width: 48px}
+.day-strip {display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px}
+.day-strip button {display: grid; gap: 0; min-height: 44px; padding: .2rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: none; color: var(--muted); font-size: .8rem; letter-spacing: 0; line-height: 1.2}
+.day-strip button small {color: inherit; font-size: .95rem; font-weight: 700}
+.day-strip button[aria-pressed="true"] {border-color: var(--pine); background: var(--sage-50); color: var(--pine-deep)}
+.day-strip button.is-today small {text-decoration: underline 2px var(--sage-500); text-underline-offset: 3px}
+
+/* ── 匯入課表 ── */
+.course-import textarea {width: 100%; min-height: 110px; padding: .6rem .8rem; border: 1.5px solid transparent; border-radius: 12px; background: var(--mist); font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical}
+.course-import textarea:focus {border-color: var(--pine); background: var(--paper); outline: none}
+.course-import[open] > * + * {margin-top: .6rem}
+.import-preview .entries li {display: flex; align-items: center; justify-content: space-between; gap: .6rem}
+.import-tag {flex: none; padding: .1rem .55rem; border-radius: 999px; background: var(--sage-50)}
+.import-tag.is-new {background: var(--pine); color: var(--paper)}
+
+.sr-only {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap}
+
+/* ── 通勤：示意地圖與路線圖 ──
+   色彩沿用自然風：YouBike 依可借車數分綠／黃／紅；校園公車紅線、綠線用柔和的磚紅與葉綠 */
+.transport {gap: 14px}
+.transport-tabs {grid-template-columns: repeat(4, minmax(0, 1fr))}
+.transport-tabs button {display: grid; justify-items: center; align-content: center; gap: .15rem; min-height: 56px; padding: .35rem .2rem; font-size: .78rem; line-height: 1.15; letter-spacing: 0; text-align: center}
+.transport-tabs button {min-width: 0; overflow: hidden}
+.transport-tabs button span {max-width: 100%; overflow: hidden; line-break: anywhere; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical}
+.transport-tabs button svg {flex: none}
+.tmap {display: block; width: 100%; height: auto; aspect-ratio: 1.15; border-radius: 14px; background: #e9ecdf; box-shadow: inset 0 0 0 1px var(--line)}
+.tmap-loading {display: grid; place-items: center}
+.tmap-loading span {width: 36%; height: 4px; border-radius: 4px; background: var(--sage-100); overflow: hidden; position: relative}
+.tmap-loading span::after {content: ""; position: absolute; inset: 0 60% 0 0; background: var(--sage-500); animation: progress-slide 1.1s ease-in-out infinite}
+.tmap-ground {fill: #e9ecdf}
+.tmap-campus {fill: #dfe8d3; stroke: #c8d5bd; stroke-width: 1.2; vector-effect: non-scaling-stroke}
+.tmap-street {fill: none; stroke: #fbf9f1; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke}
+.tmap-building {fill: #cfd3c3; stroke: #bfc4b2; stroke-width: .6; vector-effect: non-scaling-stroke}
+.tmap text {font-family: var(--sans); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #fbf9f1; stroke-width: 3px; stroke-linejoin: round}
+
+.tmap-bike {cursor: pointer; --c: #8f9a94}
+.tmap-bike.is-ok {--c: #4f8b69}
+.tmap-bike.is-low {--c: #c9962f}
+.tmap-bike.is-empty {--c: #c4664a}
+.tmap-bike circle {fill: var(--c); stroke: #fbf9f1; stroke-width: 2.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 3px rgb(36 56 49 / .3)); transition: r .15s}
+.tmap-bike .tmap-count {fill: #fff; stroke: none}
+.tmap-bike .tmap-label {fill: var(--ink)}
+.tmap-bike:focus {outline: none}
+.tmap-bike:focus-visible circle, .tmap-bike.is-active circle {stroke: var(--ink)}
+.tmap-offscreen {fill: var(--c)}
+
+.legend {display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .78rem}
+.legend li {display: inline-flex; align-items: center; gap: .35rem}
+.legend-dot {width: 10px; height: 10px; border-radius: 50%; background: #8f9a94}
+.legend-dot.is-ok, .station-badge.is-ok, .capacity .is-ok {background: #4f8b69}
+.legend-dot.is-low, .station-badge.is-low, .capacity .is-low {background: #c9962f}
+.legend-dot.is-empty, .station-badge.is-empty, .capacity .is-empty {background: #c4664a}
+
+.station-list {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.station-list button {width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 60px; padding: .5rem .75rem;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: none; color: var(--ink); text-align: start; letter-spacing: 0}
+.station-list button:hover {background: var(--sage-50)}
+.station-list li.is-active button {border-color: var(--pine); background: var(--sage-50)}
+.station-badge {display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #8f9a94; color: #fff; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums}
+.station-main {display: grid; gap: .25rem; min-width: 0}
+.station-main strong {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.capacity {display: block; height: 6px; border-radius: 6px; background: var(--sage-50); overflow: hidden}
+.capacity span {display: block; height: 100%; border-radius: inherit}
+.station-time {color: var(--faint); font-size: .72rem; white-space: nowrap}
+
+.line-chips button {display: inline-flex; gap: .4rem}
+.line-chips small {color: inherit; opacity: .75; font-size: .75rem}
+.line-swatch {width: 14px; height: 4px; border-radius: 4px; background: currentColor}
+.line-red {--route: #c4664a}
+.line-green {--route: #5b9a6a}
+.line-chips .line-red .line-swatch {background: #c4664a}
+.line-chips .line-green .line-swatch {background: #5b9a6a}
+.line-chips button[aria-pressed="true"] .line-swatch {background: var(--paper)}
+.tmap-route path {fill: none; stroke: var(--route); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .28; vector-effect: non-scaling-stroke}
+.tmap-route.is-active path {stroke-width: 5; opacity: 1}
+.tmap-stop circle {fill: #fbf9f1; stroke: #8f9a94; stroke-width: 2; vector-effect: non-scaling-stroke}
+.tmap-stop.is-on-route circle {stroke: var(--ink); stroke-width: 2.5}
+.tmap-stop text {fill: var(--ink)}
+
+.next-bus {display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: .2rem .7rem; padding: .8rem 1rem; border-radius: 14px; background: var(--sage-50); border-left: 5px solid var(--route, var(--pine))}
+.next-bus-label {color: var(--muted); font-size: .8rem}
+.next-bus strong {font-size: 1.6rem; font-variant-numeric: tabular-nums; color: var(--pine-deep)}
+.next-bus small {grid-column: 1 / -1; color: var(--muted)}
+
+.route-strip {position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none}
+.route-strip li {position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: .6rem; min-height: 38px}
+.route-strip li::before {content: ""; position: absolute; left: 9px; top: 0; bottom: 0; width: 4px; background: var(--route, var(--pine))}
+.route-strip li:first-child::before {top: 50%}
+.route-strip li:last-child::before {bottom: 50%}
+.route-dot {position: relative; z-index: 1; width: 14px; height: 14px; margin-left: 4px; border: 3px solid var(--route, var(--pine)); border-radius: 50%; background: var(--paper)}
+.route-strip li.is-terminal .route-dot {width: 18px; height: 18px; margin-left: 2px; background: var(--route, var(--pine))}
+.route-stop {font-weight: 600}
+.route-strip small {color: var(--muted); font-variant-numeric: tabular-nums}
+.route-strip.horizontal {display: flex; overflow-x: auto; padding-bottom: 4px}
+.route-strip.horizontal li {display: grid; grid-template-columns: none; justify-items: center; align-content: start; gap: .35rem; min-width: 84px; min-height: 0; padding-top: 0; text-align: center}
+.route-strip.horizontal li::before {left: 0; right: 0; top: 7px; bottom: auto; width: auto; height: 4px}
+.route-strip.horizontal li:first-child::before {left: 50%; top: 7px}
+.route-strip.horizontal li:last-child::before {right: 50%; bottom: auto}
+.route-strip.horizontal .route-dot {margin: 0}
+.route-strip.horizontal li.is-terminal .route-dot {margin-top: -2px}
+.route-strip.horizontal .route-stop {font-size: .8rem; line-height: 1.3}
+
+.shuttle-routes {display: grid; gap: 12px}
+.shuttle-route {display: grid; gap: .5rem; padding: .75rem; border-radius: 14px; background: var(--sage-50)}
+.shuttle-route .route-strip li {min-height: 30px}
+.shuttle-route .route-stop {font-size: .88rem}
+.shuttle-name {justify-self: start; padding: .1rem .6rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-size: .8rem; font-weight: 700}
+
+.departures {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.departures li {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 48px; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper)}
+.departures li.empty {display: block; color: var(--muted)}
+.departure-time {font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--pine-deep)}
+.tag {margin-left: .4rem; padding: .05rem .45rem; border-radius: 999px; background: var(--sand); color: #6b5323; font-size: .7rem}
+
+.city-groups {display: grid; gap: 14px}
+.city-group {display: grid; gap: 8px}
+.city-head {display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: .5rem}
+.city-stop {display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .65rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-size: .82rem; font-weight: 700}
+.city-arrow {position: relative; height: 3px; border-radius: 3px; background: var(--sage-300)}
+.city-arrow::after {content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 8px solid var(--sage-300); border-right: 0}
+.route-badge {min-width: 4.6rem; padding: .2rem .5rem; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 800; text-align: center; font-size: .85rem}
+.wait-bar {height: 8px; border-radius: 8px; background: var(--sage-50); overflow: hidden}
+.wait-bar span {display: block; height: 100%; border-radius: inherit; background: var(--sage-300)}
+.departures li.is-now .wait-bar span {background: #4f8b69}
+.departures li.is-soon .wait-bar span {background: #c9962f}
+.departures li.is-now small {color: #3f7a57; font-weight: 700}
+
+.map-search-panel input[type="search"]::-webkit-search-cancel-button {display: none}

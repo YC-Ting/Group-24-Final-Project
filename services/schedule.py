@@ -78,6 +78,28 @@ def _load_courses(path, version):
     return courses
 
 
+COURSE_CODE = re.compile(r"(?<![0-9A-Za-z])(\d{5})?\s*([A-Za-z]{2,4})\s*(\d{6})(?![0-9])")
+
+
+def extract_course_ids(text, courses):
+    """從貼上的文字（校務資訊系統的選課結果、成績單或自己打的清單）找出科號。
+
+    科號格式是「學年期 5 碼 + 系所代碼（補空白到 4 碼）+ 6 碼」，例如 11510CS  135100；
+    貼上時空白常被吃掉或多出來，沒寫學年期的就用課程資料裡最新的學期。
+    回傳 (找得到的科號, 找不到的原文)，順序和貼上的一樣、不重複。
+    """
+    terms = sorted({code[:5] for code in courses}, reverse=True)
+    found, unknown = [], []
+    for match in COURSE_CODE.finditer(text or ""):
+        term, dept, number = match.groups()
+        code = f"{term or (terms[0] if terms else '')}{dept.upper():<4}{number}"
+        target = found if code in courses else unknown
+        label = code if code in courses else match.group(0).strip()
+        if label not in target:
+            target.append(label)
+    return found, unknown
+
+
 def search_courses(courses, keyword):
     keyword = keyword.strip().lower()
     if not keyword:

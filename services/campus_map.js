@@ -621,8 +621,16 @@ function attachBuildingPopup(state) {
     const props = feature.properties;
     let people = [];
     try {people = JSON.parse(props.occupants);} catch {people = [];}
-    // 沒有好友在裡面就不跳視窗；建築名稱已經標在地圖上
-    if (!Array.isArray(people) || !people.length) return;
+    if (!Array.isArray(people)) people = [];
+    // 有名字的建築：交給 App 顯示地點卡片（名稱、裡面的好友、導航）
+    if (props.name && props.name !== "校園建築" && state.setTriggerValue) {
+      state.buildingPopup?.remove();
+      state.setTriggerValue("place", {name: props.name, lon: event.lngLat.lng, lat: event.lngLat.lat,
+        people: people.map(([name, activity]) => ({name, activity}))});
+      return;
+    }
+    // 沒有名字的建築：有好友在裡面才跳小視窗
+    if (!people.length) return;
     const content = document.createElement("div");
     content.className = "building-popup";
     const name = document.createElement("strong");
@@ -830,6 +838,31 @@ function syncLocationDot(state) {
   state.locationMarker.setLngLat(state.localPosition);
 }
 
+// 搜尋結果：飛過去並插上一根針；data.focus 換成 null 就拿掉
+function updateFocus(state) {
+  const focus = state.data.focus;
+  const key = focus ? `${focus.key}` : "";
+  if (key === state.focusKey) return;
+  state.focusKey = key;
+  if (!focus) {
+    state.focusMarker?.remove();
+    state.focusMarker = null;
+    return;
+  }
+  state.manualMapView = true;
+  state.previewCenter = [focus.lon, focus.lat];
+  state.previewZoom = Math.max(state.previewZoom, 1.55);
+  if (!state.map) return;
+  if (!state.focusMarker) {
+    const pin = document.createElement("div");
+    pin.className = "campus-focus-pin";
+    pin.setAttribute("aria-hidden", "true");
+    state.focusMarker = new state.lib.Marker({element: pin, anchor: "bottom"});
+  }
+  state.focusMarker.setLngLat([focus.lon, focus.lat]).addTo(state.map);
+  state.map.easeTo({center: [focus.lon, focus.lat], zoom: Math.max(17.3, state.map.getZoom()), duration: 650});
+}
+
 function resetToCampus(state) {
   state.localPosition = null;
   state.locationMarker?.remove();
@@ -872,12 +905,9 @@ function attachLocateButton(state, parentElement) {
     status.hidden = false;
     if (temporary) messageTimer = setTimeout(() => { status.hidden = true; }, 5000);
   };
+  // 沒有分享狀態也能定位：位置只畫在自己的地圖上，不會傳給伺服器
   button.addEventListener("click", () => {
     state.manualMapView = true;
-    if (state.data.online === false) {
-      resetToCampus(state);
-      return;
-    }
     if (!navigator.geolocation || !window.isSecureContext) {
       showMessage(tr(state, "請用 HTTPS 開啟網站以使用定位"));
       resetToCampus(state);
@@ -887,11 +917,6 @@ function attachLocateButton(state, parentElement) {
     showMessage(tr(state, "正在取得位置…"), false);
     navigator.geolocation.getCurrentPosition(({coords}) => {
       button.disabled = false;
-      if (state.data.online === false) {
-        status.hidden = true;
-        resetToCampus(state);
-        return;
-      }
       const {longitude: lon, latitude: lat} = coords;
       const [[west, south], [east, north]] = MAP_BOUNDS;
       if (lon < west || lon > east || lat < south || lat > north) {
@@ -973,20 +998,25 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
   }
   if (state) {
     const previousMode = state.data.center_mode;
-    const wasOnline = state.data.online;
     const languageChanged = state.data.messages !== data.messages;
     state.data = data;
     if (languageChanged) refreshMapTranslations(state);
     state.setTriggerValue = setTriggerValue;
     refreshBusAnimation(state);
     const modeChanged = previousMode !== data.center_mode;
-    if ((modeChanged && data.center_mode === "campus") || (wasOnline !== false && data.online === false)) {
+    if (modeChanged && data.center_mode === "campus" && !state.localPosition) {
       resetToCampus(state);
-    } else if (modeChanged && data.center_mode === "device" && !state.manualMapView) {
-      state.previewCenter = [data.center.lon, data.center.lat];
-      state.map?.easeTo({center: state.previewCenter, duration: 400});
+    } else if (data.center_mode === "device" && data.center) {
+      // 分享狀態時 App 持續取得位置：同步更新自己的藍點
+      state.localPosition = [data.center.lon, data.center.lat];
+      syncLocationDot(state);
+      if (modeChanged && !state.manualMapView) {
+        state.previewCenter = state.localPosition;
+        state.map?.easeTo({center: state.previewCenter, duration: 400});
+      }
     }
     updateBuildingOccupancy(state);
+    updateFocus(state);
     drawCampusPreview(state);
     if (state.map) {
       if (state.styleChoice !== data.style) {
@@ -1098,6 +1128,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       updatePeople(state);
       updateTransport(state);
       syncLocationDot(state);
+      updateFocus(state);
       map.resize();
     });
     map.on("render", () => {
