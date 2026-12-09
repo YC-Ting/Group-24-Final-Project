@@ -10,6 +10,7 @@ from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 from uuid import uuid4
 
 import httpx
@@ -25,7 +26,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from supabase import create_client
 
-from services import campus_profiles, schedule, user_store
+from services import achievements, campus_profiles, ical, receipt_scan, schedule, user_store
 from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
 from services.calendar_store import CalendarStore
 from services.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
@@ -144,6 +145,24 @@ def presence(db, email, profile, body):
                                   datetime.now(timezone.utc), building=building)
     db.table("presence").upsert({"user_id": profile_id, "lat": lat, "lon": lon, "activity": activity or "在線",
                                  "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="user_id").execute()
+    return check_in(db, profile_id, lat, lon, body.get("accuracy"))
+
+
+def check_in(db, profile_id, lat, lon, accuracy):
+    """校園探索打卡。打卡失敗（例如還沒套用 migration）不影響位置分享。"""
+    try:
+        accuracy = float(accuracy) if accuracy is not None else None
+        return achievements.record_visit(db, profile_id, lat, lon, accuracy, now_tw().date())
+    except (APIError, ValueError, TypeError):
+        LOG.warning("Building check-in skipped")
+        return None
+
+
+def visited_buildings(db, profile_id):
+    try:
+        return sorted({row["building"] for row in achievements.visits(db, profile_id)})
+    except APIError:
+        return []
 
 
 def seconds_since(timestamp, now):
@@ -185,6 +204,35 @@ def event_fields(body):
             "recurrence": recurrence, "repeat_until": until.isoformat() if until else None}
 
 
+def public_base(request):
+    """給行事曆訂閱用的後端網址。部署在反向代理後面時，以 PUBLIC_API_URL 或 X-Forwarded-* 為準。"""
+    configured = os.environ.get("PUBLIC_API_URL", "").strip().rstrip("/")
+    if configured:
+        return configured
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{scheme}://{host}"
+
+
+def feed_links(request, token):
+    if not token:
+        return {"url": None}
+    url = f"{public_base(request)}/calendar/{token}.ics"
+    webcal = re.sub(r"^https?://", "webcal://", url)
+    return {"url": url, "webcal": webcal, "google": "https://calendar.google.com/calendar/r?cid=" + quote(webcal, safe="")}
+
+
+def localized_courses(courses, language):
+    if language not in {"en", "my", "id"}:
+        return courses
+    return [course_display(course, language) for course in courses]
+
+
+def timetable_ics(db, email, calendar, language):
+    courses = localized_courses(selected_courses(db, email)[2], language)
+    return ical.calendar(courses, calendar.all_events(), now_tw().date())
+
+
 def handle(request, body):
     action = request.path_params["action"]
     params = request.query_params
@@ -217,6 +265,10 @@ def handle(request, body):
     pid = profile["id"]
     calendar = CalendarStore(db, pid)
     expenses = ExpenseStore(db, pid)
+    if action == "calendar-feed" and request.method == "GET":
+        return feed_links(request, calendar.feed_token(create=False))
+    if action == "calendar-feed-reset" and request.method == "POST":
+        return feed_links(request, calendar.reset_feed_token())
     if request.method == "GET":
         return read_action(action, params, db, email, pid, calendar, expenses)
     return write_action(action, body, db, email, profile, calendar, expenses)
@@ -234,7 +286,7 @@ def read_action(action, params, db, email, pid, calendar, expenses):
     if action == "map":
         bus = load_campus_bus()
         people = [{**person, "activity": activity_display(person["activity"], language)} for person in map_people(db, pid)]
-        return {"people": people, "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
+        return {"people": people, "visited": visited_buildings(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
                 "bus_trips": scheduled_campus_trips(now, bus, campus_bus_paths(), horizon_seconds=120),
                 "server_time_ms": int(now.timestamp() * 1000), "bus_stops": campus_bus_stop_markers(bus)}
     if action == "friends":
@@ -278,6 +330,10 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         return [[{**group, "is_owner": group["owner_id"] == pid} for group in joined], pending]
     if action == "activities":
         return expenses.activities()
+    if action == "exploration":
+        return achievements.summary(achievements.visits(db, pid))
+    if action == "calendar-export":
+        return {"ics": timetable_ics(db, email, calendar, language), "filename": "nthu-timetable.ics"}
     if action == "ledger":
         activity, memberships, entries = expenses.ledger(params["id"])
         entries = [{**entry, "editable": entry["created_by"] == pid} for entry in entries]
@@ -294,7 +350,8 @@ def read_action(action, params, db, email, pid, calendar, expenses):
         export = {"csv": transfers_csv(settlement_data["transfers"], people, params.get("lang"))} if "lang" in params else {}
         return {"activity": activity, "is_owner": activity["owner_id"] == pid, "people": people, "members": memberships,
                 "entries": [entry for entry in entries if entry.get("kind") != "transfer"], "completed": completed,
-                "settlement": settlement_data, "balances": balances, "invitees": invites, **export}
+                "settlement": settlement_data, "balances": balances, "invitees": invites,
+                "receipt_ai": receipt_scan.ai_enabled(), **export}
     if action == "transport":
         bus, shuttle = load_campus_bus(), load_nanda()
         return {"bikes": campus_bike_stations(wait_seconds=2),
@@ -309,7 +366,14 @@ def read_action(action, params, db, email, pid, calendar, expenses):
 def write_action(action, body, db, email, profile, calendar, expenses):
     pid = profile["id"]
     if action == "presence":
-        presence(db, email, profile, body)
+        return {"ok": True, "checked_in": presence(db, email, profile, body)}
+    elif action == "receipt-scan":
+        codes = body.get("codes") or []
+        image = body.get("image")
+        if not isinstance(codes, list) or len(codes) > 10 or (image is not None and not isinstance(image, str)):
+            raise ValueError()
+        image_bytes = base64.b64decode(image, validate=True) if image else None
+        return receipt_scan.scan([str(code)[:4000] for code in codes], image_bytes, now_tw().date())
     elif action == "friend-request":
         campus_profiles.send_friend_request(db, pid, body["code"])
     elif action == "friend-accept":
@@ -467,6 +531,28 @@ def campus_map_details(request):
                     headers={"Cache-Control": "public, max-age=300"})
 
 
+def calendar_feed(request):
+    """手機行事曆訂閱的網址（不需登入，靠網址裡的祕密代碼辨識是誰）。"""
+    try:
+        db = admin_client()
+        profile_id = CalendarStore.profile_for_token(db, request.path_params["token"])
+        if profile_id is None:
+            return PlainTextResponse("Not found", status_code=404)
+        rows = db.table("profiles").select("email,preferred_language").eq("id", profile_id).limit(1).execute().data
+        if not rows or not rows[0].get("email"):
+            return PlainTextResponse("Not found", status_code=404)
+        text = timetable_ics(db, rows[0]["email"], CalendarStore(db, profile_id), rows[0].get("preferred_language"))
+    except STALE_CONNECTION + (APIError, HTTPException):
+        return PlainTextResponse("Temporarily unavailable", status_code=503, headers={"Retry-After": "300"})
+    return Response(text, media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": "private, max-age=300",
+                             "Content-Disposition": 'inline; filename="nthu-timetable.ics"'})
+
+
+async def calendar_feed_async(request):
+    return await run_in_threadpool(calendar_feed, request)
+
+
 def index(request):
     if not (DIST / "index.html").is_file():
         return Response("Build the React frontend before starting the production server.", status_code=503)
@@ -488,6 +574,7 @@ app = Starlette(middleware=[
     # 給排程 ping 使用，讓 Render 免費方案的服務保持喚醒。
     Route("/healthz", lambda _: PlainTextResponse("ok", headers={"Cache-Control": "no-store"})),
     Route("/api/{action}", api, methods=["GET", "POST"]),
+    Route("/calendar/{token}.ics", calendar_feed_async),
     Route("/campus-map.mjs", map_module, middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),
     Route("/campus-map-details.json", campus_map_details,
           middleware=[Middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)]),

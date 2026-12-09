@@ -33,6 +33,7 @@ export default function Map({token, t, messages, active}) {
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
   const [renderer, setRenderer] = useState(null);
+  const [checkIn, setCheckIn] = useState('');  // 剛打卡的建築，顯示幾秒後消失
 
   useEffect(() => {
     let alive = true;
@@ -70,7 +71,7 @@ export default function Map({token, t, messages, active}) {
     runtime.current = renderer({
       data: {...map, people: (map?.people || []).filter(person => online || !person.is_me),
         center, center_mode: center === CAMPUS ? 'campus' : 'device',
-        style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
+        visited: map?.visited || [], style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
       parentElement: ref.current,
       setTriggerValue: (_name, value) => {
         setFriend(value);
@@ -88,6 +89,13 @@ export default function Map({token, t, messages, active}) {
       const {latitude: lat, longitude: lon, accuracy} = coords;
       if (lat > 24.774 && lat < 24.813 && lon > 120.967 && lon < 121.017) setCenter({lat, lon});
       request('presence', token, {online: true, lat, lon, accuracy, activity, mode: activity ? 'custom' : 'auto'})
+        .then(result => {
+          // 今天第一次走進這棟建築：提示一下，地圖上也立刻標成已探索
+          const place = result?.checked_in;
+          if (!alive || !place?.new) return;
+          setCheckIn(place.building);
+          setMap(current => current && {...current, visited: [...new Set([...(current.visited || []), place.building])]});
+        })
         .catch(error => {if (alive) setError(error.message);});
     }, () => {if (alive) setError('目前無法取得位置，請再試一次');});
     return () => {
@@ -105,6 +113,12 @@ export default function Map({token, t, messages, active}) {
     setOnline(next);
     if (!next) request('presence', token, {online: false}).catch(error => setError(error.message));
   }
+
+  useEffect(() => {
+    if (!checkIn) return;
+    const timer = setTimeout(() => setCheckIn(''), 6000);
+    return () => clearTimeout(timer);
+  }, [checkIn]);
 
   const people = (map?.people || []).filter(item => !item.is_me);
   const person = map?.people.find(item => item.id === friend);
@@ -131,6 +145,8 @@ export default function Map({token, t, messages, active}) {
     {active && <>
       <p className="map-chip">{count}</p>
       {error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
+      {checkIn && !error && <p className="map-chip map-chip-checkin" role="status">
+        {t('已在「{0}」打卡').replace('{0}', t(checkIn))}</p>}
       {person && <aside className="card person-card map-person">
         <Avatar person={person}/>
         <div className="person-text"><strong>{person.name}</strong><span>{personStatus(person, t)}</span></div>

@@ -3,3 +3,6 @@ uvicorn>=0.35,<1
 supabase>=2,<3
 requests>=2,<3
 Pillow>=10,<13
+# 收據照片裡的電子發票 QR Code 辨識
+opencv-python-headless>=4.9,<6
+numpy>=1.26,<3

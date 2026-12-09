@@ -542,3 +542,59 @@ zh-TW	en	my	id
 匯款人與收款人都必須是活動成員。	Both the sender and recipient must be activity members.	ငွေလွှဲသူနှင့် ငွေလက်ခံသူ နှစ်ဦးစလုံးသည် လှုပ်ရှားမှုအဖွဲ့ဝင် ဖြစ်ရမည်။	Pengirim dan penerima transfer harus menjadi anggota kegiatan.
 只有建立者能改活動名稱。	Only the creator can rename this activity.	ဖန်တီးသူသာ လှုပ်ရှားမှုအမည် ပြောင်းနိုင်သည်။	Hanya pembuat yang dapat mengubah nama kegiatan.
 成員名稱需為 1 到 20 字。	Member names must contain 1–20 characters.	အဖွဲ့ဝင်အမည်တွင် စာလုံး ၁ မှ ၂၀ လုံး ပါရမည်။	Nama anggota harus terdiri dari 1–20 karakter.
+查看探索進度，編輯你的校園名片與課表分享設定	See your exploration progress and edit your campus card and timetable sharing	စူးစမ်းမှုတိုးတက်မှုကို ကြည့်ပြီး ကျောင်းကတ်နှင့် အချိန်ဇယားမျှဝေမှုကို ပြင်ဆင်ပါ	Lihat progres penjelajahan, ubah kartu kampus dan berbagi jadwal
+AI 已讀取收據，請確認金額與日期後再儲存。	AI read the receipt. Check the amount and date before saving.	AI က ပြေစာကို ဖတ်ပြီးပါပြီ။ မသိမ်းမီ ပမာဏနှင့် ရက်စွဲကို စစ်ဆေးပါ။	AI telah membaca struk. Periksa jumlah dan tanggal sebelum menyimpan.
+AI 暫時無法讀取收據，請手動輸入。	AI can't read the receipt right now. Please enter it manually.	AI က ယခု ပြေစာကို မဖတ်နိုင်ပါ။ ကိုယ်တိုင် ထည့်ပါ။	AI belum bisa membaca struk. Silakan isi secara manual.
+Apple 行事曆：在 iPhone 上點「加入 Apple 行事曆」，再按「訂閱」。	Apple Calendar: on your iPhone, tap "Add to Apple Calendar", then tap "Subscribe".	Apple ပြက္ခဒိန်- iPhone တွင် "Apple ပြက္ခဒိန်သို့ ထည့်ရန်" ကိုနှိပ်ပြီး "စာရင်းသွင်းရန်" ကို နှိပ်ပါ။	Apple Kalender: di iPhone, ketuk "Tambah ke Apple Kalender", lalu ketuk "Berlangganan".
+Google 日曆：用瀏覽器登入 Google 帳號後點「加入 Google 日曆」；Android 手機的日曆 App 會跟著同步。	Google Calendar: sign in to Google in a browser and tap "Add to Google Calendar". The calendar app on your Android phone syncs automatically.	Google ပြက္ခဒိန်- ဘရောက်ဇာတွင် Google သို့ ဝင်ပြီး "Google ပြက္ခဒိန်သို့ ထည့်ရန်" ကို နှိပ်ပါ။ Android ဖုန်းရှိ ပြက္ခဒိန်အက်ပ်က အလိုအလျောက် ချိန်ကိုက်ပါမည်။	Google Kalender: masuk ke Google di browser lalu ketuk "Tambah ke Google Kalender". Aplikasi kalender di ponsel Android akan ikut tersinkron.
+{0} 個徽章	{0} badges	တံဆိပ် {0} ခု	{0} lencana
+{0} 等 {1} 項	{0} and more ({1} items)	{0} နှင့် အခြား (ပစ္စည်း {1} ခု)	{0} dan lainnya ({1} item)
+下載 .ics	Download .ics	.ics ကို ဒေါင်းလုဒ်လုပ်ရန်	Unduh .ics
+再 {0} XP 升級	{0} XP to next level	နောက်အဆင့်အတွက် {0} XP လိုသည်	{0} XP lagi untuk naik level
+加入 Apple 行事曆	Add to Apple Calendar	Apple ပြက္ခဒိန်သို့ ထည့်ရန်	Tambah ke Apple Kalender
+加入 Google 日曆	Add to Google Calendar	Google ပြက္ခဒိန်သို့ ထည့်ရန်	Tambah ke Google Kalender
+去過 10 棟不同的建築	Visit 10 different buildings	မတူညီသော အဆောက်အအုံ ၁၀ ခုသို့ သွားပါ	Kunjungi 10 gedung berbeda
+去過 3 個運動場館	Visit 3 sports venues	အားကစားကွင်း ၃ ခုသို့ သွားပါ	Kunjungi 3 fasilitas olahraga
+去過 30 棟不同的建築	Visit 30 different buildings	မတူညီသော အဆောက်အအုံ ၃၀ သို့ သွားပါ	Kunjungi 30 gedung berbeda
+去過 5 棟宿舍（齋）	Visit 5 dormitories	အဆောင် ၅ ခုသို့ သွားပါ	Kunjungi 5 asrama
+去過的建築	Buildings visited	သွားခဲ့သော အဆောက်အအုံများ	Gedung yang dikunjungi
+同步到手機行事曆	Sync to your phone calendar	ဖုန်းပြက္ခဒိန်နှင့် ချိန်ကိုက်ရန်	Sinkronkan ke kalender ponsel
+圖書館常客	Library Regular	စာကြည့်တိုက် အမြဲလာသူ	Langganan Perpustakaan
+在 10 個不同的日子去總圖書館	Visit the Main Library on 10 different days	မတူညီသော ရက် ၁၀ ရက်တွင် ပင်မစာကြည့်တိုက်သို့ သွားပါ	Kunjungi Perpustakaan Utama pada 10 hari berbeda
+在地圖開啟「分享狀態」後，走進有名稱的建築就會自動打卡：第一次 +{0} XP，之後每天 +{1} XP，每個徽章再 +{2} XP。	Turn on "Share status" on the map and you check in automatically when you walk into a named building: +{0} XP the first time, +{1} XP per day after that, and +{2} XP for each badge.	မြေပုံတွင် "အခြေအနေမျှဝေရန်" ကိုဖွင့်ထားပါက အမည်ရှိ အဆောက်အအုံထဲ ဝင်သည်နှင့် အလိုအလျောက် check-in ဖြစ်ပါမည်- ပထမအကြိမ် +{0} XP၊ ထို့နောက် တစ်ရက်လျှင် +{1} XP၊ တံဆိပ်တစ်ခုလျှင် +{2} XP။	Aktifkan "Bagikan status" di peta, maka kamu otomatis check-in saat masuk ke gedung bernama: +{0} XP pertama kali, +{1} XP per hari setelahnya, dan +{2} XP untuk tiap lencana.
+宿舍巡禮	Dorm Hopper	အဆောင်လှည့်လည်သူ	Penjelajah Asrama
+對準電子發票左邊的 QR Code，掃到後會自動帶入。	Point at the left QR code on the e-invoice. The details fill in automatically once it's read.	အီလက်ထရွန်းနစ် ပြေစာ၏ ဘယ်ဘက် QR ကုဒ်ကို ချိန်ပါ။ ဖတ်ပြီးသည်နှင့် အချက်အလက်များ အလိုအလျောက် ဖြည့်ပါမည်။	Arahkan ke kode QR kiri pada e-invoice. Data akan terisi otomatis setelah terbaca.
+已下載 .ics 檔，用手機開啟即可加入行事曆。	Downloaded the .ics file. Open it on your phone to add it to your calendar.	.ics ဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ။ ပြက္ခဒိန်သို့ ထည့်ရန် ဖုန်းတွင် ဖွင့်ပါ။	File .ics sudah diunduh. Buka di ponsel untuk menambahkannya ke kalender.
+已在「{0}」打卡	Checked in at {0}	{0} တွင် check-in လုပ်ပြီးပါပြီ	Check-in di {0}
+已帶入發票內容，請確認後儲存。	Invoice details filled in. Check them, then save.	ပြေစာအချက်အလက်များ ဖြည့်ပြီးပါပြီ။ စစ်ဆေးပြီး သိမ်းပါ။	Data faktur sudah diisi. Periksa lalu simpan.
+已探索 {0} / {1} 棟建築	Explored {0} of {1} buildings	အဆောက်အအုံ {1} ခုအနက် {0} ခု စူးစမ်းပြီး	Menjelajahi {0} dari {1} gedung
+已複製連結。	Link copied.	လင့်ခ်ကို ကူးယူပြီးပါပြီ။	Tautan disalin.
+已重設訂閱連結。	Subscription link reset.	စာရင်းသွင်းလင့်ခ်ကို ပြန်လည်သတ်မှတ်ပြီးပါပြီ။	Tautan langganan sudah diatur ulang.
+建立自動同步連結	Create auto-sync link	အလိုအလျောက်ချိန်ကိုက်သည့် လင့်ခ် ဖန်တီးရန်	Buat tautan sinkron otomatis
+找不到電子發票 QR Code。這張收據請手動輸入。	No e-invoice QR code found. Please enter this receipt manually.	အီလက်ထရွန်းနစ်ပြေစာ QR ကုဒ် မတွေ့ပါ။ ဤပြေစာကို ကိုယ်တိုင် ထည့်ပါ။	Kode QR e-invoice tidak ditemukan. Silakan isi struk ini secara manual.
+把這學期的所有課程與你的行程加入 Google 日曆或 Apple 行事曆。放假日會自動略過。	Add every class this term and your own events to Google Calendar or Apple Calendar. Holidays are skipped automatically.	ဤစာသင်နှစ်ဝက်၏ အတန်းအားလုံးနှင့် သင့်အစီအစဉ်များကို Google ပြက္ခဒိန် သို့မဟုတ် Apple ပြက္ခဒိန်သို့ ထည့်ပါ။ ပိတ်ရက်များကို အလိုအလျောက် ကျော်ပါမည်။	Tambahkan semua kelas semester ini dan acaramu ke Google Kalender atau Apple Kalender. Hari libur otomatis dilewati.
+拍照掃描發票	Photograph an invoice	ပြေစာကို ဓာတ်ပုံရိုက်ရန်	Foto faktur
+拍照讀取收據	Photograph a receipt	ပြေစာကို ဓာတ်ပုံရိုက်ဖတ်ရန်	Foto struk
+掃描發票 QR	Scan invoice QR	ပြေစာ QR စကင်န်ဖတ်ရန်	Pindai QR faktur
+日曆 App 每隔幾小時才會重新讀取，修改課表後不會立刻出現。	Calendar apps refresh every few hours, so timetable changes won't appear right away.	ပြက္ခဒိန်အက်ပ်များသည် နာရီအနည်းငယ်တိုင်း ပြန်ဖတ်သဖြင့် အချိန်ဇယားပြောင်းလဲမှုများ ချက်ချင်း မပေါ်ပါ။	Aplikasi kalender memperbarui setiap beberapa jam, jadi perubahan jadwal tidak langsung muncul.
+校園探索	Campus Exploration	ကျောင်းဝင်း စူးစမ်းခြင်း	Jelajah Kampus
+校園探險家	Campus Explorer	ကျောင်းဝင်း စူးစမ်းသူ	Penjelajah Kampus
+清華日常	NTHU Everyday	NTHU နေ့စဉ်ဘဝ	Keseharian NTHU
+清華活地圖	Living Map of NTHU	NTHU ၏ လမ်းပြမြေပုံ	Peta Hidup NTHU
+無法開啟相機，請允許相機權限，或改用拍照。	Can't open the camera. Allow camera access, or take a photo instead.	ကင်မရာကို မဖွင့်နိုင်ပါ။ ကင်မရာခွင့်ပြုချက်ပေးပါ သို့မဟုတ် ဓာတ်ပုံရိုက်ပါ။	Kamera tidak bisa dibuka. Izinkan akses kamera, atau ambil foto saja.
+照片太大，請重新拍攝。	The photo is too large. Please take it again.	ဓာတ်ပုံ အလွန်ကြီးနေသည်။ ပြန်ရိုက်ပါ။	Foto terlalu besar. Silakan ambil ulang.
+發票 {0}	Invoice {0}	ပြေစာ {0}	Faktur {0}
+看不出這是收據，請手動輸入。	This doesn't look like a receipt. Please enter it manually.	ဤအရာသည် ပြေစာနှင့် မတူပါ။ ကိုယ်တိုင် ထည့်ပါ။	Ini tidak terlihat seperti struk. Silakan isi secara manual.
+知道這個連結的人都能看到你的課表與行程，請不要公開分享。	Anyone with this link can see your timetable and events, so don't share it publicly.	ဤလင့်ခ်ရှိသူမည်သူမဆို သင့်အချိန်ဇယားနှင့် အစီအစဉ်များကို မြင်နိုင်သဖြင့် အများသို့ မမျှဝေပါနှင့်။	Siapa pun yang punya tautan ini bisa melihat jadwal dan acaramu, jadi jangan dibagikan secara publik.
+第一次在建築打卡	Check in at a building for the first time	အဆောက်အအုံတစ်ခုတွင် ပထမဆုံး check-in လုပ်ပါ	Check-in di gedung untuk pertama kali
+第一步	First Step	ပထမခြေလှမ်း	Langkah Pertama
+等級 {0}	Level {0}	အဆင့် {0}	Level {0}
+累積 30 天有打卡	Check in on 30 days in total	စုစုပေါင်း ရက် ၃၀ check-in လုပ်ပါ	Check-in total 30 hari
+經驗值	Experience points	အတွေ့အကြုံမှတ်	Poin pengalaman
+自動同步	Auto-sync	အလိုအလျောက် ချိန်ကိုက်ခြင်း	Sinkron otomatis
+複製連結	Copy link	လင့်ခ် ကူးယူရန်	Salin tautan
+辨識中…	Reading…	ဖတ်နေသည်…	Membaca…
+這不是電子發票的 QR Code，請對準發票左邊的 QR Code。	This isn't an e-invoice QR code. Point at the left QR code on the invoice.	ဤအရာသည် အီလက်ထရွန်းနစ်ပြေစာ QR ကုဒ် မဟုတ်ပါ။ ပြေစာ၏ ဘယ်ဘက် QR ကုဒ်ကို ချိန်ပါ။	Ini bukan kode QR e-invoice. Arahkan ke kode QR kiri pada faktur.
+運動健將	Athlete	အားကစားသမား	Atlet
+重設後，已經訂閱的舊連結會失效，需要重新訂閱。確定要重設嗎？	After a reset, the old link stops working and you'll need to subscribe again. Reset now?	ပြန်လည်သတ်မှတ်ပြီးနောက် လင့်ခ်အဟောင်း အလုပ်မလုပ်တော့သဖြင့် ပြန်စာရင်းသွင်းရပါမည်။ ပြန်လည်သတ်မှတ်မလား။	Setelah diatur ulang, tautan lama tidak berlaku dan kamu perlu berlangganan lagi. Atur ulang sekarang?
+重設連結	Reset link	လင့်ခ် ပြန်လည်သတ်မှတ်ရန်	Atur ulang tautan

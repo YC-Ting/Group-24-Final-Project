@@ -790,3 +790,37 @@ button.secondary.danger-text:hover {background: #f6e7e1}
 .block-info dt {color: var(--muted); font-size: .85rem}
 .block-info dd {margin: 0}
 .time-block {cursor: pointer}
+
+/* ── 收據掃描 ── */
+.receipt-scan {display: grid; gap: .4rem; margin-bottom: .6rem}
+.scan-actions {display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .5rem}
+.scanner-dialog {position: fixed; inset: 0; width: min(440px, calc(100% - 24px)); height: fit-content; margin: auto; border: 0; box-shadow: var(--shadow-float); color: inherit}
+.scanner-dialog::backdrop {background: rgb(36 56 49 / .55)}
+.scanner-view {position: relative; overflow: hidden; border-radius: 12px; background: #1d2a26; aspect-ratio: 3 / 4}
+.scanner-view video {display: block; width: 100%; height: 100%; object-fit: cover}
+.scanner-frame {position: absolute; inset: 22% 18%; border: 3px solid rgb(251 249 241 / .9); border-radius: 14px; box-shadow: 0 0 0 999px rgb(0 0 0 / .25)}
+
+/* ── 校園探索 ── */
+.exploration-head {display: flex; align-items: center; justify-content: space-between; gap: .5rem}
+.level-badge {padding: .2rem .75rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-weight: 800; font-size: .9rem}
+.xp-meter {height: 12px; overflow: hidden; border-radius: 999px; background: var(--sage-50); box-shadow: inset 0 0 0 1px var(--line)}
+.xp-meter span {display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sage-500), var(--pine)); transition: width .4s}
+.xp-text {display: flex; align-items: baseline; justify-content: space-between; gap: .5rem}
+.badge-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none}
+.badge-grid li {display: grid; gap: .15rem; padding: .65rem .7rem; border: 1.5px dashed var(--sage-300); border-radius: 12px; color: var(--muted)}
+.badge-grid li.is-earned {border-style: solid; border-color: var(--pine); background: var(--moss); color: var(--ink)}
+.badge-medal {font-size: 1.3rem; line-height: 1; color: var(--faint)}
+.is-earned .badge-medal {color: #c9962f}
+.badge-progress {font-variant-numeric: tabular-nums}
+.visited-list summary {cursor: pointer; color: var(--pine-deep); font-weight: 700}
+.visited-list[open] > .member-chips {margin-top: .6rem}
+.exploration-rules {line-height: 1.5}
+
+/* ── 同步到手機行事曆 ── */
+.calendar-sync {margin-top: 12px}
+.sync-links {display: grid; gap: .6rem}
+.sync-actions {display: flex; flex-wrap: wrap; gap: .5rem}
+a.button {display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 1rem; border: 1.5px solid rgb(45 63 57 / .35); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 0 rgb(45 63 57 / .25); font-size: .93rem; text-decoration: none}
+a.button:hover {background: var(--sage-50)}
+button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-decoration: underline; font-size: inherit}
+.map-chip-checkin {top: calc(env(safe-area-inset-top) + 52px); background: var(--moss); color: var(--pine-deep)}

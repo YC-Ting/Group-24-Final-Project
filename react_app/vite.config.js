@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 const repo = fileURLToPath(new URL('..', import.meta.url));
 
 // 開發時由 Python 服務提供 API、地圖模組與靜態資源。
-const proxy = Object.fromEntries(['/api', '/app/static', '/campus-map.mjs', '/campus-map-details.json']
+const proxy = Object.fromEntries(['/api', '/app/static', '/campus-map.mjs', '/campus-map-details.json', '/calendar']
   .map(path => [path, 'http://127.0.0.1:8000']));
 
 // 建置時把地圖資源（MapLibre、地形圖磚、預覽圖）一起放進前端，

@@ -65,3 +65,25 @@ Render 免費方案閒置約 15 分鐘會休眠，重新喚醒要一分鐘左右
 - 選填環境變數 `TDX_CLIENT_ID` 和 `TDX_CLIENT_SECRET` 供市區公車即時到站和 YouBike 備援使用。
 
 正式切換前，以測試帳號確認 Google 回呼、既有帳號讀取，以及兩個帳號的好友、揪團與分帳互動。
+
+## 收據掃描、校園探索與行事曆同步
+
+先在 Supabase 執行 `supabase/migrations/20261209_checkins_calendar_feed.sql`，建立 `building_visits` 與 `calendar_feeds` 兩張表。
+
+**收據掃描（分帳 → 新增支出）**
+
+- 「掃描發票 QR」：Android Chrome 用內建的 BarcodeDetector 即時掃描電子發票左右兩個 QR Code，送到 `/api/receipt-scan`，由 `services/einvoice.py` 依固定格式解析字軌、日期、含稅總額與品項。iPhone Safari 沒有 BarcodeDetector，所以不顯示這顆按鈕。
+- 「拍照讀取收據」：照片在手機上縮到長邊 2000 px 後上傳，伺服器先用 OpenCV（`opencv-python-headless`）找 QR Code；找不到、而且有設定 `ANTHROPIC_API_KEY` 時，才交給 AI 讀取傳統收據。AI 模型可用 `RECEIPT_AI_MODEL` 覆寫。沒有設定金鑰時，只支援電子發票。
+- 掃描結果只預填表單，使用者確認後才會儲存。
+
+**校園探索（個人檔案頁）**
+
+- 在地圖開啟「分享狀態」時，定位誤差 60 公尺內、位於有名稱的建築，就會自動打卡；每棟建築每天記一次。經驗值與徽章規則在 `services/achievements.py`。
+- 去過的建築在地圖上會變成淡綠色。
+
+**行事曆同步（行事曆 → 行程總覽 / 課表）**
+
+- 「下載 .ics」：一次匯入這學期的課程（每週重複，略過 `TEACHING_TERMS` 的放假日）與自己的行程。
+- 「建立自動同步連結」：產生 `/calendar/<祕密代碼>.ics` 訂閱網址，Apple 行事曆用 `webcal://` 訂閱，Google 日曆用網址新增。日曆 App 會自己定期重新讀取。可隨時重設代碼讓舊網址失效。
+- 前後端分開部署、或後端在反向代理後面時，設定 `PUBLIC_API_URL`（例如 `https://nthu-friends.onrender.com`），訂閱網址才會指向正確的後端。Render 免費方案休眠時，Google 第一次讀取可能逾時，之後會再重試。
+- 新學期開始前，記得在 `services/calendar_model.py` 的 `TEACHING_TERMS` 加上學期起訖與放假日。

@@ -1,6 +1,7 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {query, useData, useLiveBikes} from './api';
 import {Icon} from './art';
+import ReceiptScanner from './ReceiptScanner';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
 
@@ -18,6 +19,7 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
   const [edit, setEdit] = useState(null);
   const [panel, setPanel] = useState(null);
   const [renaming, setRenaming] = useState(false);
+  const expenseForm = useRef(null);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!data) return <p role="status">{t('載入中')}</p>;
   const names = Object.entries(data.people);
@@ -81,7 +83,19 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
         }}>{t('刪除')}</button></div>}
       </li>)}</ul>
       {!archived && <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
-      <form onSubmit={async event => {
+      {!edit && <ReceiptScanner token={token} t={t} aiEnabled={data.receipt_ai} onDraft={draft => {
+        // 掃描結果只是預填，使用者確認（或修改）後再按儲存
+        const fields = expenseForm.current?.elements;
+        if (!fields) return;
+        const invoice = draft.invoice ? t('發票 {0}').replace('{0}', draft.invoice) : '';
+        const title = !draft.title ? invoice : draft.item_count > 1
+          ? t('{0} 等 {1} 項').replace('{0}', draft.title).replace('{1}', draft.item_count) : draft.title;
+        if (title) fields.title.value = title.slice(0, 60);
+        if (draft.amount) fields.amount.value = draft.amount;
+        if (draft.date) fields.date.value = draft.date;
+        if (invoice && !fields.note.value) fields.note.value = invoice;
+      }}/>}
+      <form ref={expenseForm} onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
         const values = Object.fromEntries(new FormData(form));

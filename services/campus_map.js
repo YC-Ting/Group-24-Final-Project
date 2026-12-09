@@ -72,10 +72,20 @@ function addConstructionSite(state) {
   }
 }
 
+// 已探索：自己打卡過的建築換成淡綠色（有好友在裡面時仍以好友的顏色為主）
+const VISITED_COLOR = "#cfe0bf";
+
 function updateBuildingOccupancy(state) {
-  const signature = JSON.stringify(state.data.people);
+  const signature = JSON.stringify([state.data.people, state.data.visited || []]);
   if (signature === state.occupancySignature && state.buildingData) return;
+  const visited = new Set(state.data.visited || []);
   const features = state.mapData.buildings.features.map(feature => ({...feature, properties: {...feature.properties}}));
+  for (const {properties} of features) {
+    if (properties.campus && visited.has(properties.name)) {
+      properties.color = VISITED_COLOR;
+      properties.visited = true;
+    }
+  }
   const occupants = new Map();
   for (const person of state.data.people) {
     if (!features[person.building]) continue;

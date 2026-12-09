@@ -12,6 +12,8 @@ import Welcome from './Welcome';
 import {Expenses, Transport} from './Community';
 import {InstallApp, useAppInstall} from './InstallApp';
 import Tutorial from './Tutorial';
+import Exploration from './Exploration';
+import CalendarSync from './CalendarSync';
 import {createTranslator} from './localization';
 import './site.css';
 
@@ -36,7 +38,7 @@ const pageHeaders = {
   expense: ['活動分帳', '各自記帳，找出最少轉帳次數'],
   transport: ['校園通勤', '單車、校車與市區公車，出門前先看下一班'],
   friends: ['好友', '管理好友邀請，查看好友分享的課表'],
-  profile: ['個人檔案', '編輯你的校園名片與課表分享設定'],
+  profile: ['個人檔案', '查看探索進度，編輯你的校園名片與課表分享設定'],
   welcome: ['校園生活，從地圖開始', '看見朋友在哪裡，也找到今天要去的地方'],
   onboarding: ['建立你的校園名片', '朋友會在地圖上看到這個暱稱'],
 };
@@ -217,6 +219,7 @@ function Schedule({token, revision, act, t}) {
     {tab === '行程總覽' && <Agenda {...{token, revision, act, t}}/>}
     {tab === '課表' && <Timetable {...{token, revision, act, t}}/>}
     {tab === '揪團' && <CalendarGroups {...{token, revision, act, t}}/>}
+    {tab !== '揪團' && <CalendarSync {...{token, t}}/>}
   </>;
 }
 
@@ -320,6 +323,7 @@ function App() {
     <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages}}/>
     {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-scroll"><div className="page-inner">
       {page !== 'transport' && <PageHeader page={page} t={t}/>}
+      {page === 'profile' && <Exploration {...{token, revision, t}}/>}
       {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
         name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
         install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/> :
