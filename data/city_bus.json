@@ -3,18 +3,75 @@
   "_note": "清大在光復路上的站牌「清華大學」有兩個站位，往返方向各一；Direction 0/1 的實際去向依各路線而定。",
   "city": "Hsinchu",
   "stop_name": "清華大學",
-
   "destinations": {
     "往新竹火車站": [
-      { "route": "182", "direction": 1 },
-      { "route": "2", "direction": 1 },
-      { "route": "31", "direction": 0 },
-      { "route": "藍線1區", "direction": 0 },
-      { "route": "先導公車", "direction": 1 }
+      {
+        "route": "182",
+        "direction": 1
+      },
+      {
+        "route": "2",
+        "direction": 1
+      },
+      {
+        "route": "31",
+        "direction": 0
+      },
+      {
+        "route": "藍線1區",
+        "direction": 0
+      },
+      {
+        "route": "先導公車",
+        "direction": 1
+      }
     ],
     "往高鐵新竹站": [
-      { "route": "182", "direction": 0 },
-      { "route": "先導公車", "direction": 0 }
+      {
+        "route": "182",
+        "direction": 0
+      },
+      {
+        "route": "先導公車",
+        "direction": 0
+      }
+    ],
+    "往巨城": [
+      {
+        "route": "182",
+        "direction": 1
+      },
+      {
+        "route": "2",
+        "direction": 1
+      },
+      {
+        "route": "先導公車",
+        "direction": 1
+      }
     ]
-  }
+  },
+  "guides": {
+    "往新竹火車站": {
+      "alight": [
+        "新竹火車站(中正路)",
+        "火車站"
+      ],
+      "note": "「火車站」站就在新竹火車站前站；先導公車停在中正路上的「新竹火車站(中正路)」。"
+    },
+    "往高鐵新竹站": {
+      "alight": [
+        "高鐵新竹站"
+      ],
+      "note": "坐到終點「高鐵新竹站」，下車就是高鐵站與台鐵六家站。"
+    },
+    "往巨城": {
+      "alight": [
+        "東門市場"
+      ],
+      "transfer": true,
+      "note": "清大沒有直達巨城的公車，在「東門市場」下車，轉乘綠線坐到「巨城購物中心」。"
+    }
+  },
+  "_guides_note": "guides：各目的地建議下車的站（依序找路線會停的第一個），去巨城需要轉乘。"
 }

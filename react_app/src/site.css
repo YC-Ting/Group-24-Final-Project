@@ -853,7 +853,7 @@ button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-de
 .map-search-panel {position: absolute; z-index: 40; top: var(--map-top, 12px); left: max(12px, env(safe-area-inset-left));
   width: min(420px, calc(100% - 24px)); max-height: calc(100% - var(--tabbar-clear) - 40px); overflow: auto; padding: 8px; gap: 4px; box-shadow: var(--shadow-float)}
 .map-search-field {display: flex; align-items: center; gap: .5rem; padding-left: .5rem; color: var(--pine)}
-.map-search-panel .map-search-field input[type="search"] {flex: 1; min-height: 44px; padding: 0; min-width: 0; border: 0; background: transparent; box-shadow: none; font-size: 1rem; outline: none}
+.map-search-panel .map-search-field input[type="search"] {flex: 1; min-height: 44px; padding: 0; min-width: 0; border: 0; background: transparent; box-shadow: none; font-size: 16px; outline: none}  /* 小於 16px 時 iPhone 會自動放大整個畫面 */
 .map-search-results {display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line)}
 .map-search-results button {width: 100%; justify-content: flex-start; gap: .75rem; min-height: 52px; padding: .4rem .6rem; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--ink); text-align: start; letter-spacing: 0}
 .map-search-results button:hover, .map-search-results button:focus-visible {background: var(--sage-50)}
@@ -1005,7 +1005,7 @@ input[aria-invalid="true"] {border-color: var(--danger)}
 
 .city-groups {display: grid; gap: 14px}
 .city-group {display: grid; gap: 8px}
-.city-head {display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: .5rem}
+.city-head {display: grid; grid-template-columns: auto minmax(24px, 1fr) auto auto; align-items: center; gap: .5rem}
 .city-stop {display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .65rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-size: .82rem; font-weight: 700}
 .city-arrow {position: relative; height: 3px; border-radius: 3px; background: var(--sage-300)}
 .city-arrow::after {content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 8px solid var(--sage-300); border-right: 0}
@@ -1018,11 +1018,43 @@ input[aria-invalid="true"] {border-color: var(--danger)}
 
 .map-search-panel input[type="search"]::-webkit-search-cancel-button {display: none}
 
+/* ── 通勤：時刻表、建議下車站、南大區間車路線圖 ── */
+.view-actions {display: flex; justify-content: flex-end}
+.view-actions button, .city-table-button {min-height: 34px; gap: .3rem; padding: 0 .75rem; font-size: .85rem}
+.city-table-button {color: var(--pine-deep)}
+.departures li.is-scheduled small {color: var(--pine-deep); font-weight: 600}
+.city-guide {display: grid; gap: .45rem; padding: .7rem .85rem; border-radius: 12px; background: var(--sage-50)}
+.city-guide-title {display: flex; align-items: center; gap: .3rem; margin: 0; color: var(--pine-deep); font-size: .82rem; font-weight: 800}
+.city-guide ul {display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none}
+.city-guide li {display: grid; gap: .05rem}
+.city-guide li small, .city-guide-note {color: var(--muted); font-size: .76rem}
+.city-transfer {display: flex; align-items: flex-start; gap: .5rem; font-size: .85rem}
+.city-transfer .route-badge {min-width: 0; background: #5b9a6a}
+.city-transfer small {display: block; color: var(--muted); font-size: .76rem}
+.bus-timetable .dialog-head small {display: block; color: var(--muted)}
+.timetable-group {display: grid; gap: .4rem; margin-top: .6rem}
+.timetable-group h3 {margin: 0; font-size: .9rem}
+.time-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none}
+.time-grid li {padding: .3rem 0; border-radius: 8px; background: var(--sage-50); font-variant-numeric: tabular-nums; text-align: center}
+.time-grid li.is-past {opacity: .4}
+.time-grid li.is-next {background: var(--pine); color: var(--paper); font-weight: 800}
+.tmap-shuttle {fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .9}
+.tmap-shuttle.tone-teal, .legend-line.tone-teal {stroke: #3f8a8c; --tone: #3f8a8c}
+.tmap-shuttle.tone-plum, .legend-line.tone-plum {stroke: #9a6fb0; --tone: #9a6fb0}
+.legend-line {display: inline-block; width: 18px; height: 4px; border-radius: 4px; background: var(--tone)}
+.shuttle-route.tone-teal {--route: #3f8a8c}
+.shuttle-route.tone-plum {--route: #9a6fb0}
+.shuttle-route.tone-teal .shuttle-name {background: #3f8a8c}
+.shuttle-route.tone-plum .shuttle-name {background: #9a6fb0}
+.tmap-stop.is-far text {font-weight: 700}
+
 /* ── 分帳：每一區是一張有色標的小卡 ── */
 .ledger {gap: 14px}
 .ledger-section {--tone: var(--sage-500); --tint: var(--sage-50); position: relative; padding: 14px 14px 14px 18px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 1px 0 rgb(45 63 57 / .06)}
-.ledger-section::before {content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--tone)}
+/* 左邊的色條從上到下貼齊整張卡片，跟著圓角收邊 */
+.ledger-section {overflow: hidden}
+.ledger-section::before {content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tone)}
 .ledger-section.tone-members {--tone: #7aa7a0; --tint: var(--mizu)}
 .ledger-section.tone-expenses {--tone: #c9962f; --tint: #f3ead2}
 .ledger-section.tone-balances {--tone: var(--pine); --tint: var(--moss)}
@@ -1072,3 +1104,6 @@ input[aria-invalid="true"] {border-color: var(--danger)}
 @keyframes cat-legs {50% {transform: translateX(1.5px)}}
 @keyframes cat-dot {0%, 20% {opacity: .15} 50% {opacity: 1} 100% {opacity: .15}}
 @media (prefers-reduced-motion: reduce) {.cat-runner, .cat-tail, .cat-leg, .cat-dots i {animation: none}}
+/* App 內導航中的卡片 */
+.route-card {display: grid; gap: .55rem}
+.route-card .route-note {color: var(--muted); font-size: .78rem}

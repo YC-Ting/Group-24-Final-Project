@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {API_BASE, useData, useLiveBikes} from './api';
 import {Icon} from './art';
 
@@ -160,7 +160,39 @@ function addMinutes(time, minutes) {
   return pad(Math.floor(total / 60)) + ':' + pad(total % 60);
 }
 
-function CampusBusView({geometry, campus, t}) {
+// 「時刻表」視窗：今天的完整班表，已經開走的變淡、下一班標出來
+function TimetableDialog({title, subtitle, groups, t, onClose}) {
+  const ref = useRef(null);
+  useEffect(() => {ref.current.showModal();}, []);
+  const close = () => {
+    ref.current?.close();
+    onClose();
+  };
+  return <dialog ref={ref} className="card timetable-dialog bus-timetable" aria-label={title} onClose={onClose}
+    onClick={event => {if (event.target === ref.current) close();}}>
+    <div className="dialog-head">
+      <div><h2>{title}</h2>{subtitle && <small>{subtitle}</small>}</div>
+      <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={close}><Icon name="close"/></button>
+    </div>
+    {groups.map(group => {
+      const next = group.rows.find(row => !row.past);
+      return <section key={group.label} className="timetable-group">
+        {group.label && <h3>{group.label}</h3>}
+        {group.rows.length ? <ol className="time-grid">{group.rows.map((row, index) => <li key={index}
+          className={(row.past ? 'is-past' : '') + (row === next ? ' is-next' : '') + (row.tone ? ' line-' + row.tone : '')}>
+          {row.time}</li>)}</ol> : <p role="status">{t('今天沒有班次')}</p>}
+      </section>;
+    })}
+  </dialog>;
+}
+
+// 現在時間（台灣），用來把今天已經開走的班次標成灰色
+function nowClock() {
+  return new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date());
+}
+
+function CampusBusView({geometry, campus, timetable, t}) {
+  const [showTable, setShowTable] = useState(false);
   const routes = geometry?.bus.routes || {};
   const lines = Object.keys(routes);
   const [line, setLine] = useState('');
@@ -192,6 +224,16 @@ function CampusBusView({geometry, campus, t}) {
         </g>;
       })}
     </MapFrame>}
+    <div className="view-actions">
+      <button type="button" className="secondary" onClick={() => setShowTable(true)}>
+        <Icon name="calendar" size={18}/>{t('時刻表')}</button>
+    </div>
+    {showTable && route && <TimetableDialog t={t} onClose={() => setShowTable(false)}
+      title={t('校園公車時刻表')} subtitle={t('{0} 發車 · 今天').replace('{0}', t(route.stops[0]))}
+      groups={[{label: t(active), rows: (timetable?.[route.stops[0]] || [])
+        .filter(row => !row.line || row.line.includes(active))
+        .filter((row, index, list) => index === 0 || row.time !== list[index - 1].time)
+        .map(row => ({...row, tone: LINE_COLORS[active]}))}]}/>}
     {next ? <div className={'next-bus line-' + LINE_COLORS[active]}>
       <span className="next-bus-label">{t('下一班')}</span>
       <strong>{next.time}</strong>
@@ -210,19 +252,68 @@ function CampusBusView({geometry, campus, t}) {
 }
 
 // ── 南大區間車 ───────────────────────────────────────────
+const SHUTTLE_TONES = ['teal', 'plum'];
+
+function insideBox([x, y], box) {
+  return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+}
+
+// 範圍外的站：沿著路線從那一站往回找，第一個進到地圖裡的點就是路線離開地圖的位置
+function exitPoint(stop, box) {
+  if (insideBox(project(stop.position), box)) return stop.position;
+  const points = stop.route.path;
+  const fromStart = stop.route.stops[0]?.name === stop.name;
+  const ordered = fromStart ? points : [...points].reverse();
+  const index = ordered.findIndex(point => insideBox(project(point), box));
+  return index > 0 ? ordered[index - 1] : stop.position;
+}
+
+// 南大區間車路線圖：校本部內沿著道路畫出兩條路線，南大校區在地圖範圍外，畫在邊緣加上箭頭
+function ShuttleMap({geometry, maps, t}) {
+  const routes = Object.entries(maps || {});
+  const box = useMemo(() => {
+    const points = routes.flatMap(([, route]) => route.stops.filter(stop => stop.name !== '南大校區').map(stop => stop.position));
+    return points.length ? fitBox(points, 150) : null;
+  }, [maps]);
+  if (!box || !routes.length) return null;
+  const k = box.width / 340;
+  const placed = new Set();
+  return <MapFrame geometry={geometry} box={box} label={t('南大區間車路線圖')}>
+    {routes.map(([name, route], index) => <path key={name} d={path(route.path)}
+      className={'tmap-shuttle tone-' + SHUTTLE_TONES[index % 2]} style={{strokeWidth: (index ? 4 : 6) * k}}/>)}
+    {routes.flatMap(([, route]) => route.stops.map(stop => ({...stop, route})))
+      .filter(stop => !placed.has(stop.name) && placed.add(stop.name)).map(stop => {
+      // 地圖範圍外的站（南大校區）：放在路線離開地圖的地方，箭頭指向它的方向
+      const point = clampToBox(project(exitPoint(stop, box)), box, 30 * k);
+      return <g key={stop.name} className={'tmap-stop is-on-route' + (point.outside ? ' is-far' : '')}
+        transform={`translate(${point.x} ${point.y})`}>
+        {point.outside && <path className="tmap-offscreen" transform={`rotate(${point.angle}) scale(${k})`} d="M25 0 13 -9 13 9Z"/>}
+        <circle r={7 * k}/>
+        <text dy={-11 * k} style={{fontSize: 10.5 * k, textAnchor: labelAnchor(point.x, box)}}>
+          {t(stop.name)}</text>
+      </g>;
+    })}
+  </MapFrame>;
+}
+
 function ShuttleView({geometry, shuttle, t}) {
   const directions = Object.keys(geometry?.shuttle || shuttle || {});
   const [direction, setDirection] = useState('');
   const active = directions.includes(direction) ? direction : directions[0];
   const info = geometry?.shuttle?.[active];
   const rows = shuttle?.[active] || [];
+  const routeNames = Object.keys(info?.routes || {});
   return <>
     <div className="chips" role="group" aria-label={t('方向')}>
       {directions.map(name => <button type="button" key={name} aria-pressed={name === active} onClick={() => setDirection(name)}>{t(name)}</button>)}
     </div>
+    <ShuttleMap geometry={geometry} maps={geometry?.shuttle_maps?.[active]} t={t}/>
+    {routeNames.length > 1 && <ul className="legend" aria-label={t('圖例')}>
+      {routeNames.map((name, index) => <li key={name}><span className={'legend-line tone-' + SHUTTLE_TONES[index % 2]}/>{t(name)}</li>)}
+    </ul>}
     {info && <div className="shuttle-routes">{Object.entries(info.routes).map(([name, description]) => {
       const stops = description.split('→').map(part => part.trim()).filter(Boolean);
-      return <div key={name} className="shuttle-route">
+      return <div key={name} className={'shuttle-route tone-' + SHUTTLE_TONES[routeNames.indexOf(name) % 2]}>
         <span className="shuttle-name">{t(name)}</span>
         <ol className="route-strip compact">{stops.map((stop, index) => <li key={index}
           className={index === 0 || index === stops.length - 1 ? 'is-terminal' : undefined}>
@@ -246,20 +337,61 @@ function waitLevel(row) {
   return 'later';
 }
 
-function CityBusView({city, t}) {
+// 沒有即時到站時：顯示時刻表上的下一班；今天已經沒有車就寫「末班已走」
+function cityStatus(row, t) {
+  if (row.minutes != null) return waitText(row.minutes, t, '即將進站');
+  if (row.next_time) return t('下一班 {0}').replace('{0}', row.next_time);
+  if (row.last_gone) return t('末班已走');
+  return t(row.text || '無班次資訊');
+}
+
+// 建議在哪一站下車；去巨城要在東門市場轉乘綠線
+function CityGuide({guide, t}) {
+  if (!guide?.routes?.length) return null;
+  const stops = [...new Set(guide.routes.map(route => route.alight))];
+  return <div className="city-guide">
+    <p className="city-guide-title"><Icon name="pin" size={16}/>{t('建議下車')}</p>
+    <ul>{stops.map(stop => <li key={stop}>
+      <strong>{t(stop)}</strong>
+      <small>{guide.routes.filter(route => route.alight === stop).map(route =>
+        t('{0} 約 {1} 分鐘').replace('{0}', t(route.route)).replace('{1}', route.minutes)).join(' · ')}</small>
+    </li>)}</ul>
+    {guide.transfer && <div className="city-transfer">
+      <span className="route-badge">{t(guide.transfer.route)}</span>
+      <span>{t('在「{0}」轉乘{1}，坐到「{2}」約 {3} 分鐘').replace('{0}', t(guide.transfer.from))
+        .replace('{1}', t(guide.transfer.route)).replace('{2}', t(guide.transfer.to)).replace('{3}', guide.transfer.minutes)}
+        {guide.transfer.next?.length > 0 && <small>{t('{0} 接下來：{1}').replace('{0}', t(guide.transfer.route))
+          .replace('{1}', guide.transfer.next.join(' · '))}</small>}</span>
+    </div>}
+    {guide.note && <small className="city-guide-note">{t(guide.note)}</small>}
+  </div>;
+}
+
+function CityBusView({city, guides, timetables, t}) {
+  const [table, setTable] = useState('');
   const groups = Object.entries(city || {});
   if (!groups.length) return <p role="status">{t('目前沒有班次資訊')}</p>;
+  const now = nowClock();
   return <div className="city-groups">{groups.map(([destination, rows]) => <section key={destination} className="city-group">
     <div className="city-head">
       <span className="city-stop"><Icon name="bus" size={18}/>{t('清華大學')}</span>
       <span className="city-arrow" aria-hidden="true"/>
       <strong>{t(destination)}</strong>
+      <button type="button" className="ghost city-table-button" onClick={() => setTable(destination)}>
+        <Icon name="calendar" size={16}/>{t('時刻表')}</button>
     </div>
-    <ul className="departures">{rows.length ? rows.map(row => <li key={row.route} className={'is-' + waitLevel(row)}>
+    <ul className="departures">{rows.length ? rows.map(row => <li key={row.route}
+      className={'is-' + (row.minutes == null ? (row.next_time ? 'scheduled' : 'unknown') : waitLevel(row))}>
       <span className="route-badge">{t(row.route)}</span>
       <span className="wait-bar" aria-hidden="true"><span style={{width: row.minutes == null ? 0 : Math.max(6, 100 - row.minutes * 3) + '%'}}/></span>
-      <small>{row.minutes == null ? t(row.text) : waitText(row.minutes, t, '即將進站')}{row.is_last && <span className="tag">{t('末班')}</span>}</small>
+      <small>{cityStatus(row, t)}{row.is_last && <span className="tag">{t('末班')}</span>}</small>
     </li>) : <li className="empty">{t('目前沒有班次資訊')}</li>}</ul>
+    <CityGuide guide={guides?.[destination]} t={t}/>
+    {table === destination && <TimetableDialog t={t} onClose={() => setTable('')}
+      title={t('{0} 時刻表').replace('{0}', t(destination))}
+      subtitle={t('清華大學站預計到站時間 · 今天')}
+      groups={(timetables?.[destination] || []).map(entry => ({label: t(entry.route),
+        rows: entry.times.map(time => ({time, past: time < now}))}))}/>}
   </section>)}</div>;
 }
 
@@ -289,8 +421,8 @@ export function Transport({token, t, header}) {
     {!data && !error && <p role="status" className="sr-only">{t('載入中')}</p>}
     {data?.expired && (tab === 'campus' || tab === 'shuttle') && <p className="notice">{t('時刻表已過適用期間，班次可能已變更，請至總務處網站確認')}</p>}
     {tab === 'bikes' && <BikeView stations={stations} geometry={geometry} t={t}/>}
-    {tab === 'campus' && <CampusBusView geometry={geometry} campus={data?.campus} t={t}/>}
+    {tab === 'campus' && <CampusBusView geometry={geometry} campus={data?.campus} timetable={data?.campus_timetable} t={t}/>}
     {tab === 'shuttle' && <ShuttleView geometry={geometry} shuttle={data?.shuttle} t={t}/>}
-    {tab === 'city' && <CityBusView city={data?.city} t={t}/>}
+    {tab === 'city' && <CityBusView city={data?.city} guides={data?.city_guides} timetables={data?.city_timetables} t={t}/>}
   </section></>;
 }

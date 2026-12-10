@@ -192,6 +192,21 @@ def campus_arrivals(stop_name, now, data, limit=3):
     return results[:limit]
 
 
+def campus_day_timetable(stop_name, now, data):
+    """今天這一站的完整發車表（包含已經開走的班次），給「時刻表」視窗用。
+
+    回傳 [{"time": "HH:MM", "line": "紅線" / "綠線" / "紅線/綠線" / None, "past": bool}]。
+    """
+    table, _ = _campus_table(now, data)
+    rows = []
+    for hour_str, minutes in (table.get(stop_name) or {}).items():
+        for raw in minutes:
+            minute, line = _parse_campus_minute(raw)
+            depart = now.replace(hour=int(hour_str), minute=minute, second=0, microsecond=0)
+            rows.append({"time": depart.strftime("%H:%M"), "line": line, "past": depart <= now})
+    return sorted(rows, key=lambda row: row["time"])
+
+
 def campus_status(now, data):
     """今天的狀態說明，正常營運回空字串。"""
     exc = _exception_for(now, data)

@@ -869,6 +869,37 @@ function updateFocus(state) {
   state.map.easeTo({center: [focus.lon, focus.lat], zoom: Math.max(17.3, state.map.getZoom()), duration: 650});
 }
 
+// App 內導航：data.route 有路線就畫出來並把畫面縮放到整條路線；換成 null 就拿掉
+function updateRoute(state, force = false) {
+  const route = state.data.route;
+  const key = route ? String(route.key) : "";
+  // 同一次導航中邊走邊重新規劃時 key 不變、路線會更新：只換線，不重新縮放畫面
+  if (!state.map || (!force && key === state.routeKey && route?.path === state.routePath)) return;
+  const map = state.map;
+  const isNew = key !== state.routeKey;
+  state.routeKey = key;
+  state.routePath = route?.path;
+  const data = {type: "FeatureCollection", features: route ? [{type: "Feature", properties: {},
+    geometry: {type: "LineString", coordinates: route.path}}] : []};
+  if (!map.getSource("nav-route")) {
+    if (!map.isStyleLoaded()) return;
+    map.addSource("nav-route", {type: "geojson", data});
+    map.addLayer({id: "nav-route-casing", type: "line", source: "nav-route",
+      layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#ffffff", "line-width": 10, "line-opacity": 0.95}});
+    map.addLayer({id: "nav-route-line", type: "line", source: "nav-route",
+      layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#3f7a63", "line-width": 6}});
+  } else {
+    map.getSource("nav-route").setData(data);
+  }
+  if (route && isNew) {
+    const lons = route.path.map(point => point[0]);
+    const lats = route.path.map(point => point[1]);
+    state.manualMapView = true;
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
+      {padding: {top: 120, bottom: 240, left: 48, right: 48}, maxZoom: 18, duration: 700});
+  }
+}
+
 function resetToCampus(state) {
   state.localPosition = null;
   state.locationMarker?.remove();
@@ -1023,6 +1054,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
     }
     updateBuildingOccupancy(state);
     updateFocus(state);
+    updateRoute(state);
     drawCampusPreview(state);
     if (state.map) {
       if (state.styleChoice !== data.style) {
@@ -1123,6 +1155,8 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       addTransportModels(state);
       addCampusSignal(map);
       addCampusTerrain(state);
+      // 換底圖樣式會清掉所有圖層，導航路線要重畫（畫面不必再縮放一次）
+      updateRoute(state, true);
       if (!state.popupAttached) {
         attachBuildingPopup(state);
         state.popupAttached = true;
@@ -1136,6 +1170,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       updateTransport(state);
       syncLocationDot(state);
       updateFocus(state);
+      updateRoute(state, true);
       map.resize();
     });
     map.on("render", () => {

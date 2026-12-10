@@ -9,6 +9,7 @@ import math
 from functools import lru_cache
 
 from services.campus_bus import campus_bus_paths, load_campus_bus, load_nanda
+from services.campus_route import street_graph, walking_route
 from services.campus_render import campus_scene
 from services.ubike import NTHU_STATIONS
 
@@ -41,6 +42,43 @@ def _round(points):
 
 def _inside(points):
     return any(VIEW["west"] <= x <= VIEW["east"] and VIEW["south"] <= y <= VIEW["north"] for x, y in points)
+
+
+# 南大區間車時刻表上的站名 -> 地圖上的校園公車站；南大校區校門口在校本部地圖範圍外
+SHUTTLE_STOP_ALIASES = {"人社院/生科館": "人社院", "竹師教育學院大樓/南門停車場": "南門停車場"}
+NANDA_GATE = (120.9652, 24.7941)
+
+
+def _shuttle_stop(name, stops):
+    name = name.split("(")[0].strip()
+    name = SHUTTLE_STOP_ALIASES.get(name, name)
+    if name.startswith("南大校區"):
+        return "南大校區", NANDA_GATE
+    stop = stops.get(name)
+    return (name, (stop["lng"], stop["lat"])) if stop else (name, None)
+
+
+def shuttle_routes(nanda, bus):
+    """南大區間車每條路線的站點座標與沿著校園道路的行駛路線，給通勤頁畫示意地圖。"""
+    stops = bus.get("stops", {})
+    graph = street_graph()
+    result = {}
+    for direction, info in nanda.get("directions", {}).items():
+        result[direction] = {}
+        for name, description in info.get("routes", {}).items():
+            points = [_shuttle_stop(part, stops) for part in description.split("→") if part.strip()]
+            points = [(label, position) for label, position in points if position]
+            path = []
+            for (_, start), (_, end) in zip(points, points[1:]):
+                try:
+                    leg = walking_route(start, end, graph)["path"]
+                except ValueError:
+                    leg = [list(start), list(end)]
+                path.extend(leg if not path else leg[1:])
+            result[direction][name] = {"stops": [{"name": label, "position": [round(position[0], 5), round(position[1], 5)]}
+                                                 for label, position in points],
+                                       "path": _round(simplify(path, 0.00002)) if path else []}
+    return result
 
 
 @lru_cache(maxsize=1)
@@ -78,6 +116,7 @@ def transport_geometry():
         },
         "shuttle": {direction: {"from": info.get("from", ""), "to": info.get("to", ""), "routes": info.get("routes", {})}
                     for direction, info in nanda.get("directions", {}).items()},
+        "shuttle_maps": shuttle_routes(nanda, bus),
         "shuttle_note": nanda.get("note", ""),
         "bikes": [{"station_no": no, "name": name, "lat": lat, "lng": lng, "total": total}
                   for no, name, lat, lng, total in NTHU_STATIONS],

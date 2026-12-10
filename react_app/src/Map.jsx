@@ -30,10 +30,10 @@ function meters(a, b) {
   return Math.round(6_371_000 * Math.hypot(dLat, dLon));
 }
 
-// 導航交給 Google 地圖（手機上會開啟 App），起點留空就是使用者目前的位置
-function directionsUrl(place) {
-  return 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + place.lat + ',' + place.lon;
-}
+// App 內導航：邊走邊重新規劃路線的條件，以及視為已抵達的距離
+const REROUTE_METERS = 20;
+const REROUTE_SECONDS = 8;
+const ARRIVED_METERS = 25;
 
 // 載入中的小貓：沿著圓圈追著自己的尾巴跑
 export function CatLoader({t, label = '載入中'}) {
@@ -130,6 +130,8 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
   const alerted = useRef(new Set());           // 這次開啟 App 已經提醒過「在附近」的好友
   const [ready, setReady] = useState(false);   // 3D 地圖畫好之前先蓋一張固定的 2D 地圖
   const [position, setPosition] = useState(null);  // 自己的位置：只在自己的地圖上顯示，分享狀態時才上傳
+  const [route, setRoute] = useState(null);        // App 內導航中的路線
+  const routeRequest = useRef({at: 0, from: null});
   const settingsRef = useRef({online, activity});
   settingsRef.current = {online, activity};
 
@@ -197,6 +199,7 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
     runtime.current = renderer({
       data: {...map, people: shownPeople,
         center, center_mode: center === CAMPUS ? 'campus' : 'device', focus,
+        route: route && {key: route.key, path: route.path},
         visited: map?.visited || [], style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
       parentElement: ref.current,
       setTriggerValue: (name, value) => {
@@ -209,7 +212,46 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
         }
       },
     });
-  }, [renderer, map, center, style, density, online, messages, focus, position, me, activity]);
+  }, [renderer, map, center, style, density, online, messages, focus, position, me, activity, route]);
+
+  // 在 App 內導航：從目前位置沿著校園道路走到目的地（不跳到 Google 地圖）
+  async function planRoute(target, from, key) {
+    routeRequest.current = {at: Date.now(), from};
+    try {
+      const result = await request(query('route', {from_lat: from.lat, from_lon: from.lon, to_lat: target.lat, to_lon: target.lon}), token);
+      setRoute(current => key && current?.key !== key ? current : {...result, target, key: key || Date.now()});
+      return true;
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    }
+  }
+
+  async function navigate(target) {
+    if (!position) {
+      setError('開啟定位後才能在 App 內導航');
+      return;
+    }
+    setFriend(null);
+    setPlace(null);
+    setFocus(null);
+    setSearching(false);
+    await planRoute({name: target.name, lat: target.lat, lon: target.lon}, position);
+  }
+
+  // 導航中：走離上次規劃的起點一段距離就重新規劃；走到目的地附近就結束
+  useEffect(() => {
+    if (!route || !position) return;
+    if (meters(position, route.target) <= ARRIVED_METERS) {
+      setPing({text: t('已抵達{0}').replace('{0}', t(route.target.name))});
+      setRoute(null);
+      return;
+    }
+    const {at, from} = routeRequest.current;
+    if (from && meters(from, position) >= REROUTE_METERS && Date.now() - at >= REROUTE_SECONDS * 1000) {
+      planRoute(route.target, position, route.key);
+    }
+  }, [position]);
 
   // 一打開就開始定位（會跳出權限詢問）；位置只用來在自己的地圖上畫頭像，
   // 要按「分享狀態」才會上傳給好友。
@@ -347,7 +389,7 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
         <div className="map-card-actions">
           <button type="button" className="secondary" disabled={poking} onClick={() => poke(person)}>
             <Icon name="wave" size={18}/>{t('打招呼')}</button>
-          <a className="button" href={directionsUrl(person)} target="_blank" rel="noreferrer">{t('導航')}</a>
+          <button type="button" onClick={() => navigate(person)}>{t('導航')}</button>
           <button className="ghost icon-button" aria-label={t('關閉')} onClick={() => setFriend(null)}>
             <Icon name="close"/>
           </button>
@@ -363,8 +405,17 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
         </div>
         {place.people?.length > 0 && <ul className="place-people">{place.people.map(entry => <li key={entry.name}>
           <strong>{entry.name}</strong>{entry.activity && <span>{entry.activity}</span>}</li>)}</ul>}
-        <a className="button button-primary" href={directionsUrl(place)} target="_blank" rel="noreferrer">
-          <Icon name="pin" size={18}/>{t('從我的位置導航')}</a>
+        <button type="button" className="button-primary" onClick={() => navigate(place)}>
+          <Icon name="pin" size={18}/>{t('從我的位置導航')}</button>
+      </aside>}
+      {route && !person && !place && <aside className="card map-person route-card" aria-label={t('導航')}>
+        <div className="place-head">
+          <span className="place-icon" aria-hidden="true"><Icon name="pin"/></span>
+          <div className="person-text"><strong>{t('前往{0}').replace('{0}', t(route.target.name))}</strong>
+            <span>{t('步行約 {0} 分鐘 · {1} 公尺').replace('{0}', route.minutes).replace('{1}', route.meters)}</span></div>
+        </div>
+        {route.far_from_road && <small className="route-note">{t('你目前離校園道路較遠，路線僅供參考。')}</small>}
+        <button type="button" className="secondary" onClick={() => setRoute(null)}>{t('結束導航')}</button>
       </aside>}
       {settings && <div className="card map-popover" role="dialog" aria-label={t('設定')}>
         {online && <label>{t('自訂狀態')}<input maxLength={30} value={activity}

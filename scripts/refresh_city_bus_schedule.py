@@ -1,0 +1,84 @@
+"""從 TDX 下載經過「清華大學」站的市區公車時刻表，存成 data/city_bus_schedule.json。
+
+時刻表幾個月才改一次，所以打包進專案：伺服器沒有 TDX 金鑰或連不上時，
+仍然能算出下一班幾點、末班是否已走、坐到哪一站要多久。
+
+用法：python scripts/refresh_city_bus_schedule.py
+"""
+
+import json
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from services.TDX_request import get_token  # noqa: E402
+
+BASE = "https://tdx.transportdata.tw/api/basic/v2/Bus/Schedule/City/Hsinchu"
+OUT = Path(__file__).resolve().parent.parent / "data" / "city_bus_schedule.json"
+STOP = "清華大學"
+# 要記錄抵達時間的站：火車站、高鐵、轉乘綠線去巨城的東門市場
+KEY_STOPS = ["火車站", "新竹火車站(中正路)", "高鐵新竹站", "東門市場"]
+ROUTES = ["182", "2", "31", "藍線1區", "先導公車"]
+# 去巨城要轉乘的路線：從東門市場坐到巨城購物中心
+TRANSFER = {"route": "綠線", "from": "東門市場", "to": "巨城購物中心"}
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def fetch(route, token):
+    # TDX 免費額度每秒只能查幾次，被擋（429）就等一下再試
+    for attempt in range(5):
+        response = requests.get(BASE, headers={"authorization": f"Bearer {token}"},
+                                params={"$filter": f"RouteName/Zh_tw eq '{route}'", "$format": "JSON"}, timeout=30)
+        if response.status_code != 429:
+            response.raise_for_status()
+            return response.json()
+        time.sleep(15 * (attempt + 1))
+    response.raise_for_status()
+
+
+def days_of(trip):
+    service = trip.get("ServiceDay") or {}
+    return "".join("1" if service.get(day) else "0" for day in DAYS)
+
+
+def trips_through(schedule, first, wanted):
+    """每一班車經過 first 的時間，以及之後各個 wanted 站的時間。"""
+    trips = []
+    for trip in schedule.get("Timetables") or []:
+        stops = [(stop["StopName"]["Zh_tw"], stop.get("DepartureTime") or stop.get("ArrivalTime"))
+                 for stop in sorted(trip["StopTimes"], key=lambda stop: stop["StopSequence"])]
+        names = [name for name, _ in stops]
+        if first not in names:
+            continue
+        index = names.index(first)
+        later = {name: clock for name, clock in stops[index + 1:] if name in wanted and clock}
+        trips.append({"days": days_of(trip), "at": stops[index][1], "stops": later})
+    return sorted(trips, key=lambda trip: trip["at"])
+
+
+def main():
+    token = get_token()
+    routes = []
+    for route in ROUTES:
+        for schedule in fetch(route, token):
+            trips = trips_through(schedule, STOP, KEY_STOPS)
+            if trips:
+                routes.append({"route": route, "subroute": schedule["SubRouteName"]["Zh_tw"],
+                               "direction": schedule["Direction"], "trips": trips})
+        time.sleep(1.5)  # TDX 有頻率限制
+    transfer = []
+    for schedule in fetch(TRANSFER["route"], token):
+        trips = trips_through(schedule, TRANSFER["from"], [TRANSFER["to"]])
+        if any(TRANSFER["to"] in trip["stops"] for trip in trips):
+            transfer.append({"subroute": schedule["SubRouteName"]["Zh_tw"], "direction": schedule["Direction"], "trips": trips})
+    payload = {"_source": "TDX 運輸資料流通服務平臺（新竹市公車時刻表）", "built_at": int(time.time()),
+               "stop": STOP, "routes": routes, "transfer": {**TRANSFER, "schedules": transfer}}
+    OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{len(routes)} 條子路線、{sum(len(r['trips']) for r in routes)} 班 → {OUT}")
+
+
+if __name__ == "__main__":
+    main()

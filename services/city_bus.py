@@ -4,6 +4,7 @@ import requests
 from pathlib import Path
 
 from services.TDX_request import get_token
+from services.city_bus_schedule import load_schedule, next_departure, route_guide, todays_times, transfer_guide
 
 BASE_URL = "https://tdx.transportdata.tw/api/basic"
 
@@ -67,13 +68,13 @@ def get_arrivals(config):
     city = config["city"]
     stop_name = config["stop_name"]
 
-    # route -> {direction: 目的地}
-    # 同一條路線可能同時服務兩個目的地（例如 182 兩個方向），
+    # route -> {direction: [目的地]}
+    # 同一條路線可能服務好幾個目的地（例如 182 兩個方向；往市區的 182 也是去巨城的第一段），
     # 整理成這個結構才能一次查完、再分派到正確的目的地。
     wanted = {}
     for dest, entries in config["destinations"].items():
         for e in entries:
-            wanted.setdefault(e["route"], {})[e["direction"]] = dest
+            wanted.setdefault(e["route"], {}).setdefault(e["direction"], []).append(dest)
 
     results = {dest: [] for dest in config["destinations"]}
 
@@ -99,19 +100,17 @@ def get_arrivals(config):
     # print(data)
     for item in data:
         route = item["RouteName"]["Zh_tw"]
-        dest = wanted.get(route, {}).get(item.get("Direction"))
-        if dest is None:
-            continue
-
         text, minutes = _format_wait(item)
         plate = item.get("PlateNumb")
-        results[dest].append({
-            "route": route,
-            "text": text,
-            "minutes": minutes,
-            "plate": plate if plate and plate != "-1" else None,
-            "is_last": item.get("IsLastBus", False),
-        })
+        for dest in wanted.get(route, {}).get(item.get("Direction"), []):
+            results[dest].append({
+                "route": route,
+                "text": text,
+                "minutes": minutes,
+                "plate": plate if plate and plate != "-1" else None,
+                "is_last": item.get("IsLastBus", False),
+                "status": item.get("StopStatus"),
+            })
 
     # 同一條路線可能有多個子路線（SubRoute），各自回報一筆。
     # 對使用者而言只關心「這條線幾分鐘後來」，所以每條路線只留最快的。
@@ -133,3 +132,57 @@ def get_arrivals(config):
         results[dest] = merged
 
     return results
+
+# 這些狀態代表今天不會停或不營運，不用時刻表補「下一班」
+NO_SERVICE = {2, 4}
+
+
+def city_board(config, now, arrivals=None, data=None):
+    """每個目的地、每條路線的狀態：有即時到站就用即時；沒有就用時刻表補上下一班或「末班已走」。
+
+    伺服器沒有 TDX 金鑰或連不上時 arrivals 是空的，整張表都由時刻表算出來。
+    """
+    data = data or load_schedule()
+    live = get_arrivals(config) if arrivals is None else arrivals
+    board = {}
+    for dest, entries in config["destinations"].items():
+        rows = {row["route"]: row for row in live.get(dest, [])}
+        merged = []
+        for entry in entries:
+            row = dict(rows.get(entry["route"]) or {"route": entry["route"], "text": "", "minutes": None,
+                                                   "plate": None, "is_last": False, "status": None})
+            row["direction"] = entry["direction"]
+            if row["minutes"] is None and row.get("status") not in NO_SERVICE:
+                upcoming = next_departure(entry["route"], entry["direction"], now, data)
+                if upcoming:
+                    row["next_time"], row["next_minutes"] = upcoming["time"], upcoming["minutes"]
+                elif row.get("status") == 3 or todays_times(entry["route"], entry["direction"], now, data):
+                    row["last_gone"] = True
+                elif not row["text"]:
+                    row["text"] = "今日未營運"
+            merged.append(row)
+        # 即時到站的排前面，再來是時刻表的下一班，最後是末班已走、今日未營運
+        merged.sort(key=lambda row: (0, row["minutes"]) if row["minutes"] is not None
+                    else (1, row["next_minutes"]) if "next_minutes" in row else (2, 0))
+        board[dest] = merged
+    return board
+
+
+def city_guides(config, now, data=None):
+    """各目的地建議在哪一站下車、大約坐多久；去巨城另外附上轉乘綠線的資訊。"""
+    data = data or load_schedule()
+    guides = {}
+    for dest, guide in config.get("guides", {}).items():
+        routes = [found for entry in config["destinations"].get(dest, [])
+                  if (found := route_guide(entry["route"], entry["direction"], guide["alight"], data))]
+        guides[dest] = {"routes": routes, "note": guide.get("note", ""),
+                        "transfer": transfer_guide(now, data) if guide.get("transfer") else None}
+    return guides
+
+
+def city_timetables(config, now, data=None):
+    """今天各路線經過清華大學站的完整班表。"""
+    data = data or load_schedule()
+    return {dest: [{"route": entry["route"], "direction": entry["direction"],
+                    "times": todays_times(entry["route"], entry["direction"], now, data)} for entry in entries]
+            for dest, entries in config["destinations"].items()}

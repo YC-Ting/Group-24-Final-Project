@@ -34,9 +34,11 @@ from services.transport_view import search_places, transport_geometry
 from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
 from services.calendar_store import CalendarStore
 from services.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
-                                 is_expired, load_campus_bus, load_nanda, nanda_departures, now_tw, scheduled_campus_trips)
+                                 campus_day_timetable, has_departures, is_expired, load_campus_bus, load_nanda, nanda_departures,
+                                 now_tw, scheduled_campus_trips)
 from services.campus_render import building_at, campus_scene, map_details
-from services.city_bus import get_arrivals, load_config
+from services.campus_route import walking_route
+from services.city_bus import city_board, city_guides, city_timetables, load_config
 from services.expense_math import calculate_balances, minimize_transfers, parse_money
 from services.expense_export import transfers_csv
 from services.expense_store import ExpenseStore
@@ -412,14 +414,27 @@ def read_action(action, params, db, email, pid, calendar, expenses):
                 "entries": [entry for entry in entries if entry.get("kind") != "transfer"], "completed": completed,
                 "settlement": settlement_data, "balances": balances, "invitees": invites,
                 "receipt_ai": receipt_scan.ai_enabled(), **export}
+    if action == "route":
+        # App 內步行導航：在校園道路上找路線，不跳到外部地圖
+        origin = (float(params["from_lon"]), float(params["from_lat"]))
+        destination = (float(params["to_lon"]), float(params["to_lat"]))
+        if not all(-180 <= lon <= 180 and -90 <= lat <= 90 for lon, lat in (origin, destination)):
+            raise ValueError()
+        return walking_route(origin, destination)
     if action == "transport":
-        bus, shuttle = load_campus_bus(), load_nanda()
+        bus, shuttle, city = load_campus_bus(), load_nanda(), load_config()
         return {"bikes": campus_bike_stations(wait_seconds=2),
                 "campus": {stop: [{**row, "time": row["time"].strftime("%H:%M")} for row in campus_arrivals(stop, now, bus, limit=8)]
                            for stop in bus["stops"]},
                 "shuttle": {direction: [{**row, "time": row["time"].strftime("%H:%M")} for row in nanda_departures(direction, now, shuttle)]
                             for direction in shuttle["directions"]},
-                "expired": is_expired(now, bus) or is_expired(now, shuttle), "city": get_arrivals(load_config())}
+                # 時刻表視窗：校園公車各發車站今天的完整班表
+                "campus_timetable": {stop: campus_day_timetable(stop, now, bus) for stop in bus["stops"]
+                                     if has_departures(stop, now, bus)},
+                "expired": is_expired(now, bus) or is_expired(now, shuttle),
+                # 對外公車：即時到站，沒有就用時刻表補下一班；附上建議下車站與今天的班表
+                "city": city_board(city, now), "city_guides": city_guides(city, now),
+                "city_timetables": city_timetables(city, now)}
     raise HTTPException(404)
 
 
