@@ -148,7 +148,16 @@ button.person-marker { cursor: pointer; }
   top: calc(var(--map-top) + 54px); right: var(--map-side); bottom: auto;
   flex-direction: row-reverse;
 }
-.map-screen .campus-locate {width: 46px; height: 46px; font-size: 24px}
+.map-screen .campus-locate {width: 46px; height: 46px; padding: 0; transition: transform .15s, background .15s}
+/* 定位鈕：導航箭頭，按下時縮一下；定位中箭頭會輕輕呼吸 */
+.campus-locate svg {width: 22px; height: 22px; overflow: visible}
+.campus-locate .locate-arrow {fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; transform: rotate(45deg); transform-origin: 12px 12px}
+.map-screen .campus-locate:hover {background: #f1f4ec}
+.map-screen .campus-locate:active {transform: scale(.92)}
+.map-screen .campus-locate:focus-visible {outline: 3px solid #a3bbad; outline-offset: 2px}
+.campus-locate:disabled .locate-arrow {animation: campus-locate-pulse 1s ease-in-out infinite}
+@keyframes campus-locate-pulse {50% {opacity: .35}}
+@media (prefers-reduced-motion: reduce) {.campus-locate:disabled .locate-arrow {animation: none; opacity: .5}}
 .map-screen .campus-location-status {width: max-content; border-radius: 14px; background: var(--paper, #fbf9f1); box-shadow: 0 10px 30px rgb(36 56 49 / .2)}
 .map-screen .campus-map .maplibregl-ctrl-bottom-right {bottom: var(--map-bottom); right: var(--map-side)}
 .map-screen .campus-map .maplibregl-ctrl-attrib {margin: 0; border-radius: 12px; font-size: 10px}

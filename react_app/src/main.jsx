@@ -2,7 +2,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
 import {invalidate, prefetch, query, request, useData, usePending} from './api';
-import Map from './Map';
+import Map, {CatLoader} from './Map';
 import {Avatar} from './ui';
 import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
@@ -233,14 +233,15 @@ function Friends({token, revision, act, t, profile, setPing}) {
             <strong>{item.name}</strong>
             {item.department && <span className="friend-department">{item.department}</span>}
           </div>
-          <button type="button" className="secondary icon-button" onClick={async () => {
+          {/* 兩顆按鈕都寫出文字，不必猜用途 */}
+          <button type="button" className="secondary friend-action" onClick={async () => {
             if (await act('poke', {id: item.id})) setPing({text: t('已向{0}打招呼').replace('{0}', item.name)});
-          }} aria-label={t('向{0}打招呼').replace('{0}', item.name)} title={t('打招呼')}>
-            <Icon name="wave"/>
+          }} aria-label={t('向{0}打招呼').replace('{0}', item.name)}>
+            <Icon name="wave" size={18}/><span>{t('打招呼')}</span>
           </button>
-          <button type="button" className="secondary icon-button" onClick={() => setId(item.id)}
-            aria-label={item.name + ' · ' + t('好友課表')} title={t('好友課表')}>
-            <Icon name="calendar"/>
+          <button type="button" className="secondary friend-action" onClick={() => setId(item.id)}
+            aria-label={item.name + ' · ' + t('好友課表')}>
+            <Icon name="calendar" size={18}/><span>{t('課表')}</span>
           </button>
         </li>)}
       </ul>
@@ -260,6 +261,17 @@ function Schedule({token, revision, act, t}) {
   </>;
 }
 
+// 上次讀到的名片存在這台裝置：下次打開時先用它把整個 App 畫出來，
+// 不必等伺服器（Render 免費方案冷啟動可能要一分鐘）回應才能點分頁。
+const ACCOUNT_KEY = 'nthu-friends-account:';
+function cachedAccount(userId) {
+  try {
+    return userId ? JSON.parse(localStorage.getItem(ACCOUNT_KEY + userId)) : null;
+  } catch {
+    return null;
+  }
+}
+
 function App() {
   const install = useAppInstall();
   const [client, setClient] = useState(null);
@@ -277,11 +289,21 @@ function App() {
   // 'required'：第一次使用一定要看完；'replay'：從個人檔案重看，可以略過
   const [tutorial, setTutorial] = useState(false);
   const token = session?.access_token;
-  const {data: account, error} = useData('profile', token, revision);
+  const userId = session?.user?.id;
+  const {data: freshAccount, error} = useData('profile', token, revision);
+  useEffect(() => {
+    if (!userId || !freshAccount) return;
+    try {
+      if (freshAccount.profile) localStorage.setItem(ACCOUNT_KEY + userId, JSON.stringify({profile: freshAccount.profile, name: freshAccount.name}));
+      else localStorage.removeItem(ACCOUNT_KEY + userId);
+    } catch { /* 存不了就下次再等伺服器 */ }
+  }, [userId, freshAccount]);
+  const account = freshAccount || cachedAccount(userId);
+  const profile = account?.profile;
   const [chosenLanguage, setChosenLanguage] = useState(savedLanguage);
   const language = account?.profile?.preferred_language || chosenLanguage || 'zh-TW';
-  // 第一次在這台裝置打開 App（已有名片）也強制看完教學
-  const hasProfile = Boolean(account?.profile);
+  // 第一次在這台裝置打開 App（已有名片）也強制看完教學；以伺服器的資料為準
+  const hasProfile = Boolean(freshAccount?.profile);
   useEffect(() => {
     if (hasProfile && !tutorialDone()) setTutorial(current => current || 'required');
   }, [hasProfile]);
@@ -353,7 +375,7 @@ function App() {
   </div>;
 
   // 還沒建立名片、也還沒選過語言：先問偏好語言
-  if (account && !account.profile && !chosenLanguage) return <div className="app">
+  if (freshAccount && !freshAccount.profile && !chosenLanguage) return <div className="app">
     <LanguagePicker onChoose={key => {
       try {localStorage.setItem(LANGUAGE_KEY, key);} catch { /* 存不了就只在這次使用 */ }
       setChosenLanguage(key);
@@ -361,13 +383,14 @@ function App() {
     {feedback}
   </div>;
 
-  if (!account?.profile) return <div className="app">
+  // 確定還沒有名片才進入建立名片；還不知道（伺服器還沒回應、這台裝置也沒有紀錄）時先進主畫面
+  if (freshAccount && !freshAccount.profile) return <div className="app">
     {backdrop}
     <section className="sheet sheet-static sheet-tall">
-      {account && <PageHeader page="onboarding" t={t}/>}
+      <PageHeader page="onboarding" t={t}/>
       <div className="sheet-body">
-        {!account ? <p role="status">{t('載入中')}</p> : <Profile key="new" profile={null}
-          name={account.name} suggestedCode={account.suggested_code} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
+        {<Profile key="new" profile={null}
+          name={freshAccount.name} suggestedCode={freshAccount.suggested_code} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
             const result = await act('profile', body);
             if (result) setTutorial('required');
             return result;
@@ -381,16 +404,18 @@ function App() {
   const shared = {token, revision, act, t};
   return <div className="app">
     <HandFilter/>
-    <Map key={account.profile.id} active={page === 'map'} {...{token, t, messages, act, setPing}}/>
+    <Map key={userId} active={page === 'map'} me={profile} {...{token, t, messages, act, setPing}}/>
     {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-scroll"><div className="page-inner">
       {page !== 'transport' && <PageHeader page={page} t={t}/>}
-      {page === 'profile' && <Exploration {...{token, revision, t}}/>}
-      {page === 'profile' ? <Profile key={account.profile.id} profile={account.profile}
-        name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
-        install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/> :
+      {page === 'profile' ? !profile ? <section className="card"><CatLoader t={t}/></section> : <>
+        <Profile key={profile.id} profile={profile}
+          name={account.name} t={t} signOut={signOut} setNotice={setNotice} save={body => act('profile', body)}
+          install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/>
+        <Exploration {...{token, revision, t}}/>
+      </> :
         page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared} language={language}/> :
         page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> :
-        <Friends {...shared} profile={account.profile} setPing={setPing}/>}
+        <Friends {...shared} profile={profile} setPing={setPing}/>}
     </div></div></main>}
     {feedback}
     {tutorial && <Tutorial t={t} required={tutorial === 'required'} onClose={() => {

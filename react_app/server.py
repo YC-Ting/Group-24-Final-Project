@@ -437,7 +437,12 @@ def write_action(action, body, db, email, profile, calendar, expenses):
     elif action == "friend-request":
         campus_profiles.send_friend_request(db, pid, body["code"])
     elif action == "poke":
-        pokes.send(db, pid, str(body["id"]))
+        try:
+            pokes.send(db, pid, str(body["id"]))
+        except APIError as exc:
+            # 資料庫還沒建立 pokes 表（migration 20261210_pokes.sql）時給看得懂的說明
+            LOG.warning("Poke failed: %s", getattr(exc, "code", ""))
+            raise ValueError("打招呼功能暫時無法使用，請稍後再試。") from exc
     elif action == "friend-accept":
         campus_profiles.accept_friend_request(db, pid, body["id"])
     elif action in {"course-add", "course-remove", "course-custom"}:

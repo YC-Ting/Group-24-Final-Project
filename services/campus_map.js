@@ -830,6 +830,12 @@ function locationDot(state) {
 }
 
 function syncLocationDot(state) {
+  // 地圖上已經有自己的頭像時就不再畫藍點，避免重疊
+  if ((state.data.people || []).some(person => person.is_me)) {
+    state.locationMarker?.remove();
+    state.locationMarker = null;
+    return;
+  }
   if (!state.map || !state.localPosition) return;
   if (!state.locationMarker) {
     state.locationMarker = new state.lib.Marker({element: locationDot(state)}).setLngLat(state.localPosition).addTo(state.map);
@@ -1028,6 +1034,7 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       if (languageChanged) addLandmarks(state);
       updatePeople(state);
       updateTransport(state);
+      syncLocationDot(state);
     }
     return state.dispose;
   }

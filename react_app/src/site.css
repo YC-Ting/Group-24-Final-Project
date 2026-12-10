@@ -209,12 +209,14 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .backdrop, .map-screen, .map-fallback {position: absolute; inset: 0; width: 100%; height: 100%}
 .backdrop img {width: 100%; height: 100%; object-fit: cover}
 .map-fallback {object-fit: cover}
-.map-screen {
-  overflow: hidden;
-  --map-top: calc(env(safe-area-inset-top) + 10px);
+/* 地圖上的搜尋框、提示、控制鈕都以這組變數排版；定義在 .app，地圖外層的按鈕也吃得到，
+   才不會頂到 iPhone 的瀏海／動態島 */
+.app {
+  --map-top: calc(env(safe-area-inset-top, 0px) + 10px);
   --map-side: max(12px, env(safe-area-inset-right));
   --map-bottom: calc(var(--tabbar-clear) + 66px);
 }
+.map-screen {overflow: hidden}
 
 .toast {
   position: absolute;
@@ -514,7 +516,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 /* 分帳：成員、轉帳完成、封存 */
 .ledger-section {display: grid; gap: .6rem}
 /* 分帳的各區（成員、支出、結算、轉帳）之間拉開距離，中間一條很淡的線 */
-.ledger-section + .ledger-section {margin-top: .5rem; padding-top: 1rem; border-top: 1px solid rgb(45 63 57 / .1)}
+
 .section-title {color: var(--pine-deep); font-size: 1.08rem; font-weight: 800; letter-spacing: .04em}
 .member-actions {display: grid; grid-template-columns: 1fr 1fr; gap: .5rem}
 .member-actions button[aria-expanded="true"] {border-color: var(--pine-deep); background: var(--sage-50)}
@@ -737,7 +739,7 @@ button.danger {color: var(--danger)}
 
 /* ---------- 寬螢幕 ---------- */
 @media (min-width: 900px) {
-  .map-screen {--map-top: 16px}
+  .app {--map-top: 16px}
   /* 寬螢幕有放大縮小鈕，定位鈕排在整組按鈕下方 */
   .app .map-screen .campus-location-control {top: calc(var(--map-top) + 142px)}
   .sheet-static {top: auto; bottom: 8vh; left: 50%; right: auto; width: 440px; transform: translateX(-50%); border-radius: 22px; padding-bottom: 24px; box-shadow: var(--shadow-float)}
@@ -1015,3 +1017,58 @@ input[aria-invalid="true"] {border-color: var(--danger)}
 .departures li.is-now small {color: #3f7a57; font-weight: 700}
 
 .map-search-panel input[type="search"]::-webkit-search-cancel-button {display: none}
+
+/* ── 分帳：每一區是一張有色標的小卡 ── */
+.ledger {gap: 14px}
+.ledger-section {--tone: var(--sage-500); --tint: var(--sage-50); position: relative; padding: 14px 14px 14px 18px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 1px 0 rgb(45 63 57 / .06)}
+.ledger-section::before {content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--tone)}
+.ledger-section.tone-members {--tone: #7aa7a0; --tint: var(--mizu)}
+.ledger-section.tone-expenses {--tone: #c9962f; --tint: #f3ead2}
+.ledger-section.tone-balances {--tone: var(--pine); --tint: var(--moss)}
+.ledger-section.tone-transfers {--tone: #8b86b8; --tint: #e6e4f0}
+.ledger-section.tone-end {--tone: var(--faint); --tint: var(--mist); background: var(--mist)}
+.ledger-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem}
+.ledger-icon {display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--tint); color: var(--pine-deep)}
+.ledger-head .section-title {margin: 0; font-size: 1.02rem}
+.ledger-summary {padding: .15rem .6rem; border-radius: 999px; background: var(--tint); color: var(--pine-deep); font-size: .78rem; font-weight: 700; white-space: nowrap}
+.ledger-empty {margin: 0; color: var(--muted); font-size: .9rem}
+.ledger-section .entries li {padding-left: 0}
+.ledger-section > details {padding: .6rem .8rem; border-radius: 12px; background: var(--tint)}
+.ledger-section > details[open] {background: color-mix(in srgb, var(--tint) 55%, var(--paper))}
+.balances {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.balances li {display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .6rem; padding: .5rem .75rem; border-radius: 12px; background: var(--mist)}
+.balance-name {overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600}
+.balance-tag {padding: .05rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 700}
+.balances .amount {font-variant-numeric: tabular-nums; font-weight: 800}
+.balances .is-receive .balance-tag {background: #dcebdf; color: #3f7a57}
+.balances .is-receive .amount {color: #3f7a57}
+.balances .is-pay .balance-tag {background: #f3dfd7; color: var(--danger)}
+.balances .is-pay .amount {color: var(--danger)}
+.balances .is-even .balance-tag {background: var(--paper); color: var(--muted)}
+.balances .is-even .amount {color: var(--muted)}
+
+.friend-action {display: inline-flex; gap: .3rem; min-height: 36px; padding: 0 .7rem; font-size: .82rem; letter-spacing: 0}
+.friend-action svg {flex: none}
+
+/* ── 地圖載入中：固定的 2D 校園圖（不能拖曳）＋追尾巴的小貓 ── */
+.map-loading {position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--mist)}
+.map-loading img {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.85); pointer-events: none; user-select: none; -webkit-user-drag: none}
+.map-loading::after {content: ""; position: absolute; inset: 0; background: rgb(238 240 230 / .35)}
+.map-loading .cat-loader {position: relative; z-index: 1; padding: 16px 28px 18px; border-radius: 22px; background: rgb(251 249 241 / .94); box-shadow: var(--shadow-float); margin-bottom: var(--tabbar-clear)}
+.cat-loader {display: grid; justify-items: center; gap: 6px; color: var(--pine-deep); font-weight: 700; letter-spacing: .04em}
+.cat-loader svg {width: 96px; height: 96px}
+.cat-track {fill: none; stroke: var(--sage-100); stroke-width: 5; stroke-dasharray: 2 9; stroke-linecap: round}
+.cat-runner {transform-origin: 60px 60px; animation: cat-run 1.6s linear infinite}
+.cat-body {fill: var(--pine)}
+.cat-tail {fill: none; stroke: var(--pine); stroke-width: 3; stroke-linecap: round; transform-origin: -15px 1px; animation: cat-tail .4s ease-in-out infinite alternate}
+.cat-leg {fill: none; stroke: var(--pine); stroke-width: 2.6; stroke-linecap: round; animation: cat-legs .2s steps(2) infinite}
+.cat-eye {fill: var(--paper)}
+.cat-dots i {font-style: normal; animation: cat-dot 1.2s infinite}
+.cat-dots i:nth-child(2) {animation-delay: .2s}
+.cat-dots i:nth-child(3) {animation-delay: .4s}
+@keyframes cat-run {to {transform: rotate(360deg)}}
+@keyframes cat-tail {to {transform: rotate(-18deg)}}
+@keyframes cat-legs {50% {transform: translateX(1.5px)}}
+@keyframes cat-dot {0%, 20% {opacity: .15} 50% {opacity: 1} 100% {opacity: .15}}
+@media (prefers-reduced-motion: reduce) {.cat-runner, .cat-tail, .cat-leg, .cat-dots i {animation: none}}

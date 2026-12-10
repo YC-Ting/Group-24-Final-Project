@@ -35,6 +35,27 @@ function directionsUrl(place) {
   return 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + place.lat + ',' + place.lon;
 }
 
+// 載入中的小貓：沿著圓圈追著自己的尾巴跑
+export function CatLoader({t, label = '載入中'}) {
+  return <div className="cat-loader" role="status" aria-live="polite">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle className="cat-track" cx="60" cy="60" r="38"/>
+      <g className="cat-runner">
+        <g transform="translate(60 19) scale(1.2)">
+          <path className="cat-tail" d="M-15 1c-8 0-12-7-7-12"/>
+          <ellipse className="cat-body" cx="-4" cy="2" rx="12" ry="7.5"/>
+          <path className="cat-body" d="M4.5-8 5.5-16 10-10ZM11-10l5-6 .5 8.5Z"/>
+          <circle className="cat-body" cx="10" cy="-4" r="7.5"/>
+          <circle className="cat-eye" cx="8.3" cy="-4.6" r="1.3"/>
+          <circle className="cat-eye" cx="12.8" cy="-4.6" r="1.3"/>
+          <path className="cat-leg" d="M-12 8l-2 5M-5 9l0 5M3 8l2 5M8 7l2 4"/>
+        </g>
+      </g>
+    </svg>
+    <span>{t(label)}<span className="cat-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>
+  </div>;
+}
+
 let placesPromise;
 function loadPlaces() {
   placesPromise ||= fetch(API_BASE + '/campus-search.json').then(response => {
@@ -88,7 +109,7 @@ function PlaceSearch({t, onPick, onClose}) {
 }
 
 // 地圖一直掛在最底層；切到其他分頁時只隱藏地圖自己的頂列與面板，地圖不必重新載入。
-export default function Map({token, t, messages, active, act, setPing}) {
+export default function Map({token, t, messages, active, act, setPing, me}) {
   const ref = useRef(null);
   const runtime = useRef(null);
   const [map, setMap] = useState(null);
@@ -107,14 +128,25 @@ export default function Map({token, t, messages, active, act, setPing}) {
   const [checkIn, setCheckIn] = useState('');  // 剛打卡的建築，顯示幾秒後消失
   const [poking, setPoking] = useState(false);
   const alerted = useRef(new Set());           // 這次開啟 App 已經提醒過「在附近」的好友
+  const [ready, setReady] = useState(false);   // 3D 地圖畫好之前先蓋一張固定的 2D 地圖
+  const [position, setPosition] = useState(null);  // 自己的位置：只在自己的地圖上顯示，分享狀態時才上傳
+  const settingsRef = useRef({online, activity});
+  settingsRef.current = {online, activity};
 
   useEffect(() => {
     let alive = true;
     import(/* @vite-ignore */ MODULE_PATH).then(module => {
       if (alive) setRenderer(() => module.default);
     }).catch(() => {
-      if (alive) setError('3D 地圖無法啟動 · 平面地圖');
+      if (alive) {setError('3D 地圖無法啟動 · 平面地圖'); setReady(true);}
     });
+    // 3D 地圖第一次畫完時，地圖模組會拿掉 .is-loading；太久沒好（網路慢、裝置不支援）就改用可拖曳的 2D 地圖
+    const giveUp = setTimeout(() => {if (alive) setReady(true);}, 25_000);
+    const observer = new MutationObserver(() => {
+      const container = ref.current?.querySelector('.campus-map');
+      if (container && !container.classList.contains('is-loading')) setReady(true);
+    });
+    if (ref.current) observer.observe(ref.current, {subtree: true, attributes: true, attributeFilter: ['class']});
     const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=11'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
@@ -124,10 +156,13 @@ export default function Map({token, t, messages, active, act, setPing}) {
     });
     return () => {
       alive = false;
+      clearTimeout(giveUp);
+      observer.disconnect();
       runtime.current?.();
       links.forEach(link => link.remove());
     };
   }, []);
+
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,10 +185,17 @@ export default function Map({token, t, messages, active, act, setPing}) {
     return () => {controller.abort(); clearInterval(timer);};
   }, [token, t.language]);
 
+  // 自己的頭像一直顯示；沒有分享狀態時，狀態後面加上「（未公開）」，位置也不會上傳
+  const serverMe = online ? (map?.people || []).find(person => person.is_me) : null;
+  const localMe = position && me && !serverMe ? {id: me.id || 'me', is_me: true, name: me.name || '', avatar: me.avatar || '',
+    lat: position.lat, lon: position.lon, age: 0,
+    activity: online ? t(activity || '在線') : t(activity || '在線') + '（' + t('未公開') + '）'} : null;
+  const shownPeople = [...(map?.people || []).filter(person => !person.is_me || person === serverMe), ...(localMe ? [localMe] : [])];
+
   useEffect(() => {
     if (!renderer || !ref.current) return;
     runtime.current = renderer({
-      data: {...map, people: (map?.people || []).filter(person => online || !person.is_me),
+      data: {...map, people: shownPeople,
         center, center_mode: center === CAMPUS ? 'campus' : 'device', focus,
         visited: map?.visited || [], style, density, online, messages, bikes: map?.bikes || [], bus_trips: map?.bus_trips || [], bus_stops: map?.bus_stops || []},
       parentElement: ref.current,
@@ -167,18 +209,26 @@ export default function Map({token, t, messages, active, act, setPing}) {
         }
       },
     });
-  }, [renderer, map, center, style, density, online, messages, focus]);
+  }, [renderer, map, center, style, density, online, messages, focus, position, me, activity]);
 
+  // 一打開就開始定位（會跳出權限詢問）；位置只用來在自己的地圖上畫頭像，
+  // 要按「分享狀態」才會上傳給好友。
   useEffect(() => {
-    if (!online) return;
+    if (!navigator.geolocation) return;
     let alive = true;
     let lastSent = 0;
+    let centered = false;
     const id = navigator.geolocation.watchPosition(({coords}) => {
-      if (!alive || Date.now() - lastSent < 5000) return;
-      lastSent = Date.now();
+      if (!alive) return;
       const {latitude: lat, longitude: lon, accuracy} = coords;
-      if (lat > 24.774 && lat < 24.813 && lon > 120.967 && lon < 121.017) setCenter({lat, lon});
-      request('presence', token, {online: true, lat, lon, accuracy, activity, mode: activity ? 'custom' : 'auto'}, undefined, {quiet: true})
+      const onCampus = lat > 24.774 && lat < 24.813 && lon > 120.967 && lon < 121.017;
+      setPosition(current => current && Math.abs(current.lat - lat) < 1e-6 && Math.abs(current.lon - lon) < 1e-6 ? current : {lat, lon, accuracy});
+      if (onCampus && !centered) {centered = true; setCenter({lat, lon});}
+      const {online: sharing, activity: status} = settingsRef.current;
+      if (!sharing || Date.now() - lastSent < 5000) return;
+      lastSent = Date.now();
+      if (onCampus) setCenter({lat, lon});
+      request('presence', token, {online: true, lat, lon, accuracy, activity: status, mode: status ? 'custom' : 'auto'}, undefined, {quiet: true})
         .then(result => {
           // 今天第一次走進這棟建築：提示一下，地圖上也立刻標成已探索
           const visit = result?.checked_in;
@@ -187,19 +237,27 @@ export default function Map({token, t, messages, active, act, setPing}) {
           setMap(current => current && {...current, visited: [...new Set([...(current.visited || []), visit.building])]});
         })
         .catch(error => {if (alive) setError(error.message);});
-    }, () => {if (alive) setError('目前無法取得位置，請再試一次');});
+    }, () => {if (alive && settingsRef.current.online) setError('目前無法取得位置，請再試一次');},
+    {enableHighAccuracy: true, maximumAge: 10_000});
     return () => {
       alive = false;
       navigator.geolocation.clearWatch(id);
     };
-  }, [online, token, activity]);
+  }, [token]);
+
+  // 剛打開分享時立刻上傳一次，不必等下一次定位更新
+  useEffect(() => {
+    if (!online || !position) return;
+    request('presence', token, {online: true, lat: position.lat, lon: position.lon, accuracy: position.accuracy,
+      activity, mode: activity ? 'custom' : 'auto'}, undefined, {quiet: true}).catch(error => setError(error.message));
+  }, [online, activity]);
 
   // 分享狀態時，好友走到附近就提醒一次（每位好友每次開啟 App 最多一次）
   useEffect(() => {
-    if (!online || center === CAMPUS || !map?.people) return;
+    if (!online || !position || !map?.people) return;
     for (const person of map.people) {
       if (person.is_me || (person.age || 0) > NEARBY_FRESH_SECONDS || alerted.current.has(person.id)) continue;
-      const distance = meters(center, person);
+      const distance = meters(position, person);
       if (distance > NEARBY_METERS) continue;
       alerted.current.add(person.id);
       setPing({text: t('{0} 就在附近（約 {1} 公尺）').replace('{0}', person.name).replace('{1}', distance), sticky: true,
@@ -208,7 +266,7 @@ export default function Map({token, t, messages, active, act, setPing}) {
       navigator.vibrate?.([60, 40, 60]);
       break;
     }
-  }, [online, center, map]);
+  }, [online, position, map]);
 
   function share(next) {
     if (next && !navigator.geolocation) {
@@ -217,10 +275,7 @@ export default function Map({token, t, messages, active, act, setPing}) {
     }
     setError('');
     setOnline(next);
-    if (!next) {
-      setCenter(CAMPUS);
-      request('presence', token, {online: false}, undefined, {quiet: true}).catch(error => setError(error.message));
-    }
+    if (!next) request('presence', token, {online: false}, undefined, {quiet: true}).catch(error => setError(error.message));
   }
 
   useEffect(() => {
@@ -265,15 +320,23 @@ export default function Map({token, t, messages, active, act, setPing}) {
         </div>
         <div className="campus-location-control">
           <div className="campus-location-status" role="status" hidden/>
-          <button className="campus-locate" type="button" aria-label={t('我的位置')}>◎</button>
+          <button className="campus-locate" type="button" aria-label={t('我的位置')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path className="locate-arrow" d="M12 3.2 18.6 19a.5.5 0 0 1-.7.6L12 16.4l-5.9 3.2a.5.5 0 0 1-.7-.6Z"/>
+            </svg>
+          </button>
         </div>
       </div></div>
+      {!ready && <div className="map-loading">
+        <img src="/app/static/campus-preview.webp" alt={mapLabel}/>
+        <CatLoader t={t} label="地圖載入中"/>
+      </div>}
     </div>
     {active && <>
-      {searching ? <PlaceSearch t={t} onPick={pick} onClose={() => setSearching(false)}/> :
+      {ready && (searching ? <PlaceSearch t={t} onPick={pick} onClose={() => setSearching(false)}/> :
         <button type="button" className="map-search-button" onClick={() => {setSearching(true); setSettings(false);}}>
           <Icon name="search" size={20}/><span>{t('搜尋地點')}</span>
-        </button>}
+        </button>)}
       {!searching && <p className="map-chip">{count}</p>}
       {!searching && error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
       {!searching && checkIn && !error && <p className="map-chip map-chip-checkin" role="status">
