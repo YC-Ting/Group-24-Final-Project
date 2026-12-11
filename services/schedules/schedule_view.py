@@ -7,7 +7,7 @@ from services.schedules.calendar_model import DAY_MINUTES, layout_blocks, minute
 from services.schedules.schedule import DAY_ORDER, PERIOD_ORDER, PERIOD_TIMES
 
 
-PERIOD_SPANS = tuple(PERIOD_TIMES[period].split("-") for period in PERIOD_ORDER)
+PERIOD_SPANS = tuple(val.split("-") for val in PERIOD_TIMES.values())
 PREVIOUS_PERIOD_END = {minute(start): minute(end)
                        for (_, end), (start, _) in zip(PERIOD_SPANS, PERIOD_SPANS[1:])}
 

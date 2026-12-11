@@ -43,10 +43,10 @@ def minute(text):
 
 
 def clock(value):
-    return f"{value // 60:02d}:{value % 60:02d}"
+    return f"{(value // 60):02d}:{(value % 60):02d}"
 
 
-def class_blocks(day, courses, display_title=lambda course: course["course_name"], *, merge_consecutive=False):
+def class_blocks(day: date, courses, display_title=lambda course: course["course_name"], *, merge_consecutive=False):
     weekday = DAY_ORDER[day.weekday()]
     blocks = []
     for course in courses:

@@ -38,9 +38,10 @@ def _read_state():
     return state
 
 
-def _replace_json(path, data):
+def _replace_json(data):
     """Keep readers on the previous complete version until a new one is ready."""
     temporary = None
+    path = REQUEST_DATA
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
             temporary = Path(file.name)
@@ -52,7 +53,7 @@ def _replace_json(path, data):
 
 
 def _write_state(state):
-    _replace_json(REQUEST_DATA, state)
+    _replace_json(state)
 
 
 def _validated_courses(content):
