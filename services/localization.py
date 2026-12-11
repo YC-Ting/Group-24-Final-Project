@@ -95,7 +95,7 @@ def activity_display(activity, language):
     match = re.fullmatch(r"正在上(.+)課", activity or "")
     if match:
         # Import lazily so course loading remains independent of display language.
-        from services.schedule import load_courses
+        from services.schedules.schedule import load_courses
         name = match[1]
         course = next((course for course in load_courses().values() if course["course_name"] == name), None)
         title = course_display(course, language)["display_name"] if course else catalogue.get(name, name)

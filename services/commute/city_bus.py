@@ -3,8 +3,8 @@ import requests
 
 from pathlib import Path
 
-from services.TDX_request import get_token
-from services.city_bus_schedule import load_schedule, next_departure, route_guide, todays_times, transfer_guide
+from services.api.tdx import get_token
+from services.commute.city_bus_schedule import load_schedule, next_departure, route_guide, todays_times, transfer_guide
 
 BASE_URL = "https://tdx.transportdata.tw/api/basic"
 

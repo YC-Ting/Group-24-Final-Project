@@ -198,7 +198,7 @@ function addCampusTerrain(state) {
     type: "raster-dem", encoding: "terrarium", tileSize: 256, minzoom: 14, maxzoom: 14,
     bounds: [120.959473, 24.766785, 121.02539, 24.806681],
     tiles: [`${LOCAL_ASSETS.href}terrain/{z}/{x}/{y}.png`],
-    attribution: `${translate(state, "高程資料")}: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>`,
+    attribution: `${tr(state, "高程資料")}: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>`,
   });
   map.setTerrain({source: "campus-elevation", exaggeration: CAMPUS_TERRAIN_EXAGGERATION});
   // Shade the ground above the land colors, below water, paths and buildings.
@@ -340,9 +340,9 @@ function addTransportModels(state) {
 }
 
 function transportTitle(state, item) {
-  const line = item.line ? translate(state, item.line) : "";
-  if (item.type === "stop") return translate(state, "校巴站牌 · {0}{1}", translate(state, item.name), line ? translate(state, "（{0}）", line) : "");
-  return item.type === "bike" ? `YouBike · ${translate(state, item.name)}` : translate(state, "校巴{0} · 估計位置", line);
+  const line = item.line ? tr(state, item.line) : "";
+  if (item.type === "stop") return tr(state, "校巴站牌 · {0}{1}", tr(state, item.name), line ? tr(state, "（{0}）", line) : "");
+  return item.type === "bike" ? `YouBike · ${tr(state, item.name)}` : tr(state, "校巴{0} · 估計位置", line);
 }
 
 function transportDetails(state, item) {
@@ -352,13 +352,13 @@ function transportDetails(state, item) {
   content.append(title);
   const details = item.type === "bike"
     ? item.can_rent == null
-      ? [translate(state, "暫無即時站況")]
-      : [translate(state, "{0} 輛可借 · {1} 格可還", item.can_rent, item.can_return),
+      ? [tr(state, "暫無即時站況")]
+      : [tr(state, "{0} 輛可借 · {1} 格可還", item.can_rent, item.can_return),
         `${item.updated_at} · ${item.source}`]
     : item.type === "stop"
-      ? [translate(state, "校園公車停靠站。發車資訊可到通勤頁查看。")]
-      : [translate(state, "{0} 自{1}發車 · 下一站 {2}", item.departure, translate(state, item.origin), translate(state, item.next_stop)),
-        translate(state, "依班表與道路距離推算，非 GPS 即時位置")];
+      ? [tr(state, "校園公車停靠站。發車資訊可到通勤頁查看。")]
+      : [tr(state, "{0} 自{1}發車 · 下一站 {2}", item.departure, tr(state, item.origin), tr(state, item.next_stop)),
+        tr(state, "依班表與道路距離推算，非 GPS 即時位置")];
   for (const text of details) {
     const row = document.createElement("div");
     row.textContent = text;
@@ -450,26 +450,26 @@ function addLandmarks(state) {
     const element = document.createElement("button");
     element.type = "button";
     element.className = `landmark-marker ${landmark.kind}`;
-    const label = translate(state, landmark.name);
+    const label = tr(state, landmark.name);
     element.textContent = label;
-    element.setAttribute("aria-label", translate(state, "查看{0}介紹", label));
+    element.setAttribute("aria-label", tr(state, "查看{0}介紹", label));
     element.addEventListener("click", event => {
       event.stopPropagation();
       const content = document.createElement("div");
       const title = document.createElement("strong");
       title.textContent = label;
       const description = document.createElement("p");
-      description.textContent = translate(state, landmark.description);
+      description.textContent = tr(state, landmark.description);
       const source = document.createElement("a");
       source.href = landmark.source;
       source.target = "_blank";
       source.rel = "noopener noreferrer";
-      source.textContent = translate(state, "清華官方圖片與介紹 ↗");
+      source.textContent = tr(state, "清華官方圖片與介紹 ↗");
       content.append(title);
       if (landmark.photo) {
         const photo = document.createElement("img");
         photo.src = landmark.photo;
-        photo.alt = translate(state, "{0}照片", label);
+        photo.alt = tr(state, "{0}照片", label);
         photo.loading = "lazy";
         photo.className = "landmark-photo";
         const credit = document.createElement("a");
@@ -477,7 +477,7 @@ function addLandmarks(state) {
         credit.target = "_blank";
         credit.rel = "noopener noreferrer";
         credit.className = "landmark-credit";
-        credit.textContent = translate(state, "照片：{0}", landmark.author);
+        credit.textContent = tr(state, "照片：{0}", landmark.author);
         const license = document.createElement("a");
         license.href = "https://creativecommons.org/licenses/by-sa/4.0/";
         license.target = "_blank";
@@ -509,7 +509,7 @@ function updateLabels(state) {
     const element = document.createElement("div");
     element.className = `building-label${place.priority > 0 ? " is-key" : ""}`;
     element.textContent = state.data.messages?.[place.name] || place.display_name;
-    element.setAttribute("aria-label", translate(state, place.name));
+    element.setAttribute("aria-label", tr(state, place.name));
     const marker = new state.lib.Marker({element, anchor: "center", pitchAlignment: "viewport"})
       .setLngLat([place.lon, place.lat]).addTo(state.map);
     return {marker, element, place};
@@ -749,7 +749,7 @@ function drawCampusPreview(state) {
     const place = map.labels.find(item => item.name === landmark.name) || landmark;
     if (place.lon == null || place.lat == null) continue;
     const [x, y] = project([place.lon, place.lat]);
-    const label = translate(state, place.name);
+    const label = tr(state, place.name);
     context.strokeText(label, x, y);
     context.fillText(label, x, y);
   }
@@ -795,7 +795,7 @@ function drawCampusPreview(state) {
   if (selected) {
     const close = document.createElement("button");
     close.type = "button";
-    close.textContent = translate(state, "關閉");
+    close.textContent = tr(state, "關閉");
     close.onclick = () => {
       state.previewTransportSelection = null;
       panel.hidden = true;
@@ -825,7 +825,7 @@ function loadMapLibre() {
 function locationDot(state) {
   const dot = document.createElement("div");
   dot.className = "campus-location-dot";
-  dot.setAttribute("aria-label", translate(state, "我的位置"));
+  dot.setAttribute("aria-label", tr(state, "我的位置"));
   return dot;
 }
 
@@ -946,18 +946,18 @@ function attachLocateButton(state, parentElement) {
   button.addEventListener("click", () => {
     state.manualMapView = true;
     if (!navigator.geolocation || !window.isSecureContext) {
-      showMessage(translate(state, "請用 HTTPS 開啟網站以使用定位"));
+      showMessage(tr(state, "請用 HTTPS 開啟網站以使用定位"));
       resetToCampus(state);
       return;
     }
     button.disabled = true;
-    showMessage(translate(state, "正在取得位置…"), false);
+    showMessage(tr(state, "正在取得位置…"), false);
     navigator.geolocation.getCurrentPosition(({coords}) => {
       button.disabled = false;
       const {longitude: lon, latitude: lat} = coords;
       const [[west, south], [east, north]] = MAP_BOUNDS;
       if (lon < west || lon > east || lat < south || lat > north) {
-        showMessage(translate(state, "你目前在地圖範圍外"));
+        showMessage(tr(state, "你目前在地圖範圍外"));
         return;
       }
       status.hidden = true;
@@ -972,7 +972,7 @@ function attachLocateButton(state, parentElement) {
     }, error => {
       button.disabled = false;
       if (error.code === 1) resetToCampus(state);
-      showMessage(translate(state, error.code === 1 ? "請允許瀏覽器使用位置" : "目前無法取得位置，請再試一次"));
+      showMessage(tr(state, error.code === 1 ? "請允許瀏覽器使用位置" : "目前無法取得位置，請再試一次"));
     }, {maximumAge: 15000, timeout: 10000});
   });
 }
@@ -1075,10 +1075,10 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
     previewCenter: [data.center.lon, data.center.lat], previewZoom: 1,
     labelMarkers: [], peopleMarkers: [], transportMarkers: new Map(), movingBuses: [], styleChoice: data.style, onlineStyleFailed: false};
   parentElement.__campusMapState = state;
-  status.textContent = translate(state, "2D 校園地圖 · 3D 載入中");
-  preview.querySelector("canvas").setAttribute("aria-label", translate(state, "清華大學校園平面地圖"));
+  status.textContent = tr(state, "2D 校園地圖 · 3D 載入中");
+  preview.querySelector("canvas").setAttribute("aria-label", tr(state, "清華大學校園平面地圖"));
   const locate = host.querySelector(".campus-locate");
-  locate.title = translate(state, "定位我的位置");
+  locate.title = tr(state, "定位我的位置");
   locate.setAttribute("aria-label", locate.title);
   attachLocateButton(state, parentElement);
   attachPreviewPan(state);
@@ -1117,12 +1117,12 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       maxZoom: 19,
       maxBounds: MAP_BOUNDS,
       locale: {
-        "NavigationControl.ZoomIn": translate(state, "放大"),
-        "NavigationControl.ZoomOut": translate(state, "縮小"),
-        "NavigationControl.ResetBearing": translate(state, "將地圖轉回正北"),
-        "AttributionControl.ToggleAttribution": translate(state, "切換地圖資料來源"),
-        "AttributionControl.MapFeedback": translate(state, "地圖意見回饋"),
-        "Popup.Close": translate(state, "關閉"),
+        "NavigationControl.ZoomIn": tr(state, "放大"),
+        "NavigationControl.ZoomOut": tr(state, "縮小"),
+        "NavigationControl.ResetBearing": tr(state, "將地圖轉回正北"),
+        "AttributionControl.ToggleAttribution": tr(state, "切換地圖資料來源"),
+        "AttributionControl.MapFeedback": tr(state, "地圖意見回饋"),
+        "Popup.Close": tr(state, "關閉"),
       },
       attributionControl: {compact: compactAttribution},
     });

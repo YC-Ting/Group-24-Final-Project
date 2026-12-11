@@ -2,7 +2,7 @@
 
 import unittest
 
-from services.campus_route import RoadGraph, meters, walking_route
+from services.campus_map.campus_route import RoadGraph, meters, walking_route
 
 
 class RouteTests(unittest.TestCase):

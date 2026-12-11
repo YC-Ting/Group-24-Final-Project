@@ -14,7 +14,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from services.TDX_request import get_token  # noqa: E402
+from services.api.tdx import get_token  # noqa: E402
 
 BASE = "https://tdx.transportdata.tw/api/basic/v2/Bus/Schedule/City/Hsinchu"
 OUT = Path(__file__).resolve().parent.parent / "data" / "city_bus_schedule.json"

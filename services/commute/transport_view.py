@@ -8,10 +8,10 @@
 import math
 from functools import lru_cache
 
-from services.campus_bus import campus_bus_paths, load_campus_bus, load_nanda
-from services.campus_route import street_graph, walking_route
-from services.campus_render import campus_scene
-from services.ubike import NTHU_STATIONS
+from services.campus_map.campus_render import campus_scene
+from services.campus_map.campus_route import street_graph, walking_route
+from services.commute.campus_bus import campus_bus_paths, load_campus_bus, load_nanda
+from services.commute.ubike import NTHU_STATIONS
 
 GENERIC_BUILDING = "校園建築"
 # 示意地圖的範圍：校本部。南大校區的站點在範圍外，前端會畫在左側邊緣並加上箭頭。

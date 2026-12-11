@@ -7,7 +7,7 @@
 from collections import Counter
 from functools import lru_cache
 
-from services.campus_render import building_at, campus_scene
+from services.campus_map.campus_render import building_at, campus_scene
 
 GENERIC_NAME = "校園建築"
 # 定位誤差太大時，可能其實在隔壁棟，不算打卡

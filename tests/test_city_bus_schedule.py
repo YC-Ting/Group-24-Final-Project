@@ -3,8 +3,8 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from services.city_bus import city_board, city_guides, city_timetables
-from services.city_bus_schedule import next_departure, route_guide, todays_times, transfer_guide
+from services.commute.city_bus import city_board, city_guides, city_timetables
+from services.commute.city_bus_schedule import next_departure, route_guide, todays_times, transfer_guide
 
 TW = timezone(timedelta(hours=8))
 THURSDAY = datetime(2026, 12, 10, 14, 30, tzinfo=TW)
@@ -86,8 +86,8 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(city_timetables(CONFIG, THURSDAY, DATA)["往巨城"][0]["times"], ["07:00", "15:00"])
 
     def test_bundled_snapshot_covers_every_configured_route(self):
-        from services.city_bus import load_config
-        from services.city_bus_schedule import load_schedule
+        from services.commute.city_bus import load_config
+        from services.commute.city_bus_schedule import load_schedule
         config, data = load_config(), load_schedule()
         for entries in config["destinations"].values():
             for entry in entries:

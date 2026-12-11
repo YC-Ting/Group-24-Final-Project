@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from services.campus_profiles import friend_connections
+from services.profile.campus_profiles import friend_connections
 
 COOLDOWN = timedelta(seconds=60)
 KEEP = timedelta(days=1)

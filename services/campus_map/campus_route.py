@@ -8,7 +8,7 @@ import heapq
 import math
 from functools import lru_cache
 
-from services.campus_render import campus_scene
+from services.campus_map.campus_render import campus_scene
 
 WALK_METERS_PER_MINUTE = 75     # 一般步行約每小時 4.5 公里
 FAR_FROM_ROAD_METERS = 150      # 起點離最近的道路超過這個距離，提醒使用者路線只是參考
