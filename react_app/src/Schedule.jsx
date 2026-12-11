@@ -1,5 +1,5 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
-import {query, useData} from './api';
+import {query, request, useData} from './api';
 import usePinchZoom from './usePinchZoom';
 import {Icon} from './art';
 
@@ -16,7 +16,7 @@ const clock = value => [Math.floor(value / 60), value % 60].map(x => String(x).p
 const minutes = value => value.split(':').map(Number).reduce((h, m) => h * 60 + m);
 const localDate = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
 const addDays = (value, delta) => new Date(Date.parse(value + 'T00:00:00Z') + delta * 86400000).toISOString().slice(0, 10);
-const monday = () => {
+export const monday = () => {
   const date = localDate();
   return addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 };
@@ -31,23 +31,24 @@ function WeekPicker({week, setWeek, t}) {
   </div>;
 }
 
-function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent}) {
+function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent, columns = [0, 1, 2, 3, 4, 5, 6]}) {
   const [full, setFull] = useState(false);
   const [info, setInfo] = useState(null);  // 點到課程或共同空檔時，彈窗顯示的內容
   const scroller = useRef(null);
   const zoom = usePinchZoom(scroller, {min: .5});  // 兩指可縮小到一半，一次看更多時段
   const hour = 48 * zoom;          // 每小時的高度（px）
   const perMinute = hour / 60;
-  const dates = days.map((_, index) => addDays(week, index));
+  const allDates = days.map((_, index) => addDays(week, index));
+  const dates = columns.map(index => allDates[index]);
   const visible = full ? fullLayout : layout;
   const start = visible?.start ?? (available ? 480 : 420);
   const finish = visible?.finish ?? (available ? 1320 : 1380);
   const hours = (finish - start) / 60;
   return <>
     {available && <label><input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)}/> {t('顯示全天時段')}</label>}
-    <div className="grid-scroll" ref={scroller}><div className="week-grid" style={{'--zoom': zoom}}>
+    <div className="grid-scroll" ref={scroller}><div className="week-grid" style={{'--zoom': zoom, '--days': dates.length}}>
       <div className="day-axis">GMT+8</div>
-      {dates.map((date, i) => <div className={'day-heading' + (date === localDate() ? ' today' : '')} key={date}>{t('星期' + days[i])}<b>{date.slice(5).replace('-', '/')}</b></div>)}
+      {dates.map((date, i) => <div className={'day-heading' + (date === localDate() ? ' today' : '')} key={date}>{t('星期' + days[columns[i]])}<b>{date.slice(5).replace('-', '/')}</b></div>)}
       {!available && <><div className="day-axis">{t('全天')}</div>{dates.map(date => <div className="all-day" key={date}>
         {(data?.[date] || []).filter(block => block.start === 0 && block.end === 1440).map((block, i) => block.event_id && onEvent ?
           <button type="button" className={'all-day-event block-' + block.kind} key={i} onClick={() => onEvent(block.event_id)}>{block.title}</button> :
@@ -59,7 +60,7 @@ function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent
             const title = available ? t('大家都有空') : block.title;
             // 自訂行程點了進入編輯；課程與共同空檔點了跳出資訊彈窗。格子上只放名稱，不放時間。
             const editable = !available && block.event_id && onEvent;
-            const open = () => editable ? onEvent(block.event_id) : setInfo({...block, title, date, day: days[dayIndex], key: Date.now()});
+            const open = () => editable ? onEvent(block.event_id) : setInfo({...block, title, date, day: days[columns[dayIndex]], key: Date.now()});
             return <div tabIndex={0} role="button" aria-label={title}
               className={'time-block block-' + block.kind + (editable ? ' editable' : '')} key={i}
               onClick={open}
@@ -169,10 +170,38 @@ function EventDialog({event, date, act, t, onClose}) {
   </dialog>;
 }
 
+// 週曆要看幾天：手機直式看 3 天最清楚，記在這台裝置上
+const SPAN_KEY = 'nthu-friends-agenda-span';
+const SPANS = [1, 3, 5, 7];
+function savedSpan() {
+  try {
+    const value = Number(localStorage.getItem(SPAN_KEY));
+    return SPANS.includes(value) ? value : (window.matchMedia('(max-width: 520px)').matches ? 3 : 7);
+  } catch {
+    return 7;
+  }
+}
+
+function spanColumns(span, start) {
+  if (span === 7) return [0, 1, 2, 3, 4, 5, 6];
+  if (span === 5) return [0, 1, 2, 3, 4];
+  const first = Math.max(0, Math.min(7 - span, start));
+  return Array.from({length: span}, (_, index) => first + index);
+}
+
 export function Agenda({token, revision, act, t}) {
   const [week, setWeek] = useState(monday);
+  const [span, setSpan] = useState(savedSpan);
+  const todayIndex = (new Date(localDate()).getUTCDay() + 6) % 7;
+  const [start, setStart] = useState(todayIndex);
+  const thisWeek = week === monday();
+  const columns = spanColumns(span, start);
+  function chooseSpan(value) {
+    setSpan(value);
+    try {localStorage.setItem(SPAN_KEY, String(value));} catch { /* 存不了就只在這次使用 */ }
+  }
   const [dialog, setDialog] = useState(null);
-  const {data, error} = useData(query('agenda', {week}), token, revision);
+  const {data, error} = useData(query('agenda', {week, lang: t.language}), token, revision);
   // 每次打開都給新的 key，確保是全新的視窗（會重新 showModal）
   const open = value => setDialog({...value, key: Date.now()});
   function edit(id) {
@@ -181,16 +210,72 @@ export function Agenda({token, revision, act, t}) {
   }
   return <section className="card"><WeekPicker {...{week, setWeek, t}}/>
     {error && <p role="alert">{t(error)}</p>}
-    <button type="button" className="add-event" onClick={() => open({})}>＋ {t('新增行程')}</button>
-    <WeekGrid data={data?.days} layout={data?.layout} onEvent={edit} {...{week, t}}/>
+    <div className="agenda-toolbar">
+      <div className="segmented span-picker" role="group" aria-label={t('顯示天數')}>
+        {SPANS.map(value => <button type="button" key={value} aria-pressed={value === span}
+          onClick={() => chooseSpan(value)}>{t('{0} 天').replace('{0}', value)}</button>)}
+      </div>
+      <button type="button" className="add-event" onClick={() => open({})}>＋ {t('新增行程')}</button>
+    </div>
+    {span < 5 && <div className="day-strip" role="group" aria-label={t('從哪一天開始')}>
+      {days.map((day, index) => <button type="button" key={day} aria-pressed={columns.includes(index)}
+        className={index === todayIndex && thisWeek ? 'is-today' : undefined}
+        onClick={() => setStart(index)}>{t('星期' + day).replace('星期', '')}<small>{addDays(week, index).slice(8)}</small></button>)}
+    </div>}
+    <WeekGrid data={data?.days} layout={data?.layout} onEvent={edit} columns={columns} {...{week, t}}/>
     {dialog && <EventDialog key={dialog.key} event={dialog.event} date={localDate() >= week && localDate() <= addDays(week, 6) ? localDate() : week} {...{act, t}} onClose={() => setDialog(null)}/>}
   </section>;
 }
 
+// 匯入課表：貼上校務資訊系統「選課結果」或任何含科號的文字，先預覽再一次加入
+function CourseImport({token, act, t}) {
+  const [text, setText] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function check() {
+    setBusy(true);
+    setError('');
+    try {
+      setPreview(await request('course-import', token, {text, dry_run: true}));
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function add() {
+    setBusy(true);
+    const result = await act('course-import', {text});
+    setBusy(false);
+    if (result) {
+      setPreview(null);
+      setText('');
+    }
+  }
+  return <details className="course-import"><summary>{t('匯入課表')}</summary>
+    <p className="hint">{t('到校務資訊系統的「選課結果」頁，全選複製後貼在下面；也可以只貼科號，例如 11510CS 135501，一行一個。')}</p>
+    <textarea rows={5} value={text} onChange={event => {setText(event.target.value); setPreview(null);}}
+      placeholder={'11510CS  135501\n11510MATH102001'} aria-label={t('貼上課表或科號')}/>
+    <div className="actions">
+      <button type="button" className="secondary" disabled={busy || !text.trim()} onClick={check}>{t(busy && !preview ? '辨識中…' : '找出課程')}</button>
+      {preview?.new > 0 && <button type="button" disabled={busy} onClick={add}>{t('加入 {0} 門課').replace('{0}', preview.new)}</button>}
+    </div>
+    {error && <p role="alert">{t(error)}</p>}
+    {preview && <div className="import-preview">
+      {preview.courses.length ? <ul className="entries">{preview.courses.map(course => <li key={course.course_id}>
+        <div><strong>{course.name}</strong><small>{course.course_id}{course.teacher ? ' · ' + course.teacher : ''}</small></div>
+        <small className={course.added ? 'import-tag' : 'import-tag is-new'}>{t(course.added ? '已在課表' : '將加入')}</small>
+      </li>)}</ul> : <p role="status">{t('沒有找到這學期的科號，請確認貼上的內容。')}</p>}
+      {preview.unknown.length > 0 && <p className="hint">{t('找不到這些科號：{0}').replace('{0}', preview.unknown.join('、'))}</p>}
+    </div>}
+  </details>;
+}
+
 function CourseRows({courses, action, t}) {
   return <ul className="entries">{courses.map(course => <li key={course.course_id}>
-    <div><strong>{course.course_english_name && document.documentElement.lang !== 'zh-TW' ? course.course_english_name : course.course_name}</strong>
-      <small>{[course.course_teacher_name, course.course_classroom].filter(Boolean).join(' · ')}</small>
+    <div><strong>{course.display_name || course.course_name}</strong>
+      <small>{[course.display_teacher ?? course.course_teacher_name, course.display_classroom ?? course.course_classroom].filter(Boolean).join(' · ')}</small>
       {course.display_times?.map(({day, start, time}) =>
         <small key={day + start}>{t('星期' + day)} {time}</small>)}
       {course.display_times && !course.display_times.length && <small>{t('學校尚未公布上課時間')}</small>}
@@ -210,7 +295,7 @@ function courseTone(id) {
 function TimetableGrid({courses, grid, showWeekend, t}) {
   const coursesById = new Map(courses.map(course => [course.course_id, course]));
   const visibleDays = showWeekend ? days : days.slice(0, 5);
-  const weekdays = new Intl.DateTimeFormat(document.documentElement.lang, {weekday: 'short', timeZone: 'UTC'});
+  const weekdays = new Intl.DateTimeFormat(t.language || 'zh-TW', {weekday: 'short', timeZone: 'UTC'});
   const detailId = useId();
   const details = useRef(null);
   const [slot, setSlot] = useState(null);
@@ -241,13 +326,13 @@ function TimetableGrid({courses, grid, showWeekend, t}) {
               style={{gridRow: (start + 1) + ' / ' + (end + 1), insetInlineStart: (100 * lane / lanes) + '%', width: (100 / lanes) + '%'}}>
               <button type="button" className={'timetable-slot' + (long ? ' timetable-slot-long' : '')}
                 data-tone={courseTone(course.course_id)} aria-haspopup="dialog"
-                aria-label={course.course_name + ' · ' + dayLabel + ' · ' + time}
+                aria-label={(course.display_name || course.course_name) + ' · ' + dayLabel + ' · ' + time}
                 onClick={() => {
                   setSlot({dayLabel, time, course});
                   details.current.showModal();
                 }}>
-                <span className="timetable-course-name">{course.course_name}</span>
-                {long && course.course_classroom && <small className="timetable-classroom">{course.course_classroom}</small>}
+                <span className="timetable-course-name">{course.display_name || course.course_name}</span>
+                {long && course.course_classroom && <small className="timetable-classroom">{course.display_classroom ?? course.course_classroom}</small>}
               </button>
             </div>;
           })}</div>
@@ -267,11 +352,11 @@ export function Timetable({token, revision, act, timetable, error, t}) {
   const [view, setView] = useState('mine');
   const [showWeekend, setShowWeekend] = useState(null);
   const [search, setSearch] = useState('');
-  const saved = useData(token ? query('schedule', {layout: 1}) : '', token, revision);
-  const results = useData(search.trim() && token ? query('courses', {q: search, layout: 1}) : '', token);
+  const saved = useData(token ? query('schedule', {layout: 1, lang: t.language}) : '', token, revision);
+  const results = useData(search.trim() && token ? query('courses', {q: search, layout: 1, lang: t.language}) : '', token);
   const friends = useData(token ? 'friends' : '', token, revision);
   const [id, setId] = useState('');
-  const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1}), token, revision);
+  const friend = useData(view === 'friend' && id && query('friend-schedule', {id, layout: 1, lang: t.language}), token, revision);
   const ownView = !!token && view === 'mine';
   const sharing = (friends.data?.friends || []).filter(person => person.share_schedule);
   // 學校沒公布時間的課（例如大一體育），讓使用者自己設定
@@ -303,9 +388,10 @@ export function Timetable({token, revision, act, timetable, error, t}) {
     {errorText && <p role="alert">{t(errorText)}</p>}
     {viewData === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
     {ownView && untimed.length > 0 && <p className="notice">{t('{0} 學校沒有公布上課時間，可以在下方「已選課程」自己設定。')
-      .replace('{0}', untimed.map(course => course.course_name).join('、'))}</p>}
+      .replace('{0}', untimed.map(course => course.display_name || course.course_name).join(' / '))}</p>}
     {Array.isArray(shown) && <TimetableGrid courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}
     {ownView && <>
+      <CourseImport {...{token, act, t}}/>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
         <CourseRows courses={results.data || []} t={t} action={course => <button disabled={!!shown?.some(item => item.course_id === course.course_id)} onClick={() => act('course-add', {id: course.course_id})}>{t('加入課表')}</button>}/></details>
       <details><summary>{t('加入自訂課程')}</summary><form onSubmit={async event => {
@@ -338,7 +424,7 @@ export function Timetable({token, revision, act, timetable, error, t}) {
         const slots = Object.fromEntries(days.map(day => [day, data.getAll('period-' + day)]));
         if (await act('course-time', {id: editingCourse.course_id, room: data.get('room'), slots})) setEditing('');
       }}>
-        <h3 className="section-title">{t('設定「{0}」的上課時間').replace('{0}', editingCourse.course_name)}</h3>
+        <h3 className="section-title">{t('設定「{0}」的上課時間').replace('{0}', editingCourse.display_name || editingCourse.course_name)}</h3>
         <label>{t('教室（選填）')}<input name="room" defaultValue={editingCourse.course_classroom}/></label>
         <div className="weights-group" role="group" aria-label={t('上課星期')}>
           {days.map(day => <details key={day} open={Boolean(editingCourse.course_time?.[day]?.length)}><summary>{t('星期' + day)}</summary>

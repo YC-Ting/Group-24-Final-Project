@@ -2,6 +2,7 @@
 
 import base64
 import re
+import secrets
 from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -19,6 +20,24 @@ def normalize_friend_id(value):
     if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", value):
         raise ValueError("好友 ID 需為 3 到 20 個英文字母、數字或底線。")
     return value.upper()
+
+
+def friend_code_taken(db, code, own_id=None):
+    """好友 ID 不分大小寫唯一；底線在 ILIKE 是萬用字元，要跳脫。"""
+    rows = db.table("profiles").select("id,friend_code").ilike("friend_code", code.replace("_", r"\_")).execute().data
+    return any(row["friend_code"].upper() == code.upper() and row["id"] != own_id for row in rows)
+
+
+def suggest_friend_code(db, email, attempts=6):
+    """第一次登入時先幫忙想一個好友 ID：電子郵件帳號的英數字 + 3 位數，使用者可以再改。"""
+    stem = re.sub(r"[^A-Za-z0-9]", "", email.split("@")[0]).upper()[:12] or "NTHU"
+    if len(stem) < 3:
+        stem = (stem + "NTHU")[:4]
+    for _ in range(attempts):
+        code = f"{stem}{secrets.randbelow(900) + 100}"
+        if not friend_code_taken(db, code):
+            return code
+    return f"NTHU{secrets.token_hex(4).upper()}"
 
 
 def profile_fields(name, department, friend_id):

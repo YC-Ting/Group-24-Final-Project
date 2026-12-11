@@ -137,7 +137,7 @@ class CityBusTests(unittest.TestCase):
         self.assertEqual(result["火車站"][1]["plate"], "KKA-001")
         self.assertTrue(result["火車站"][0]["is_last"])
         self.assertEqual(result["竹北"], [{"route": "182", "text": "尚未發車", "minutes": None,
-                                          "plate": None, "is_last": False}])
+                                          "plate": None, "is_last": False, "status": 1}])
 
     def test_known_minutes_beat_unknown_for_the_same_route(self):
         data = [{"RouteName": {"Zh_tw": "182"}, "Direction": 1, "StopStatus": 1},

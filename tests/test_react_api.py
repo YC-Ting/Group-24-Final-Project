@@ -16,6 +16,11 @@ def get(action, token=None):
 
 
 class ReactApiTests(unittest.TestCase):
+    def setUp(self):
+        # 登入驗證與個人檔案有短暫快取，每個測試都要從乾淨的狀態開始
+        server.VERIFIED_TOKENS.items.clear()
+        server.PROFILES.items.clear()
+        server.auth_client.cache_clear()
 
     def test_stale_database_connection_is_retried_once(self):
         import asyncio

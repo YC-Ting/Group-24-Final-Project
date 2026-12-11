@@ -37,9 +37,13 @@ def parse_schedule(raw):
     return "、".join(rooms), slots
 
 
-def get_teachers(raw):
+def get_teachers(raw, english=False):
     lines = [l for l in raw.strip().split("\n") if l.strip()]
-    return "、".join(l.split("\t")[0] for l in lines)
+    names = []
+    for line in lines:
+        parts = line.split("\t")
+        names.append(parts[1].strip() if english and len(parts) > 1 and parts[1].strip() else parts[0].strip())
+    return (", " if english else "、").join(names)
 
 
 def load_courses():
@@ -65,6 +69,7 @@ def _load_courses(path, version):
             "course_english_name": c["課程英文名稱"],
             "course_credits": c["學分數"],
             "course_teacher_name": get_teachers(c["授課教師"]),
+            "course_teacher_english_name": get_teachers(c["授課教師"], english=True),
             # "language_inclass" : c["授課語言"], #uncomment when needed
             # "enrollment_explanation" : c["不可加簽說明"], #uncomment when needed
             "course_classroom": room,
@@ -73,13 +78,36 @@ def _load_courses(path, version):
     return courses
 
 
+COURSE_CODE = re.compile(r"(?<![0-9A-Za-z])(\d{5})?\s*([A-Za-z]{2,4})\s*(\d{6})(?![0-9])")
+
+
+def extract_course_ids(text, courses):
+    """從貼上的文字（校務資訊系統的選課結果、成績單或自己打的清單）找出科號。
+
+    科號格式是「學年期 5 碼 + 系所代碼（補空白到 4 碼）+ 6 碼」，例如 11510CS  135100；
+    貼上時空白常被吃掉或多出來，沒寫學年期的就用課程資料裡最新的學期。
+    回傳 (找得到的科號, 找不到的原文)，順序和貼上的一樣、不重複。
+    """
+    terms = sorted({code[:5] for code in courses}, reverse=True)
+    found, unknown = [], []
+    for match in COURSE_CODE.finditer(text or ""):
+        term, dept, number = match.groups()
+        code = f"{term or (terms[0] if terms else '')}{dept.upper():<4}{number}"
+        target = found if code in courses else unknown
+        label = code if code in courses else match.group(0).strip()
+        if label not in target:
+            target.append(label)
+    return found, unknown
+
+
 def search_courses(courses, keyword):
     keyword = keyword.strip().lower()
     if not keyword:
         return []
     return [
         c for c in courses.values()
-        if keyword in c["course_name"].lower() or keyword in c["course_english_name"].lower()
+        if any(keyword in c.get(field, "").lower()
+               for field in ("course_name", "course_english_name", "display_name"))
     ]
 
 

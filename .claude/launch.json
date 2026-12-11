@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nthu-friends",
+      "runtimeExecutable": "C:/Users/user/Project/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "react_app.server:app", "--port", "8000", "--app-dir", "C:/Users/user/Project"],
+      "port": 8000
+    },
+    {
+      "name": "vite-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "C:/Users/user/Project/react_app", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

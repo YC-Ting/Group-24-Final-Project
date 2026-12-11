@@ -1,5 +1,6 @@
 """Calendar storage. The browser only receives events it owns or aggregate free time."""
 
+import secrets
 from datetime import timedelta
 
 from services.schedules.calendar_model import bridge_class_breaks, class_blocks, common_free, event_blocks
@@ -32,6 +33,39 @@ class CalendarStore:
 
     def events(self, week):
         return self._events({self.actor_id}, week, private=True)
+
+    def all_events(self):
+        """自己的全部行程（匯出到手機行事曆用），不限週次。"""
+        rows, offset = [], 0
+        while True:
+            page = (self.db.table("calendar_events")
+                    .select("id,title,event_date,start_minute,end_minute,recurrence,repeat_until")
+                    .eq("profile_id", self.actor_id).order("event_date").order("id")
+                    .range(offset, offset + 499).execute().data)
+            rows.extend(page)
+            if len(page) < 500:
+                return rows
+            offset += len(page)
+
+    # 訂閱網址用的祕密代碼：知道網址的人都能讀到這份行事曆，所以可以隨時換新、讓舊網址失效。
+    def feed_token(self, create=True):
+        rows = self.db.table("calendar_feeds").select("token").eq("profile_id", self.actor_id).execute().data
+        if rows:
+            return rows[0]["token"]
+        return self.reset_feed_token() if create else None
+
+    def reset_feed_token(self):
+        token = secrets.token_urlsafe(24)
+        self.db.table("calendar_feeds").upsert({"profile_id": self.actor_id, "token": token},
+                                               on_conflict="profile_id").execute()
+        return token
+
+    @staticmethod
+    def profile_for_token(db, token):
+        if not isinstance(token, str) or not 20 <= len(token) <= 64:
+            return None
+        rows = db.table("calendar_feeds").select("profile_id").eq("token", token).limit(1).execute().data
+        return rows[0]["profile_id"] if rows else None
 
     def add_event(self, fields):
         self.db.table("calendar_events").insert({**fields, "profile_id": self.actor_id}).execute()

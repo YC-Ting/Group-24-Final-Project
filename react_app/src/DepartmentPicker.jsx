@@ -9,7 +9,7 @@ function relevance(query, [zh, en]) {
   return Infinity;
 }
 
-export default function DepartmentPicker({value, original, onChange, t}) {
+export default function DepartmentPicker({value, original, onChange, t, className = ''}) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const inputId = useId();
@@ -29,7 +29,7 @@ export default function DepartmentPicker({value, original, onChange, t}) {
     setActive(-1);
   }
 
-  return <div className="department-picker">
+  return <div className={('department-picker ' + className).trim()}>
     <label htmlFor={inputId}>{t('系所')}</label>
     <input id={inputId} name="department" required value={value} autoComplete="off"
       role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={listId}

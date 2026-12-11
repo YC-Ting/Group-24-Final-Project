@@ -46,32 +46,37 @@ def clock(value):
     return f"{(value // 60):02d}:{(value % 60):02d}"
 
 
-def class_blocks(day: date, courses, display_title=lambda course: course["course_name"], *, merge_consecutive=False):
+def class_intervals(course, weekday, merge_consecutive=False):
+    """某門課在星期 weekday（「一」…「日」）的上課時段，回傳 [(開始分鐘, 結束分鐘)]。"""
+    slots = course.get("course_time") or {}
+    selected = {
+        p.lower()
+        for key, periods in slots.items() if DAY_MAP.get(key, key) == weekday
+        for p in periods if p.lower() in PERIOD_TIMES
+    }
+    intervals = []
+    previous_index = -2
+    for index, (period, span) in enumerate(PERIOD_TIMES.items()):
+        if period not in selected:
+            continue
+        start, end = map(minute, span.split("-"))
+        if merge_consecutive and index == previous_index + 1:
+            intervals[-1] = (intervals[-1][0], end)
+        else:
+            intervals.append((start, end))
+        previous_index = index
+    return intervals
+
+
+def class_blocks(day, courses, display_title=lambda course: course["course_name"], *, merge_consecutive=False):
     weekday = DAY_ORDER[day.weekday()]
     blocks = []
     for course in courses:
         term = TEACHING_TERMS.get(course.get("course_id", "")[:5])
         if term and (not term[0] <= day <= term[1] or day in term[2]):
             continue
-        slots = course.get("course_time") or {}
-        selected = {
-            p.lower()
-            for key, periods in slots.items() if DAY_MAP.get(key, key) == weekday
-            for p in periods if p.lower() in PERIOD_TIMES
-        }
-        intervals = []
-        previous_index = -2
-        for index, (period, span) in enumerate(PERIOD_TIMES.items()):
-            if period not in selected:
-                continue
-            start, end = map(minute, span.split("-"))
-            if merge_consecutive and index == previous_index + 1:
-                intervals[-1] = (intervals[-1][0], end)
-            else:
-                intervals.append((start, end))
-            previous_index = index
         blocks.extend(Block(start, end, display_title(course), "course", course.get("course_classroom") or "")
-                      for start, end in intervals)
+                      for start, end in class_intervals(course, weekday, merge_consecutive))
     return blocks
 
 

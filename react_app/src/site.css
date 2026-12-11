@@ -209,12 +209,14 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .backdrop, .map-screen, .map-fallback {position: absolute; inset: 0; width: 100%; height: 100%}
 .backdrop img {width: 100%; height: 100%; object-fit: cover}
 .map-fallback {object-fit: cover}
-.map-screen {
-  overflow: hidden;
-  --map-top: calc(env(safe-area-inset-top) + 10px);
+/* 地圖上的搜尋框、提示、控制鈕都以這組變數排版；定義在 .app，地圖外層的按鈕也吃得到，
+   才不會頂到 iPhone 的瀏海／動態島 */
+.app {
+  --map-top: calc(env(safe-area-inset-top, 0px) + 10px);
   --map-side: max(12px, env(safe-area-inset-right));
   --map-bottom: calc(var(--tabbar-clear) + 66px);
 }
+.map-screen {overflow: hidden}
 
 .toast {
   position: absolute;
@@ -275,7 +277,8 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   font-size: .85rem;
   box-shadow: var(--shadow-paper);
 }
-.map-chip-error {top: calc(env(safe-area-inset-top) + 52px); color: var(--danger)}
+.map-chip {top: calc(var(--map-top, 12px) + 56px)}
+.map-chip-error {top: calc(var(--map-top, 12px) + 96px); color: var(--danger)}
 .map-pill, .map-round {
   position: absolute;
   z-index: 30;
@@ -379,7 +382,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
   transform: translateX(-50%);
   width: min(480px, calc(100% - 2 * max(10px, env(safe-area-inset-left), env(safe-area-inset-right))));
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line);
@@ -474,7 +477,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .list-button[aria-current] strong {color: var(--sage-500)}
 .friend-list li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: .6rem 0;
@@ -513,7 +516,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 /* 分帳：成員、轉帳完成、封存 */
 .ledger-section {display: grid; gap: .6rem}
 /* 分帳的各區（成員、支出、結算、轉帳）之間拉開距離，中間一條很淡的線 */
-.ledger-section + .ledger-section {margin-top: .5rem; padding-top: 1rem; border-top: 1px solid rgb(45 63 57 / .1)}
+
 .section-title {color: var(--pine-deep); font-size: 1.08rem; font-weight: 800; letter-spacing: .04em}
 .member-actions {display: grid; grid-template-columns: 1fr 1fr; gap: .5rem}
 .member-actions button[aria-expanded="true"] {border-color: var(--pine-deep); background: var(--sage-50)}
@@ -605,6 +608,34 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .department-options li {padding: .6rem .75rem; border-radius: 10px; cursor: pointer}
 .department-options li:hover, .department-options li[aria-selected="true"] {background: var(--sage-50)}
 .department-options small {margin-inline-start: .35rem}
+/* 個人檔案首頁：名片摘要＋鉛筆、好友入口 */
+.back-link {display: inline-flex; align-items: center; gap: .15rem; margin: 0 0 .2rem -4px; color: var(--pine); font-size: .9rem; font-weight: 600; text-decoration: none}
+.profile-summary {grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px}
+.profile-summary .avatar-badge {width: 68px; height: 68px; border-width: 2px; font-size: 1.6rem}
+.profile-summary-text {display: grid; gap: .1rem; min-width: 0}
+.profile-summary-text h2 {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.profile-summary-text span {color: var(--muted); font-size: .9rem}
+.profile-summary-text strong {color: var(--pine-deep); letter-spacing: .04em}
+a.icon-button {display: grid; place-items: center; align-self: start; height: 44px; border: 1.5px solid rgb(45 63 57 / .25); background: var(--paper); color: var(--ink); text-decoration: none}
+a.icon-button:hover {background: var(--sage-50)}
+.menu-row {grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; min-height: 56px; padding-block: 8px; color: var(--ink); text-decoration: none}
+.menu-row:hover {background: var(--sage-50)}
+.menu-row > svg:last-child {color: var(--faint)}
+.menu-row-label {font-weight: 600}
+.count-badge {min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--danger); color: #fff; font-size: .78rem; font-weight: 700; line-height: 1.4rem; text-align: center}
+
+/* 編輯個人檔案：像手機設定頁的「標籤｜值」清單 */
+.avatar-button {position: relative; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none}
+.avatar-button:hover {background: transparent}
+.avatar-camera {position: absolute; right: -2px; bottom: 2px; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--paper); border-radius: 50%; background: var(--ink); color: var(--paper)}
+.avatar-remove {min-height: 32px; font-size: .85rem}
+.settings-group {gap: 0; padding: 0}
+.settings-row {display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; column-gap: .75rem; row-gap: .2rem; padding: .55rem 14px; color: var(--muted); font-size: .95rem}
+.settings-row + .settings-row {border-top: 1px solid var(--line)}
+.settings-row > small, .settings-row > .department-options {grid-column: 1 / -1}
+.settings-row > .department-options {top: 100%; inset-inline: 8px}
+.settings-row :is(input, select):not(:focus) {background: transparent; color: var(--ink); padding-inline: .4rem}
+.settings-row > label {color: inherit; font-size: inherit}
 .profile-footer {display: grid; gap: .75rem; padding-top: 14px; border-top: 1px solid var(--line)}
 .profile-footer > button {width: 100%}
 .app-install {display: grid; gap: .5rem; width: 100%; color: var(--muted); font-size: .88rem; text-align: start}
@@ -617,7 +648,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .week-step:hover {background: var(--sage-50)}
 .week-today {grid-column: 1 / -1; justify-self: center; min-height: 34px; padding: 0 .9rem; border-radius: 999px; font-size: .85rem}
 .grid-scroll {overflow: auto; overscroll-behavior: contain; max-height: 62dvh; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper)}
-.week-grid {display: grid; grid-template-columns: 48px repeat(7, minmax(calc(96px * var(--zoom, 1)), 1fr)); min-width: calc(720px * var(--zoom, 1)); font-size: .78rem; line-height: 1.35}
+.week-grid {display: grid; grid-template-columns: 48px repeat(var(--days, 7), minmax(calc(96px * var(--zoom, 1)), 1fr)); min-width: calc((48px + var(--days, 7) * 96px) * var(--zoom, 1)); font-size: .78rem; line-height: 1.35}
 .day-heading, .day-axis {position: sticky; top: 0; z-index: 3; padding: 8px 4px; background: var(--paper); color: var(--muted); text-align: center}
 .day-heading b {display: block; color: var(--ink); font-size: 1rem; font-weight: 400}
 .day-heading.today, .day-heading.today b {color: var(--sage-500)}
@@ -736,7 +767,7 @@ button.danger {color: var(--danger)}
 
 /* ---------- 寬螢幕 ---------- */
 @media (min-width: 900px) {
-  .map-screen {--map-top: 16px}
+  .app {--map-top: 16px}
   /* 寬螢幕有放大縮小鈕，定位鈕排在整組按鈕下方 */
   .app .map-screen .campus-location-control {top: calc(var(--map-top) + 142px)}
   .sheet-static {top: auto; bottom: 8vh; left: 50%; right: auto; width: 440px; transform: translateX(-50%); border-radius: 22px; padding-bottom: 24px; box-shadow: var(--shadow-float)}
@@ -790,3 +821,351 @@ button.secondary.danger-text:hover {background: #f6e7e1}
 .block-info dt {color: var(--muted); font-size: .85rem}
 .block-info dd {margin: 0}
 .time-block {cursor: pointer}
+
+/* ── 收據掃描 ── */
+.receipt-scan {display: grid; gap: .4rem; margin-bottom: .6rem}
+.scan-actions {display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .5rem}
+.scanner-dialog {position: fixed; inset: 0; width: min(440px, calc(100% - 24px)); height: fit-content; margin: auto; border: 0; box-shadow: var(--shadow-float); color: inherit}
+.scanner-dialog::backdrop {background: rgb(36 56 49 / .55)}
+.scanner-view {position: relative; overflow: hidden; border-radius: 12px; background: #1d2a26; aspect-ratio: 3 / 4}
+.scanner-view video {display: block; width: 100%; height: 100%; object-fit: cover}
+.scanner-frame {position: absolute; inset: 22% 18%; border: 3px solid rgb(251 249 241 / .9); border-radius: 14px; box-shadow: 0 0 0 999px rgb(0 0 0 / .25)}
+
+/* ── 校園探索 ── */
+.exploration-head {display: flex; align-items: center; justify-content: space-between; gap: .5rem}
+.level-badge {padding: .2rem .75rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-weight: 800; font-size: .9rem}
+.xp-meter {height: 12px; overflow: hidden; border-radius: 999px; background: var(--sage-50); box-shadow: inset 0 0 0 1px var(--line)}
+.xp-meter span {display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sage-500), var(--pine)); transition: width .4s}
+.xp-text {display: flex; align-items: baseline; justify-content: space-between; gap: .5rem}
+.badge-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none}
+.badge-grid li {display: grid; gap: .15rem; padding: .65rem .7rem; border: 1.5px dashed var(--sage-300); border-radius: 12px; color: var(--muted)}
+.badge-grid li.is-earned {border-style: solid; border-color: var(--pine); background: var(--moss); color: var(--ink)}
+.badge-medal {font-size: 1.3rem; line-height: 1; color: var(--faint)}
+.is-earned .badge-medal {color: #c9962f}
+.badge-progress {font-variant-numeric: tabular-nums}
+.visited-list summary {cursor: pointer; color: var(--pine-deep); font-weight: 700}
+.visited-list[open] > .member-chips {margin-top: .6rem}
+.exploration-rules {line-height: 1.5}
+
+/* ── 同步到手機行事曆 ── */
+.calendar-sync {margin-top: 12px}
+.sync-links {display: grid; gap: .6rem}
+.sync-actions {display: flex; flex-wrap: wrap; gap: .5rem}
+a.button {display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 1rem; border: 1.5px solid rgb(45 63 57 / .35); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 0 rgb(45 63 57 / .25); font-size: .93rem; text-decoration: none}
+a.button:hover {background: var(--sage-50)}
+button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-decoration: underline; font-size: inherit}
+.map-chip-checkin {top: calc(var(--map-top, 12px) + 96px); background: var(--moss); color: var(--pine-deep)}
+
+/* ── 載入進度條：有請求在等回應時，畫面最上方出現一條細線（延遲一下才出現，快的請求不會閃） ── */
+.progress-bar {position: fixed; z-index: 90; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .2s}
+.progress-bar::after {content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 0 3px 3px 0; background: var(--sage-500); animation: progress-slide 1.1s ease-in-out infinite}
+.progress-bar.is-busy {opacity: 1; transition-delay: .18s}
+@keyframes progress-slide {from {transform: translateX(-100%)} to {transform: translateX(260%)}}
+@media (prefers-reduced-motion: reduce) {.progress-bar::after {animation: none; width: 100%; opacity: .6}}
+
+.toast {display: flex; align-items: center; gap: .6rem}
+.toast-close {min-height: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); box-shadow: none; color: inherit; font-size: 1rem}
+.toast-ping {background: var(--paper); color: var(--ink); border: 1.5px solid var(--sage-300)}
+.toast-ping svg {flex: none; color: var(--pine)}
+.toast-action {min-height: 32px; padding: 0 .8rem; border-radius: 10px; font-size: .85rem}
+
+/* ── 地圖搜尋與地點卡片 ── */
+.map-search-button {
+  position: absolute; z-index: 30; top: var(--map-top, 12px); left: max(12px, env(safe-area-inset-left));
+  width: min(360px, calc(100% - 96px)); min-height: 46px; justify-content: flex-start; gap: .55rem; padding: 0 1rem;
+  border: 1.5px solid rgb(45 63 57 / .3); border-radius: 16px; background: var(--paper); color: var(--muted);
+  box-shadow: 0 2px 0 rgb(45 63 57 / .25), 0 10px 30px rgb(36 56 49 / .18); font-size: .95rem; letter-spacing: 0
+}
+.map-search-button:hover {background: var(--paper); color: var(--ink)}
+.map-search-button svg {color: var(--pine)}
+.map-search-panel {position: absolute; z-index: 40; top: var(--map-top, 12px); left: max(12px, env(safe-area-inset-left));
+  width: min(420px, calc(100% - 24px)); max-height: calc(100% - var(--tabbar-clear) - 40px); overflow: auto; padding: 8px; gap: 4px; box-shadow: var(--shadow-float)}
+.map-search-field {display: flex; align-items: center; gap: .5rem; padding-left: .5rem; color: var(--pine)}
+.map-search-panel .map-search-field input[type="search"] {flex: 1; min-height: 44px; padding: 0; min-width: 0; border: 0; background: transparent; box-shadow: none; font-size: 16px; outline: none}  /* 小於 16px 時 iPhone 會自動放大整個畫面 */
+.map-search-results {display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line)}
+.map-search-results button {width: 100%; justify-content: flex-start; gap: .75rem; min-height: 52px; padding: .4rem .6rem; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--ink); text-align: start; letter-spacing: 0}
+.map-search-results button:hover, .map-search-results button:focus-visible {background: var(--sage-50)}
+.map-search-results button > svg {flex: none; color: var(--pine)}
+.map-search-results span {display: grid; flex: 1; min-width: 0}
+.map-search-results span small {font-size: .75rem}
+.map-search-kind {flex: none; padding: .1rem .5rem; border-radius: 999px; background: var(--sage-50)}
+.map-search-empty {padding: .6rem .5rem}
+
+.map-card-actions {display: flex; align-items: center; gap: .4rem}
+.map-card-actions .button, .map-card-actions .secondary {min-height: 36px; padding: 0 .7rem; font-size: .85rem}
+.person-card.map-person {grid-template-columns: auto minmax(0, 1fr); row-gap: 10px}
+.person-card.map-person .map-card-actions {grid-column: 1 / -1; justify-content: flex-end}
+.place-card {display: grid; gap: 10px}
+.place-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px}
+.place-icon {display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--sage-50); color: var(--pine)}
+.place-people {display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; font-size: .88rem}
+.place-people li {display: flex; gap: .5rem; padding: .35rem .6rem; border-radius: 10px; background: var(--sage-50)}
+.place-people span {color: var(--muted)}
+a.button {gap: .4rem}
+a.button.button-primary {border-color: var(--pine-deep); background: var(--pine); color: var(--paper); box-shadow: 0 2px 0 var(--pine-deep)}
+a.button.button-primary:hover {background: var(--pine-deep)}
+
+/* ── 好友 ID ── */
+.own-code {grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: linear-gradient(135deg, var(--paper), var(--moss))}
+.own-code > div:first-child {display: grid; gap: .1rem}
+.own-code-label {color: var(--muted); font-size: .8rem}
+.own-code-value {font-size: 1.6rem; font-weight: 800; letter-spacing: .08em; color: var(--pine-deep); font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+.own-code-actions {display: grid; gap: .4rem}
+.field-error {color: var(--danger)}
+input[aria-invalid="true"] {border-color: var(--danger)}
+
+/* ── 週曆：顯示天數 ── */
+.agenda-toolbar {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem}
+.agenda-toolbar .add-event {margin: 0}
+.span-picker button {min-width: 48px}
+.day-strip {display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px}
+.day-strip button {display: grid; gap: 0; min-height: 44px; padding: .2rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: none; color: var(--muted); font-size: .8rem; letter-spacing: 0; line-height: 1.2}
+.day-strip button small {color: inherit; font-size: .95rem; font-weight: 700}
+.day-strip button[aria-pressed="true"] {border-color: var(--pine); background: var(--sage-50); color: var(--pine-deep)}
+.day-strip button.is-today small {text-decoration: underline 2px var(--sage-500); text-underline-offset: 3px}
+
+/* ── 匯入課表 ── */
+.course-import textarea {width: 100%; min-height: 110px; padding: .6rem .8rem; border: 1.5px solid transparent; border-radius: 12px; background: var(--mist); font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical}
+.course-import textarea:focus {border-color: var(--pine); background: var(--paper); outline: none}
+.course-import[open] > * + * {margin-top: .6rem}
+.import-preview .entries li {display: flex; align-items: center; justify-content: space-between; gap: .6rem}
+.import-tag {flex: none; padding: .1rem .55rem; border-radius: 999px; background: var(--sage-50)}
+.import-tag.is-new {background: var(--pine); color: var(--paper)}
+
+.sr-only {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap}
+
+/* ── 通勤：示意地圖與路線圖 ──
+   色彩沿用自然風：YouBike 依可借車數分綠／黃／紅；校園公車紅線、綠線用柔和的磚紅與葉綠 */
+.transport {gap: 14px}
+.transport-tabs {grid-template-columns: repeat(4, minmax(0, 1fr))}
+.transport-tabs button {display: grid; justify-items: center; align-content: center; gap: .15rem; min-height: 56px; padding: .35rem .2rem; font-size: .78rem; line-height: 1.15; letter-spacing: 0; text-align: center}
+.transport-tabs button {min-width: 0; overflow: hidden}
+.transport-tabs button span {max-width: 100%; overflow: hidden; line-break: anywhere; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical}
+.transport-tabs button svg {flex: none}
+.tmap {display: block; width: 100%; height: auto; aspect-ratio: 1.15; border-radius: 14px; background: #e9ecdf; box-shadow: inset 0 0 0 1px var(--line)}
+.tmap-loading {display: grid; place-items: center}
+.tmap-loading span {width: 36%; height: 4px; border-radius: 4px; background: var(--sage-100); overflow: hidden; position: relative}
+.tmap-loading span::after {content: ""; position: absolute; inset: 0 60% 0 0; background: var(--sage-500); animation: progress-slide 1.1s ease-in-out infinite}
+.tmap-ground {fill: #e9ecdf}
+.tmap-campus {fill: #dfe8d3; stroke: #c8d5bd; stroke-width: 1.2; vector-effect: non-scaling-stroke}
+.tmap-street {fill: none; stroke: #fbf9f1; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke}
+.tmap-building {fill: #cfd3c3; stroke: #bfc4b2; stroke-width: .6; vector-effect: non-scaling-stroke}
+.tmap text {font-family: var(--sans); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #fbf9f1; stroke-width: 3px; stroke-linejoin: round}
+
+.tmap-bike {cursor: pointer; --c: #8f9a94}
+.tmap-bike.is-ok {--c: #4f8b69}
+.tmap-bike.is-low {--c: #c9962f}
+.tmap-bike.is-empty {--c: #c4664a}
+.tmap-bike circle {fill: var(--c); stroke: #fbf9f1; stroke-width: 2.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 3px rgb(36 56 49 / .3)); transition: r .15s}
+.tmap-bike .tmap-count {fill: #fff; stroke: none}
+.tmap-bike .tmap-label {fill: var(--ink)}
+.tmap-bike:focus {outline: none}
+.tmap-bike:focus-visible circle, .tmap-bike.is-active circle {stroke: var(--ink)}
+.tmap-offscreen {fill: var(--c)}
+
+.legend {display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .78rem}
+.legend li {display: inline-flex; align-items: center; gap: .35rem}
+.legend-dot {width: 10px; height: 10px; border-radius: 50%; background: #8f9a94}
+.legend-dot.is-ok, .station-badge.is-ok, .capacity .is-ok {background: #4f8b69}
+.legend-dot.is-low, .station-badge.is-low, .capacity .is-low {background: #c9962f}
+.legend-dot.is-empty, .station-badge.is-empty, .capacity .is-empty {background: #c4664a}
+
+.station-list {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.station-list button {width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 60px; padding: .5rem .75rem;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: none; color: var(--ink); text-align: start; letter-spacing: 0}
+.station-list button:hover {background: var(--sage-50)}
+.station-list li.is-active button {border-color: var(--pine); background: var(--sage-50)}
+.station-badge {display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #8f9a94; color: #fff; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums}
+.station-main {display: grid; gap: .25rem; min-width: 0}
+.station-main strong {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.capacity {display: block; height: 6px; border-radius: 6px; background: var(--sage-50); overflow: hidden}
+.capacity span {display: block; height: 100%; border-radius: inherit}
+.station-time {color: var(--faint); font-size: .72rem; white-space: nowrap}
+
+.line-chips button {display: inline-flex; gap: .4rem}
+.line-chips small {color: inherit; opacity: .75; font-size: .75rem}
+.line-swatch {width: 14px; height: 4px; border-radius: 4px; background: currentColor}
+.line-red {--route: #c4664a}
+.line-green {--route: #5b9a6a}
+.line-chips .line-red .line-swatch {background: #c4664a}
+.line-chips .line-green .line-swatch {background: #5b9a6a}
+.line-chips button[aria-pressed="true"] .line-swatch {background: var(--paper)}
+.tmap-route path {fill: none; stroke: var(--route); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .28; vector-effect: non-scaling-stroke}
+.tmap-route.is-active path {stroke-width: 5; opacity: 1}
+.tmap-stop circle {fill: #fbf9f1; stroke: #8f9a94; stroke-width: 2; vector-effect: non-scaling-stroke}
+.tmap-stop.is-on-route circle {stroke: var(--ink); stroke-width: 2.5}
+.tmap-stop text {fill: var(--ink)}
+
+.next-bus {display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: .2rem .7rem; padding: .8rem 1rem; border-radius: 14px; background: var(--sage-50); border-left: 5px solid var(--route, var(--pine))}
+.next-bus-label {color: var(--muted); font-size: .8rem}
+.next-bus strong {font-size: 1.6rem; font-variant-numeric: tabular-nums; color: var(--pine-deep)}
+.next-bus small {grid-column: 1 / -1; color: var(--muted)}
+
+.route-strip {position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none}
+.route-strip li {position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: .6rem; min-height: 38px}
+.route-strip li::before {content: ""; position: absolute; left: 9px; top: 0; bottom: 0; width: 4px; background: var(--route, var(--pine))}
+.route-strip li:first-child::before {top: 50%}
+.route-strip li:last-child::before {bottom: 50%}
+.route-dot {position: relative; z-index: 1; width: 14px; height: 14px; margin-left: 4px; border: 3px solid var(--route, var(--pine)); border-radius: 50%; background: var(--paper)}
+.route-strip li.is-terminal .route-dot {width: 18px; height: 18px; margin-left: 2px; background: var(--route, var(--pine))}
+.route-stop {font-weight: 600}
+.route-strip small {color: var(--muted); font-variant-numeric: tabular-nums}
+.route-strip.horizontal {display: flex; overflow-x: auto; padding-bottom: 4px}
+.route-strip.horizontal li {display: grid; grid-template-columns: none; justify-items: center; align-content: start; gap: .35rem; min-width: 84px; min-height: 0; padding-top: 0; text-align: center}
+.route-strip.horizontal li::before {left: 0; right: 0; top: 7px; bottom: auto; width: auto; height: 4px}
+.route-strip.horizontal li:first-child::before {left: 50%; top: 7px}
+.route-strip.horizontal li:last-child::before {right: 50%; bottom: auto}
+.route-strip.horizontal .route-dot {margin: 0}
+.route-strip.horizontal li.is-terminal .route-dot {margin-top: -2px}
+.route-strip.horizontal .route-stop {font-size: .8rem; line-height: 1.3}
+
+.shuttle-routes {display: grid; gap: 12px}
+.shuttle-route {display: grid; gap: .5rem; padding: .75rem; border-radius: 14px; background: var(--sage-50)}
+.shuttle-route .route-strip li {min-height: 30px}
+.shuttle-route .route-stop {font-size: .88rem}
+.shuttle-name {justify-self: start; padding: .1rem .6rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-size: .8rem; font-weight: 700}
+
+.departures {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.departures li {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 48px; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper)}
+.departures li.empty {display: block; color: var(--muted)}
+.departure-time {font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--pine-deep)}
+.tag {margin-left: .4rem; padding: .05rem .45rem; border-radius: 999px; background: var(--sand); color: #6b5323; font-size: .7rem}
+
+.city-groups {display: grid; gap: 14px}
+.city-group {display: grid; gap: 8px}
+.city-head {display: grid; grid-template-columns: auto minmax(24px, 1fr) auto auto; align-items: center; gap: .5rem}
+.city-stop {display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .65rem; border-radius: 999px; background: var(--pine); color: var(--paper); font-size: .82rem; font-weight: 700}
+.city-arrow {position: relative; height: 3px; border-radius: 3px; background: var(--sage-300)}
+.city-arrow::after {content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 8px solid var(--sage-300); border-right: 0}
+.route-badge {min-width: 4.6rem; padding: .2rem .5rem; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 800; text-align: center; font-size: .85rem}
+.wait-bar {height: 8px; border-radius: 8px; background: var(--sage-50); overflow: hidden}
+.wait-bar span {display: block; height: 100%; border-radius: inherit; background: var(--sage-300)}
+.departures li.is-now .wait-bar span {background: #4f8b69}
+.departures li.is-soon .wait-bar span {background: #c9962f}
+.departures li.is-now small {color: #3f7a57; font-weight: 700}
+
+.map-search-panel input[type="search"]::-webkit-search-cancel-button {display: none}
+
+/* ── 通勤：時刻表、建議下車站、南大區間車路線圖 ── */
+.view-actions {display: flex; justify-content: flex-end}
+.view-actions button, .city-table-button {min-height: 34px; gap: .3rem; padding: 0 .75rem; font-size: .85rem}
+.city-table-button {color: var(--pine-deep)}
+.departures li.is-scheduled small {color: var(--pine-deep); font-weight: 600}
+.city-guide {display: grid; gap: .45rem; padding: .7rem .85rem; border-radius: 12px; background: var(--sage-50)}
+.city-guide-title {display: flex; align-items: center; gap: .3rem; margin: 0; color: var(--pine-deep); font-size: .82rem; font-weight: 800}
+.city-guide ul {display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none}
+.city-guide li {display: grid; gap: .05rem}
+.city-guide li small, .city-guide-note {color: var(--muted); font-size: .76rem}
+.city-transfer {display: flex; align-items: flex-start; gap: .5rem; font-size: .85rem}
+.city-transfer .route-badge {min-width: 0; background: #5b9a6a}
+.city-transfer small {display: block; color: var(--muted); font-size: .76rem}
+.bus-timetable .dialog-head small {display: block; color: var(--muted)}
+.timetable-group {display: grid; gap: .4rem; margin-top: .6rem}
+.timetable-group h3 {margin: 0; font-size: .9rem}
+.time-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none}
+.time-grid li {padding: .3rem 0; border-radius: 8px; background: var(--sage-50); font-variant-numeric: tabular-nums; text-align: center}
+.time-grid li.is-past {opacity: .4}
+.time-grid li.is-next {background: var(--pine); color: var(--paper); font-weight: 800}
+.tmap-shuttle {fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .9}
+.tmap-shuttle.tone-teal, .legend-line.tone-teal {stroke: #3f8a8c; --tone: #3f8a8c}
+.tmap-shuttle.tone-plum, .legend-line.tone-plum {stroke: #9a6fb0; --tone: #9a6fb0}
+.legend-line {display: inline-block; width: 18px; height: 4px; border-radius: 4px; background: var(--tone)}
+.shuttle-route.tone-teal {--route: #3f8a8c}
+.shuttle-route.tone-plum {--route: #9a6fb0}
+.shuttle-route.tone-teal .shuttle-name {background: #3f8a8c}
+.shuttle-route.tone-plum .shuttle-name {background: #9a6fb0}
+.tmap-stop.is-far text {font-weight: 700}
+
+/* ── 分帳：每一區是一張有色標的小卡 ── */
+.ledger {gap: 14px}
+.ledger-section {--tone: var(--sage-500); --tint: var(--sage-50); position: relative; padding: 14px 14px 14px 18px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 1px 0 rgb(45 63 57 / .06)}
+/* 左邊的色條從上到下貼齊整張卡片，跟著圓角收邊 */
+.ledger-section {overflow: hidden}
+.ledger-section::before {content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tone)}
+.ledger-section.tone-members {--tone: #7aa7a0; --tint: var(--mizu)}
+.ledger-section.tone-expenses {--tone: #c9962f; --tint: #f3ead2}
+.ledger-section.tone-balances {--tone: var(--pine); --tint: var(--moss)}
+.ledger-section.tone-transfers {--tone: #8b86b8; --tint: #e6e4f0}
+.ledger-section.tone-end {--tone: var(--faint); --tint: var(--mist); background: var(--mist)}
+.ledger-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem}
+.ledger-icon {display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--tint); color: var(--pine-deep)}
+.ledger-head .section-title {margin: 0; font-size: 1.02rem}
+.ledger-summary {padding: .15rem .6rem; border-radius: 999px; background: var(--tint); color: var(--pine-deep); font-size: .78rem; font-weight: 700; white-space: nowrap}
+.ledger-empty {margin: 0; color: var(--muted); font-size: .9rem}
+.ledger-section .entries li {padding-left: 0}
+.ledger-section > details {padding: .6rem .8rem; border-radius: 12px; background: var(--tint)}
+.ledger-section > details[open] {background: color-mix(in srgb, var(--tint) 55%, var(--paper))}
+.balances {display: grid; gap: 6px; margin: 0; padding: 0; list-style: none}
+.balances li {display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .6rem; padding: .5rem .75rem; border-radius: 12px; background: var(--mist)}
+.balance-name {overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600}
+.balance-tag {padding: .05rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 700}
+.balances .amount {font-variant-numeric: tabular-nums; font-weight: 800}
+.balances .is-receive .balance-tag {background: #dcebdf; color: #3f7a57}
+.balances .is-receive .amount {color: #3f7a57}
+.balances .is-pay .balance-tag {background: #f3dfd7; color: var(--danger)}
+.balances .is-pay .amount {color: var(--danger)}
+.balances .is-even .balance-tag {background: var(--paper); color: var(--muted)}
+.balances .is-even .amount {color: var(--muted)}
+
+.friend-action {display: inline-flex; gap: .3rem; min-height: 40px; padding: 0 .65rem; white-space: nowrap; font-size: .82rem; letter-spacing: 0}
+.friend-action svg {flex: none}
+
+/* ── 地圖載入中：固定的 2D 校園圖（不能拖曳）＋追尾巴的小貓 ── */
+.map-loading {position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--mist)}
+.map-loading img {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.85); pointer-events: none; user-select: none; -webkit-user-drag: none}
+.map-loading::after {content: ""; position: absolute; inset: 0; background: rgb(238 240 230 / .35)}
+.map-loading .cat-loader {position: relative; z-index: 1; padding: 16px 28px 18px; border-radius: 22px; background: rgb(251 249 241 / .94); box-shadow: var(--shadow-float); margin-bottom: var(--tabbar-clear)}
+.cat-loader {display: grid; justify-items: center; gap: 6px; color: var(--pine-deep); font-weight: 700; letter-spacing: .04em}
+.cat-loader svg {width: 96px; height: 96px}
+.cat-track {fill: none; stroke: var(--sage-100); stroke-width: 5; stroke-dasharray: 2 9; stroke-linecap: round}
+.cat-runner {transform-origin: 60px 60px; animation: cat-run 1.6s linear infinite}
+.cat-body {fill: var(--pine)}
+.cat-tail {fill: none; stroke: var(--pine); stroke-width: 3; stroke-linecap: round; transform-origin: -15px 1px; animation: cat-tail .4s ease-in-out infinite alternate}
+.cat-leg {fill: none; stroke: var(--pine); stroke-width: 2.6; stroke-linecap: round; animation: cat-legs .2s steps(2) infinite}
+.cat-eye {fill: var(--paper)}
+.cat-dots i {font-style: normal; animation: cat-dot 1.2s infinite}
+.cat-dots i:nth-child(2) {animation-delay: .2s}
+.cat-dots i:nth-child(3) {animation-delay: .4s}
+@keyframes cat-run {to {transform: rotate(360deg)}}
+@keyframes cat-tail {to {transform: rotate(-18deg)}}
+@keyframes cat-legs {50% {transform: translateX(1.5px)}}
+@keyframes cat-dot {0%, 20% {opacity: .15} 50% {opacity: 1} 100% {opacity: .15}}
+@media (prefers-reduced-motion: reduce) {.cat-runner, .cat-tail, .cat-leg, .cat-dots i {animation: none}}
+/* App 內導航中的卡片 */
+.route-card {display: grid; gap: .55rem}
+.route-card .route-note {color: var(--muted); font-size: .78rem}
+
+/* ---------- 好友頁：好友名單｜揪團｜分帳 三個頁籤 ---------- */
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 .4rem;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: .9rem;
+  text-decoration: none;
+}
+.tabs a:hover {background: var(--sage-50)}
+.tabs a[aria-current] {background: var(--pine); color: var(--paper); font-weight: 600}
+.friends-tab-label {min-width: 0; overflow: hidden; line-height: 1.2; text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2}
+.friends-tabs {grid-auto-rows: minmax(44px, auto)}
+.friends-tabs a {padding-block: 4px}
+.tabs a .count-badge {flex: none; min-width: 1.25rem; padding: 0 .3rem; font-size: .72rem; line-height: 1.25rem}
+.tabs a[aria-current] .count-badge {box-shadow: 0 0 0 1.5px var(--paper)}
+
+/* 底欄：圖示右上角的邀請數字；個人檔案顯示自己的頭像 */
+.tab-icon {position: relative; display: grid; place-items: center; width: 28px; height: 26px}
+.tab-icon .avatar-badge {width: 26px; height: 26px; border-width: 1.5px; font-size: .78rem}
+.tabbar a[aria-current] .tab-icon .avatar-badge {box-shadow: 0 0 0 2px var(--sage-50), 0 0 0 3.5px var(--pine)}
+.tab-badge {position: absolute; top: -5px; left: calc(100% - 10px); min-width: 1.1rem; padding: 0 .25rem; font-size: .66rem; line-height: 1.1rem; box-shadow: 0 0 0 1.5px var(--paper)}
+
+/* 行事曆標題旁的「找共同空檔」捷徑 */
+a.button.header-shortcut {flex: none; align-self: end; gap: .35rem; min-height: 40px; padding: 0 .75rem; font-size: .88rem; white-space: nowrap}
+@media (max-width: 380px) {
+  a.button.header-shortcut {padding: 0 .55rem; font-size: .82rem}
+}

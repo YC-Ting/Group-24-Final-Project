@@ -3,8 +3,11 @@ const STYLES = {
   "夜間": "https://tiles.openfreemap.org/styles/dark",
 };
 
-function translate(state, source, ...args) {
-  const text = state.data.messages?.[source] ?? source ?? "";
+function tr(state, source, ...args) {
+  const messages = state.data.messages || {};
+  const course = /^正在上(.+)課$/.exec(source || "");
+  const text = messages[source] || (course && messages["正在上{0}課"]
+    ? messages["正在上{0}課"].replace("{0}", messages[course[1]] || course[1]) : source) || "";
   return args.length ? text.replace(/\{(\d+)\}/g, (_, index) => args[index] ?? "") : text;
 }
 const LANDMARKS = [
@@ -69,10 +72,20 @@ function addConstructionSite(state) {
   }
 }
 
+// 已探索：自己打卡過的建築換成淡綠色（有好友在裡面時仍以好友的顏色為主）
+const VISITED_COLOR = "#cfe0bf";
+
 function updateBuildingOccupancy(state) {
-  const signature = JSON.stringify(state.data.people);
+  const signature = JSON.stringify([state.data.people, state.data.visited || []]);
   if (signature === state.occupancySignature && state.buildingData) return;
+  const visited = new Set(state.data.visited || []);
   const features = state.mapData.buildings.features.map(feature => ({...feature, properties: {...feature.properties}}));
+  for (const {properties} of features) {
+    if (properties.campus && visited.has(properties.name)) {
+      properties.color = VISITED_COLOR;
+      properties.visited = true;
+    }
+  }
   const occupants = new Map();
   for (const person of state.data.people) {
     if (!features[person.building]) continue;
@@ -474,7 +487,8 @@ function addLandmarks(state) {
         content.append(photo, credit, document.createTextNode(" · "), license);
       }
       content.append(description, source);
-      new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
+      state.landmarkPopup?.remove();
+      state.landmarkPopup = new state.lib.Popup({offset: 18}).setLngLat([lon, lat]).setDOMContent(content).addTo(state.map);
     });
     return new state.lib.Marker({element, anchor: "bottom", pitchAlignment: "viewport"})
       .setLngLat([lon, lat]).addTo(state.map);
@@ -554,7 +568,7 @@ function personMarker(state, person) {
   const element = document.createElement(person.is_me ? "div" : "button");
   if (!person.is_me) element.type = "button";
   element.className = `person-marker${person.is_me ? " is-me" : ""}${isStale(person) ? " is-stale" : ""}`;
-  element.title = `${person.name} · ${person.activity || tr(state, "在線")}`;
+  element.title = `${person.name} · ${tr(state, person.activity || "在線")}`;
   element.setAttribute("aria-label", element.title);
 
   const avatar = document.createElement("span");
@@ -607,8 +621,16 @@ function attachBuildingPopup(state) {
     const props = feature.properties;
     let people = [];
     try {people = JSON.parse(props.occupants);} catch {people = [];}
-    // 沒有好友在裡面就不跳視窗；建築名稱已經標在地圖上
-    if (!Array.isArray(people) || !people.length) return;
+    if (!Array.isArray(people)) people = [];
+    // 有名字的建築：交給 App 顯示地點卡片（名稱、裡面的好友、導航）
+    if (props.name && props.name !== "校園建築" && state.setTriggerValue) {
+      state.buildingPopup?.remove();
+      state.setTriggerValue("place", {name: props.name, lon: event.lngLat.lng, lat: event.lngLat.lat,
+        people: people.map(([name, activity]) => ({name, activity}))});
+      return;
+    }
+    // 沒有名字的建築：有好友在裡面才跳小視窗
+    if (!people.length) return;
     const content = document.createElement("div");
     content.className = "building-popup";
     const name = document.createElement("strong");
@@ -619,7 +641,8 @@ function attachBuildingPopup(state) {
       row.textContent = activity ? `${person} · ${activity}` : person;
       content.append(row);
     }
-    new state.lib.Popup({offset: 12}).setLngLat(event.lngLat).setDOMContent(content).addTo(state.map);
+    state.buildingPopup?.remove();
+    state.buildingPopup = new state.lib.Popup({offset: 12}).setLngLat(event.lngLat).setDOMContent(content).addTo(state.map);
   });
   state.map.on("mouseenter", "campus-buildings-3d", () => {state.map.getCanvas().style.cursor = "pointer";});
   state.map.on("mouseleave", "campus-buildings-3d", () => {state.map.getCanvas().style.cursor = "";});
@@ -807,12 +830,74 @@ function locationDot(state) {
 }
 
 function syncLocationDot(state) {
+  // 地圖上已經有自己的頭像時就不再畫藍點，避免重疊
+  if ((state.data.people || []).some(person => person.is_me)) {
+    state.locationMarker?.remove();
+    state.locationMarker = null;
+    return;
+  }
   if (!state.map || !state.localPosition) return;
   if (!state.locationMarker) {
     state.locationMarker = new state.lib.Marker({element: locationDot(state)}).setLngLat(state.localPosition).addTo(state.map);
     return;
   }
   state.locationMarker.setLngLat(state.localPosition);
+}
+
+// 搜尋結果：飛過去並插上一根針；data.focus 換成 null 就拿掉
+function updateFocus(state) {
+  const focus = state.data.focus;
+  const key = focus ? `${focus.key}` : "";
+  if (key === state.focusKey) return;
+  state.focusKey = key;
+  if (!focus) {
+    state.focusMarker?.remove();
+    state.focusMarker = null;
+    return;
+  }
+  state.manualMapView = true;
+  state.previewCenter = [focus.lon, focus.lat];
+  state.previewZoom = Math.max(state.previewZoom, 1.55);
+  if (!state.map) return;
+  if (!state.focusMarker) {
+    const pin = document.createElement("div");
+    pin.className = "campus-focus-pin";
+    pin.setAttribute("aria-hidden", "true");
+    state.focusMarker = new state.lib.Marker({element: pin, anchor: "bottom"});
+  }
+  state.focusMarker.setLngLat([focus.lon, focus.lat]).addTo(state.map);
+  state.map.easeTo({center: [focus.lon, focus.lat], zoom: Math.max(17.3, state.map.getZoom()), duration: 650});
+}
+
+// App 內導航：data.route 有路線就畫出來並把畫面縮放到整條路線；換成 null 就拿掉
+function updateRoute(state, force = false) {
+  const route = state.data.route;
+  const key = route ? String(route.key) : "";
+  // 同一次導航中邊走邊重新規劃時 key 不變、路線會更新：只換線，不重新縮放畫面
+  if (!state.map || (!force && key === state.routeKey && route?.path === state.routePath)) return;
+  const map = state.map;
+  const isNew = key !== state.routeKey;
+  state.routeKey = key;
+  state.routePath = route?.path;
+  const data = {type: "FeatureCollection", features: route ? [{type: "Feature", properties: {},
+    geometry: {type: "LineString", coordinates: route.path}}] : []};
+  if (!map.getSource("nav-route")) {
+    if (!map.isStyleLoaded()) return;
+    map.addSource("nav-route", {type: "geojson", data});
+    map.addLayer({id: "nav-route-casing", type: "line", source: "nav-route",
+      layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#ffffff", "line-width": 10, "line-opacity": 0.95}});
+    map.addLayer({id: "nav-route-line", type: "line", source: "nav-route",
+      layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#3f7a63", "line-width": 6}});
+  } else {
+    map.getSource("nav-route").setData(data);
+  }
+  if (route && isNew) {
+    const lons = route.path.map(point => point[0]);
+    const lats = route.path.map(point => point[1]);
+    state.manualMapView = true;
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
+      {padding: {top: 120, bottom: 240, left: 48, right: 48}, maxZoom: 18, duration: 700});
+  }
 }
 
 function resetToCampus(state) {
@@ -857,12 +942,9 @@ function attachLocateButton(state, parentElement) {
     status.hidden = false;
     if (temporary) messageTimer = setTimeout(() => { status.hidden = true; }, 5000);
   };
+  // 沒有分享狀態也能定位：位置只畫在自己的地圖上，不會傳給伺服器
   button.addEventListener("click", () => {
     state.manualMapView = true;
-    if (state.data.online === false) {
-      resetToCampus(state);
-      return;
-    }
     if (!navigator.geolocation || !window.isSecureContext) {
       showMessage(translate(state, "請用 HTTPS 開啟網站以使用定位"));
       resetToCampus(state);
@@ -872,11 +954,6 @@ function attachLocateButton(state, parentElement) {
     showMessage(translate(state, "正在取得位置…"), false);
     navigator.geolocation.getCurrentPosition(({coords}) => {
       button.disabled = false;
-      if (state.data.online === false) {
-        status.hidden = true;
-        resetToCampus(state);
-        return;
-      }
       const {longitude: lon, latitude: lat} = coords;
       const [[west, south], [east, north]] = MAP_BOUNDS;
       if (lon < west || lon > east || lat < south || lat > north) {
@@ -918,6 +995,32 @@ function watchMapSize(state, host) {
   }
 }
 
+function refreshMapTranslations(state) {
+  // Geometry and people may be unchanged when only the language changes.
+  // Invalidate their display caches so old labels cannot remain on the map.
+  state.labelSignature = null;
+  state.peopleSignature = null;
+  state.occupancySignature = null;
+  state.transportSignature = null;
+  state.transportDetailsSignature = null;
+  for (const marker of state.transportMarkers.values()) marker.remove();
+  state.transportMarkers.clear();
+  for (const marker of state.landmarkMarkers || []) marker.remove();
+  state.landmarkMarkers = null;
+  state.landmarkPopup?.remove();
+  state.buildingPopup?.remove();
+  if (state.constructionMarker) {
+    state.constructionMarker.getElement().querySelector("strong").textContent = tr(state, CONSTRUCTION_SLOGAN);
+  }
+  const locate = state.host.querySelector(".campus-locate");
+  if (locate) {
+    locate.title = tr(state, "定位我的位置");
+    locate.setAttribute("aria-label", locate.title);
+  }
+  const status = state.preview.querySelector(".campus-preview-status");
+  if (status) status.textContent = tr(state, state.previewStatus || "2D 校園地圖 · 3D 載入中");
+}
+
 export default function({data, parentElement, setTriggerValue, compactAttribution = true}) {
   const host = parentElement.querySelector(".campus-map-root");
   const container = host?.querySelector(".campus-map");
@@ -932,18 +1035,26 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
   }
   if (state) {
     const previousMode = state.data.center_mode;
-    const wasOnline = state.data.online;
+    const languageChanged = state.data.messages !== data.messages;
     state.data = data;
+    if (languageChanged) refreshMapTranslations(state);
     state.setTriggerValue = setTriggerValue;
     refreshBusAnimation(state);
     const modeChanged = previousMode !== data.center_mode;
-    if ((modeChanged && data.center_mode === "campus") || (wasOnline !== false && data.online === false)) {
+    if (modeChanged && data.center_mode === "campus" && !state.localPosition) {
       resetToCampus(state);
-    } else if (modeChanged && data.center_mode === "device" && !state.manualMapView) {
-      state.previewCenter = [data.center.lon, data.center.lat];
-      state.map?.easeTo({center: state.previewCenter, duration: 400});
+    } else if (data.center_mode === "device" && data.center) {
+      // 分享狀態時 App 持續取得位置：同步更新自己的藍點
+      state.localPosition = [data.center.lon, data.center.lat];
+      syncLocationDot(state);
+      if (modeChanged && !state.manualMapView) {
+        state.previewCenter = state.localPosition;
+        state.map?.easeTo({center: state.previewCenter, duration: 400});
+      }
     }
     updateBuildingOccupancy(state);
+    updateFocus(state);
+    updateRoute(state);
     drawCampusPreview(state);
     if (state.map) {
       if (state.styleChoice !== data.style) {
@@ -952,8 +1063,10 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
         state.map.setStyle(styleFor(data.style));
       }
       updateLabels(state);
+      if (languageChanged) addLandmarks(state);
       updatePeople(state);
       updateTransport(state);
+      syncLocationDot(state);
     }
     return state.dispose;
   }
@@ -980,7 +1093,8 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
   });
   const stopWatching = watchMapSize(state, host);
   const showPreview = (message) => {
-    status.textContent = translate(state, message);
+    state.previewStatus = message;
+    status.textContent = tr(state, message);
     preview.hidden = false;
     container.classList.add("is-loading");
     drawCampusPreview(state);
@@ -1041,6 +1155,8 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       addTransportModels(state);
       addCampusSignal(map);
       addCampusTerrain(state);
+      // 換底圖樣式會清掉所有圖層，導航路線要重畫（畫面不必再縮放一次）
+      updateRoute(state, true);
       if (!state.popupAttached) {
         attachBuildingPopup(state);
         state.popupAttached = true;
@@ -1053,6 +1169,8 @@ export default function({data, parentElement, setTriggerValue, compactAttributio
       updatePeople(state);
       updateTransport(state);
       syncLocationDot(state);
+      updateFocus(state);
+      updateRoute(state, true);
       map.resize();
     });
     map.on("render", () => {

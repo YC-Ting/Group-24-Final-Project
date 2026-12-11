@@ -4,6 +4,7 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 // 按「套用」後輸出 256×256 的 JPEG data URL（伺服器會再縮成 96×96）。
 const OUTPUT = 256;
 const MAX_ZOOM = 4;
+const PREVIEW_SIDE = 1200;
 
 export default function AvatarCrop({file, t, onApply, onCancel}) {
   const dialog = useRef(null);
@@ -17,15 +18,42 @@ export default function AvatarCrop({file, t, onApply, onCancel}) {
 
   useEffect(() => {dialog.current.showModal();}, []);
 
+  // 手機照片常有 4000 px 以上，直接拿來拖曳縮放會很卡（甚至轉不出來）。
+  // 先縮成長邊 1200 px 的副本，裁切品質不受影響（最後只輸出 256 px）。
   useEffect(() => {
-    const url = URL.createObjectURL(file);
-    const source = new Image();
-    source.onload = () => setImage(source);
-    source.onerror = () => setFailed(true);
-    source.src = url;
+    let alive = true;
+    const urls = [];
+    const show = url => {
+      const source = new Image();
+      source.onload = () => {if (alive) setImage(source);};
+      source.onerror = () => {if (alive) setFailed(true);};
+      source.src = url;
+    };
+    (async () => {
+      const original = URL.createObjectURL(file);
+      urls.push(original);
+      try {
+        const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
+        const scale = Math.min(1, PREVIEW_SIDE / Math.max(bitmap.width, bitmap.height));
+        if (scale === 1) {bitmap.close?.(); show(original); return;}
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close?.();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
+        if (!blob) throw new Error('canvas');
+        const small = URL.createObjectURL(blob);
+        urls.push(small);
+        if (alive) show(small);
+      } catch {
+        // 舊瀏覽器沒有 createImageBitmap：退回直接讀原圖
+        if (alive) show(original);
+      }
+    })();
     return () => {
-      source.onload = source.onerror = null;
-      URL.revokeObjectURL(url);
+      alive = false;
+      urls.forEach(url => URL.revokeObjectURL(url));
     };
   }, [file]);
 

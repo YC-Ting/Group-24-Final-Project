@@ -18,6 +18,14 @@ npm --prefix react_app run dev
 
 課程資料 `data/courses.json` 不會自動更新，需要時從儲存庫根目錄執行 `python -m services.schedules.update_course`。
 
+## 翻譯維護
+
+介面、地標與常見課名分別放在 `data/interface_messages.tsv`、`data/place_messages.tsv`、`data/course_messages.tsv`，前後端共用這三份字典。每列須有英文、緬甸語和印尼語，並保留原文中的 `{0}` 等參數。
+
+英文課名與教師拼寫優先使用校方課程資料；緬甸語、印尼語沒有收錄的課名會使用校方英文名。自訂課名、行程名稱和未知教室保留原文。API 的 `lang` 只影響顯示欄位，編輯課程時仍使用原始名稱和教室，避免把譯文寫回個人課表。課程搜尋也支援已收錄的本地語課名。
+
+館舍名稱與代碼參考[清大課務組館舍代碼](https://curricul.site.nthu.edu.tw/p/404-1208-50862.php?Lang=zh-tw)及既有校園資料；宿舍專名保留既有地圖的拉丁拼寫，設施用途則翻成各語言。新增字典時可執行 `python -m unittest tests.test_localization`，檢查缺漏、重複、參數、地圖標籤涵蓋率及課表 API 的一致性。`node --test tests/test_frontend_localization.mjs` 另會檢查前端字典、自己的 ID 與對方 ID 的區別，以及地圖切換語言時的快取更新。
+
 本機 React 網址是 `http://localhost:5173`。正式環境從儲存庫根目錄執行 `docker build -f react_app/Dockerfile -t nthu-friends .`。容器預設使用 8000 埠，可用 `PORT` 覆寫。
 
 ## 前後端分開部署（建議）
@@ -57,3 +65,36 @@ Render 免費方案閒置約 15 分鐘會休眠，重新喚醒要一分鐘左右
 - 選填環境變數 `TDX_CLIENT_ID` 和 `TDX_CLIENT_SECRET` 供市區公車即時到站和 YouBike 備援使用。
 
 正式切換前，以測試帳號確認 Google 回呼、既有帳號讀取，以及兩個帳號的好友、揪團與分帳互動。
+
+## 收據掃描、校園探索與行事曆同步
+
+先在 Supabase 執行 `supabase/migrations/20261209_checkins_calendar_feed.sql`，建立 `building_visits` 與 `calendar_feeds` 兩張表。
+
+**收據掃描（分帳 → 新增支出）**
+
+- 「掃描發票 QR」：Android Chrome 用內建的 BarcodeDetector 即時掃描電子發票左右兩個 QR Code，送到 `/api/receipt-scan`，由 `services/einvoice.py` 依固定格式解析字軌、日期、含稅總額與品項。iPhone Safari 沒有 BarcodeDetector，所以不顯示這顆按鈕。
+- 「拍照讀取收據」：照片在手機上縮到長邊 2000 px 後上傳，伺服器先用 OpenCV（`opencv-python-headless`）找 QR Code；找不到、而且有設定 `ANTHROPIC_API_KEY` 時，才交給 AI 讀取傳統收據。AI 模型可用 `RECEIPT_AI_MODEL` 覆寫。沒有設定金鑰時，只支援電子發票。
+- 掃描結果只預填表單，使用者確認後才會儲存。
+
+**校園探索（個人檔案頁）**
+
+- 在地圖開啟「分享狀態」時，定位誤差 60 公尺內、位於有名稱的建築，就會自動打卡；每棟建築每天記一次。經驗值與徽章規則在 `services/achievements.py`。
+- 去過的建築在地圖上會變成淡綠色。
+
+**行事曆同步（行事曆 → 行程總覽 / 課表）**
+
+- 「下載 .ics」：一次匯入這學期的課程（每週重複，略過 `TEACHING_TERMS` 的放假日）與自己的行程。
+- 「建立自動同步連結」：產生 `/calendar/<祕密代碼>.ics` 訂閱網址，Apple 行事曆用 `webcal://` 訂閱，Google 日曆用網址新增。日曆 App 會自己定期重新讀取。可隨時重設代碼讓舊網址失效。
+- 前後端分開部署、或後端在反向代理後面時，設定 `PUBLIC_API_URL`（例如 `https://nthu-friends.onrender.com`），訂閱網址才會指向正確的後端。Render 免費方案休眠時，Google 第一次讀取可能逾時，之後會再重試。
+- 新學期開始前，記得在 `services/calendar_model.py` 的 `TEACHING_TERMS` 加上學期起訖與放假日。
+
+## 使用者回饋改版（2026-12）
+
+先在 Supabase 執行 `supabase/migrations/20261210_pokes.sql`（打招呼用的 `pokes` 表）。
+
+- **速度**：前端會快取讀過的資料，切換分頁時先顯示上次的內容再背景更新，登入後也會預先讀取各分頁資料；畫面最上方的細線表示正在等伺服器。後端把登入驗證（2 分鐘）與個人檔案（30 秒）暫存在記憶體，API 回應會壓縮。Render 免費方案休眠時第一次開啟仍要等一分鐘，請確認 GitHub Actions 變數 `BACKEND_URL` 已設定，讓 `keep-backend-awake.yml` 定時喚醒。
+- **通勤**：`/transport-map.json` 提供簡化過的校園底圖、公車路線與站點（公開、可快取）。YouBike 依可借車數分綠／黃／紅並顯示更新時間；校園公車顯示路線圖、下一班與各站估計時間；區間車與對外公車改成路線示意。
+- **地圖**：可搜尋建築、宿舍、公車站與 YouBike 站（`/campus-search.json`），點建築或搜尋結果會出現地點卡片，可用 Google 地圖從目前位置導航。沒開「分享狀態」也能按 ◎ 定位，位置只顯示在自己的地圖上。
+- **好友**：第一次登入會先產生一個沒人用過的好友 ID；ID 欄位旁直接寫出格式；好友頁最上方顯示自己的 ID，可以複製或分享。可以向好友打招呼，分享狀態時好友走到 150 公尺內會提醒。
+- **課表**：可以貼上校務資訊系統的選課結果或科號清單匯入；行程總覽可選擇一次看 1、3、5 或 7 天。
+- **頭像**：大張照片會先在手機上縮小再裁切，不再卡住；原檔上限放寬到 30 MB。

@@ -3,29 +3,91 @@ import {useEffect, useState} from 'react';
 // 前端與後端分開部署時，VITE_API_BASE 指向後端網址；同一個網域時留空。
 export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
-export async function request(path, token, body, signal) {
+// 進行中的請求數：畫面最上方的進度條用它判斷要不要顯示。
+let pending = 0;
+const pendingListeners = new Set();
+function trackPending(delta) {
+  pending += delta;
+  for (const listener of pendingListeners) listener(pending > 0);
+}
+
+export function usePending() {
+  const [busy, setBusy] = useState(pending > 0);
+  useEffect(() => {
+    pendingListeners.add(setBusy);
+    return () => {pendingListeners.delete(setBusy);};
+  }, []);
+  return busy;
+}
+
+// quiet：背景更新（地圖每 15 秒、位置回報、預先讀取）不顯示進度條
+export async function request(path, token, body, signal, {quiet = false} = {}) {
   const headers = token ? {Authorization: 'Bearer ' + token} : {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(API_BASE + '/api/' + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
+  if (!quiet) trackPending(1);
+  try {
+    const response = await fetch(API_BASE + '/api/' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || '服務暫時無法使用。');
+    return result;
+  } finally {
+    if (!quiet) trackPending(-1);
+  }
+}
+
+// 讀取結果的快取：切換分頁時先顯示上次的資料，同時在背景重新讀取（stale-while-revalidate），
+// 畫面不必每次都從「載入中」開始。同一個網址同時只會送出一次請求。
+const cache = new Map();     // key -> {data, at}
+const inflight = new Map();  // key -> Promise
+const MAX_ENTRIES = 80;
+const cacheKey = (path, token) => token + '\n' + path;
+
+function load(path, token, quiet = false) {
+  const key = cacheKey(path, token);
+  if (inflight.has(key)) return inflight.get(key);
+  const promise = request(path, token, undefined, undefined, {quiet}).then(data => {
+    cache.delete(key);
+    cache.set(key, {data, at: Date.now()});
+    if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value);
+    return data;
+  }).finally(() => inflight.delete(key));
+  inflight.set(key, promise);
+  return promise;
+}
+
+// 寫入資料後呼叫：之前送出、還沒回來的讀取可能是舊資料，不要再共用。
+export function invalidate() {
+  inflight.clear();
+}
+
+// 登入後先在背景抓常用頁面的資料，第一次切過去時就不用等。
+export function prefetch(paths, token) {
+  if (!token) return;
+  const run = () => paths.forEach(path => {
+    if (!cache.has(cacheKey(path, token))) load(path, token, true).catch(() => {});
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '服務暫時無法使用。');
-  return result;
+  if ('requestIdleCallback' in window) requestIdleCallback(run, {timeout: 2500});
+  else setTimeout(run, 800);
 }
 
 export function useData(path, token, revision = 0) {
-  const [result, setResult] = useState({});
+  const key = path && token ? cacheKey(path, token) : '';
+  const [result, setResult] = useState(() => (key && cache.has(key) ? {key, data: cache.get(key).data} : {}));
   useEffect(() => {
-    if (!path || !token) return;
-    const tick = new AbortController();
-    request(path, token, undefined, tick.signal)
-      .then(data => {if (!tick.signal.aborted) setResult({path, token, data});})
-      .catch(error => {if (!tick.signal.aborted) setResult({path, token, error: error.message});});
-    return () => tick.abort();
-  }, [path, revision, token]);
-  return result.path === path && result.token === token ? result : {};
+    if (!key) return;
+    let alive = true;
+    const cached = cache.get(key);
+    if (cached) setResult(current => current.key === key && current.data === cached.data ? current : {key, data: cached.data});
+    load(path, token, Boolean(cached))
+      .then(data => {if (alive) setResult({key, data});})
+      .catch(error => {if (alive) setResult(current => current.key === key && current.data !== undefined
+        ? current : {key, error: error.message});});
+    return () => {alive = false;};
+  }, [key, revision]);
+  return result.key === key ? result : {};
 }
 
 export function query(action, params) {
