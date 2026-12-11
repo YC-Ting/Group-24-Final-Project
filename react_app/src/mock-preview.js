@@ -63,12 +63,27 @@ if (location.search.includes('gps')) {
   navigator.geolocation.watchPosition = success => {setTimeout(() => success(spot), 300); return 1;};
   navigator.geolocation.clearWatch = () => {};
 }
+// ?lang=en 之類：用其他介面語言預覽
+const previewLanguage = new URLSearchParams(location.search).get('lang');
+if (previewLanguage) fixtures.profile.profile.preferred_language = previewLanguage;
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
   if (url.pathname.startsWith('/api/')) {
     const action = url.pathname.slice(5);
     await new Promise(resolve => setTimeout(resolve, 120));
+    // 回覆邀請：從假資料移除，好友頁與底欄的邀請數字才會跟著更新
+    const body = init?.body ? JSON.parse(init.body) : {};
+    if (action === 'friend-accept') {
+      const person = fixtures.friends.incoming.find(item => item.id === body.id);
+      fixtures.friends.incoming = fixtures.friends.incoming.filter(item => item.id !== body.id);
+      if (person) fixtures.friends.friends.push(person);
+    } else if (action === 'group-respond' || action === 'activity-respond') {
+      const [joined, pending] = action === 'group-respond' ? fixtures.groups : fixtures.activities;
+      const item = pending.find(entry => entry.id === body.id);
+      pending.splice(pending.indexOf(item), item ? 1 : 0);
+      if (item && body.accept) joined.push(item);
+    }
     return new Response(JSON.stringify(action in fixtures ? fixtures[action] : {ok: true}), {headers: {'Content-Type': 'application/json'}});
   }
   if (url.hostname === 'mock.supabase.co') return new Response('{}', {headers: {'Content-Type': 'application/json'}});

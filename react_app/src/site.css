@@ -477,7 +477,7 @@ details:not(.maplibregl-ctrl)[open] > summary ~ * {margin-top: .8rem}
 .list-button[aria-current] strong {color: var(--sage-500)}
 .friend-list li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: .6rem 0;
@@ -1108,7 +1108,7 @@ input[aria-invalid="true"] {border-color: var(--danger)}
 .balances .is-even .balance-tag {background: var(--paper); color: var(--muted)}
 .balances .is-even .amount {color: var(--muted)}
 
-.friend-action {display: inline-flex; gap: .3rem; min-height: 36px; padding: 0 .7rem; font-size: .82rem; letter-spacing: 0}
+.friend-action {display: inline-flex; gap: .3rem; min-height: 40px; padding: 0 .65rem; white-space: nowrap; font-size: .82rem; letter-spacing: 0}
 .friend-action svg {flex: none}
 
 /* ── 地圖載入中：固定的 2D 校園圖（不能拖曳）＋追尾巴的小貓 ── */
@@ -1135,3 +1135,37 @@ input[aria-invalid="true"] {border-color: var(--danger)}
 /* App 內導航中的卡片 */
 .route-card {display: grid; gap: .55rem}
 .route-card .route-note {color: var(--muted); font-size: .78rem}
+
+/* ---------- 好友頁：好友名單｜揪團｜分帳 三個頁籤 ---------- */
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 .4rem;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: .9rem;
+  text-decoration: none;
+}
+.tabs a:hover {background: var(--sage-50)}
+.tabs a[aria-current] {background: var(--pine); color: var(--paper); font-weight: 600}
+.friends-tab-label {min-width: 0; overflow: hidden; line-height: 1.2; text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2}
+.friends-tabs {grid-auto-rows: minmax(44px, auto)}
+.friends-tabs a {padding-block: 4px}
+.tabs a .count-badge {flex: none; min-width: 1.25rem; padding: 0 .3rem; font-size: .72rem; line-height: 1.25rem}
+.tabs a[aria-current] .count-badge {box-shadow: 0 0 0 1.5px var(--paper)}
+
+/* 底欄：圖示右上角的邀請數字；個人檔案顯示自己的頭像 */
+.tab-icon {position: relative; display: grid; place-items: center; width: 28px; height: 26px}
+.tab-icon .avatar-badge {width: 26px; height: 26px; border-width: 1.5px; font-size: .78rem}
+.tabbar a[aria-current] .tab-icon .avatar-badge {box-shadow: 0 0 0 2px var(--sage-50), 0 0 0 3.5px var(--pine)}
+.tab-badge {position: absolute; top: -5px; left: calc(100% - 10px); min-width: 1.1rem; padding: 0 .25rem; font-size: .66rem; line-height: 1.1rem; box-shadow: 0 0 0 1.5px var(--paper)}
+
+/* 行事曆標題旁的「找共同空檔」捷徑 */
+a.button.header-shortcut {flex: none; align-self: end; gap: .35rem; min-height: 40px; padding: 0 .75rem; font-size: .88rem; white-space: nowrap}
+@media (max-width: 380px) {
+  a.button.header-shortcut {padding: 0 .55rem; font-size: .82rem}
+}

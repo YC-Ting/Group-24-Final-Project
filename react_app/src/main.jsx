@@ -7,9 +7,9 @@ import {Avatar} from './ui';
 import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
-import {Agenda, CalendarGroups, Timetable, monday} from './Schedule';
+import {Agenda, Timetable, monday} from './Schedule';
 import Welcome from './Welcome';
-import {Expenses} from './Community';
+import FriendsHub, {FRIEND_TABS, useInviteCounts} from './FriendsHub';
 import {Transport} from './Transport';
 import {InstallApp, useAppInstall} from './InstallApp';
 import Tutorial from './Tutorial';
@@ -25,22 +25,30 @@ const supabaseConfig = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE
 
 const languages = {'zh-TW': '繁體中文', en: 'English', my: 'မြန်မာဘာသာ', id: 'Bahasa Indonesia'};
 const nav = [
-  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar'], ['expense', '分帳', 'wallet'],
-  ['transport', '通勤資訊', 'bus'], ['profile', '個人檔案', 'person'],
+  ['map', '地圖', 'map'], ['schedule', '行事曆', 'calendar'], ['friends', '好友', 'friends'],
+  ['transport', '通勤', 'bus'], ['profile', '個人檔案', 'person'],
 ];
 // 不在分頁列上、從個人檔案點進去的子頁面：[子頁面]: 所屬分頁
-const subpages = {friends: 'profile', 'profile-edit': 'profile'};
+const subpages = {'profile-edit': 'profile'};
+// 舊網址：分帳原本是獨立分頁，現在收進「好友 → 分帳」
+const legacy = {expense: 'friends/expense'};
 
-function viewName() {
-  const page = location.hash.slice(1);
-  return nav.some(([key]) => key === page) || page in subpages ? page : 'map';
+// 網址 #friends/groups 這類「頁面/頁籤」：好友頁的三個頁籤都能直接用網址開啟
+function readRoute() {
+  let hash = decodeURIComponent(location.hash.slice(1));
+  if (hash in legacy) {
+    hash = legacy[hash];
+    history.replaceState(null, '', '#' + hash);
+  }
+  const [page, tab] = hash.split('/');
+  if (page === 'friends') return {page, tab: FRIEND_TABS.some(([key]) => key === tab) ? tab : FRIEND_TABS[0][0]};
+  return {page: nav.some(([key]) => key === page) || page in subpages ? page : 'map', tab: ''};
 }
 
 const pageHeaders = {
   schedule: ['行事曆', '查看行程、課表與好友共同空檔'],
-  expense: ['活動分帳', '各自記帳，找出最少轉帳次數'],
   transport: ['校園通勤', '單車、校車與市區公車，出門前先看下一班'],
-  friends: ['好友', '管理好友邀請，查看好友分享的課表'],
+  friends: ['好友', '管理好友、揪團找空檔，一起分帳'],
   profile: ['個人檔案', '查看探索進度，編輯你的校園名片與課表分享設定'],
   'profile-edit': ['編輯個人檔案', '編輯你的校園名片與課表分享設定'],
   welcome: ['校園生活，從地圖開始', '看見朋友在哪裡，也找到今天要去的地方'],
@@ -189,8 +197,6 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
 
 // 自己看的個人檔案：只放名片摘要，右上角鉛筆進入編輯頁
 function ProfileHome({profile, t, token, revision, install, signOut, onTutorial}) {
-  const {data: friends} = useData('friends', token, revision);
-  const incoming = friends?.incoming.length || 0;
   return <>
     <section className="card profile-summary">
       <Avatar person={profile}/>
@@ -202,13 +208,6 @@ function ProfileHome({profile, t, token, revision, install, signOut, onTutorial}
       <a className="icon-button" href="#profile-edit" aria-label={t('編輯個人檔案')} title={t('編輯個人檔案')}>
         <Icon name="pencil" size={20}/></a>
     </section>
-    <a className="card menu-row" href="#friends">
-      <Icon name="friends" size={24}/>
-      <span className="menu-row-label">{t('好友')}</span>
-      {incoming > 0 && <span className="count-badge" aria-label={t('待回覆邀請')}>{incoming}</span>}
-      {friends && <small>{friends.friends.length}</small>}
-      <Icon name="chevron" size={18}/>
-    </a>
     <Exploration {...{token, revision, t}}/>
     <div className="profile-footer">
       {install}
@@ -292,16 +291,21 @@ function Friends({token, revision, act, t, profile, setPing}) {
   </div>;
 }
 
+// 揪團搬到「好友 → 揪團」；行事曆標題旁留一個「找共同空檔」捷徑直接開過去
 function Schedule({token, revision, act, t}) {
   const [tab, setTab] = useState('行程總覽');
   return <>
-    <div className="tabs schedule-tabs" role="group" aria-label={t('行事曆')}>{['行程總覽','課表','揪團'].map(label =>
+    <div className="tabs schedule-tabs" role="group" aria-label={t('行事曆')}>{['行程總覽','課表'].map(label =>
       <button aria-pressed={tab === label} key={label} onClick={() => setTab(label)}>{t(label)}</button>)}</div>
     {tab === '行程總覽' && <Agenda {...{token, revision, act, t}}/>}
     {tab === '課表' && <Timetable {...{token, revision, act, t}}/>}
-    {tab === '揪團' && <CalendarGroups {...{token, revision, act, t}}/>}
-    {tab !== '揪團' && <CalendarSync {...{token, t}}/>}
+    <CalendarSync {...{token, t}}/>
   </>;
+}
+
+function FreeTimeShortcut({t}) {
+  return <a className="button secondary header-shortcut" href="#friends/groups">
+    <Icon name="friends" size={18}/><span>{t('找共同空檔')}</span></a>;
 }
 
 // 上次讀到的名片存在這台裝置：下次打開時先用它把整個 App 畫出來，
@@ -319,7 +323,8 @@ function App() {
   const install = useAppInstall();
   const [client, setClient] = useState(null);
   const [session, setSession] = useState(undefined);
-  const [page, setPage] = useState(viewName);
+  const [route, setRoute] = useState(readRoute);
+  const {page, tab: friendTab} = route;
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
   const [ping, setPing] = useState(null);  // 打招呼、靠近好友等短暫提示
@@ -358,9 +363,14 @@ function App() {
       query('agenda', {week: monday(), lang}), query('schedule', {layout: 1, lang})], token);
   }, [hasProfile, token]);
   const t = useMemo(() => createTranslator(language), [language]);
+  // 好友、揪團、分帳三類待回覆邀請：底欄顯示總數，好友頁各頁籤顯示自己的數量
+  const invites = useInviteCounts(hasProfile ? token : '', revision);
   const messages = t.messages;
   useEffect(() => {
-    const update = () => setPage(viewName());
+    const update = () => setRoute(current => {
+      const next = readRoute();
+      return next.page === current.page && next.tab === current.tab ? current : next;
+    });
     addEventListener('hashchange', update);
     return () => removeEventListener('hashchange', update);
   }, []);
@@ -449,7 +459,7 @@ function App() {
     <HandFilter/>
     <Map key={userId} active={page === 'map'} me={profile} {...{token, t, messages, act, setPing}}/>
     {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-scroll"><div className="page-inner">
-      {page !== 'transport' && <PageHeader page={page} t={t}/>}
+      {page !== 'transport' && <PageHeader page={page} t={t} action={page === 'schedule' ? <FreeTimeShortcut t={t}/> : null}/>}
       {(page === 'profile' || page === 'profile-edit') && !profile ? <section className="card"><CatLoader t={t}/></section> :
         page === 'profile' ? <ProfileHome {...shared} profile={profile} signOut={signOut}
           install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/> :
@@ -459,9 +469,10 @@ function App() {
             if (result) location.hash = 'profile';
             return result;
           }}/> :
-        page === 'schedule' ? <Schedule {...shared}/> : page === 'expense' ? <Expenses {...shared} language={language}/> :
+        page === 'schedule' ? <Schedule {...shared}/> :
         page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> :
-        <Friends {...shared} profile={profile} setPing={setPing}/>}
+        <FriendsHub {...shared} tab={friendTab} counts={invites} language={language}
+          list={<Friends {...shared} profile={profile} setPing={setPing}/>}/>}
     </div></div></main>}
     {feedback}
     {tutorial && <Tutorial t={t} required={tutorial === 'required'} onClose={() => {
@@ -469,8 +480,16 @@ function App() {
       setTutorial(false);
     }}/>}
     <nav aria-label={t('設定')} className="tabbar">
-      {nav.map(([key, label, icon]) => <a key={key} href={'#' + key} aria-current={(subpages[page] || page) === key ? 'page' : undefined}>
-        <Icon name={icon} size={24}/><span className="tab-label">{t(label)}</span></a>)}
+      {nav.map(([key, label, icon]) => {
+        const count = key === 'friends' ? invites.total : 0;
+        return <a key={key} href={'#' + key} aria-current={(subpages[page] || page) === key ? 'page' : undefined}
+          aria-label={count ? t(label) + ' · ' + t('{0} 則待回覆邀請').replace('{0}', count) : undefined}>
+          <span className="tab-icon">
+            {key === 'profile' && profile ? <Avatar person={profile}/> : <Icon name={icon} size={24}/>}
+            {count > 0 && <span className="count-badge tab-badge" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+          </span>
+          <span className="tab-label">{t(label)}</span></a>;
+      })}
     </nav>
   </div>;
 }
