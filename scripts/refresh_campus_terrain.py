@@ -1,14 +1,14 @@
 """Build local Terrarium tiles, retaining elevation in campus and Shibajianshan."""
 
-from concurrent.futures import ThreadPoolExecutor
-from io import BytesIO
 import json
 import math
+import requests
+
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from pathlib import Path
 from statistics import median
-
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-import requests
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ SOURCE = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
 
 
 def pixel(lon, lat):
-    world = 2**ZOOM
+    world = 1 << ZOOM
     x = (lon + 180) / 360 * world
     y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * world
     return ((x - X_TILES.start) * TILE_SIZE - 0.5, (y - Y_TILES.start) * TILE_SIZE - 0.5)
@@ -90,7 +90,7 @@ def generate(source=download):
     park = json.loads((ROOT / "data/shibajianshan_park.geojson").read_text(encoding="utf-8"))
     sports = json.loads((ROOT / "data/campus_sports_ground.geojson").read_text(encoding="utf-8"))
     mask = terrain_mask([*campus, park["geometry"]["coordinates"][0]])
-    coordinates = [(x, y) for x in X_TILES for y in Y_TILES]
+    coordinates = ((x, y) for x in X_TILES for y in Y_TILES)
     with ThreadPoolExecutor(max_workers=4) as pool:
         images = list(pool.map(lambda xy: source(*xy), coordinates))
 

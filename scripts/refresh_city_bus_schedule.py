@@ -27,11 +27,12 @@ TRANSFER = {"route": "綠線", "from": "東門市場", "to": "巨城購物中心
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
-def fetch(route, token):
+def fetch(routes, token):
+    conditions = " or ".join(f"RouteName/Zh_tw eq '{route}'" for route in routes)
     # TDX 免費額度每秒只能查幾次，被擋（429）就等一下再試
     for attempt in range(5):
         response = requests.get(BASE, headers={"authorization": f"Bearer {token}"},
-                                params={"$filter": f"RouteName/Zh_tw eq '{route}'", "$format": "JSON"}, timeout=30)
+                                params={"$filter": f"({conditions})", "$format": "JSON"}, timeout=30)
         if response.status_code != 429:
             response.raise_for_status()
             return response.json()
@@ -61,16 +62,22 @@ def trips_through(schedule, first, wanted):
 
 def main():
     token = get_token()
+    schedules = fetch(ROUTES + [TRANSFER["route"]], token)
+    schedules_by_route = {}
+    for schedule in schedules:
+        route = schedule["RouteName"]["Zh_tw"]
+        schedules_by_route.setdefault(route, []).append(schedule)
+
     routes = []
     for route in ROUTES:
-        for schedule in fetch(route, token):
+        for schedule in schedules_by_route.get(route, []):
             trips = trips_through(schedule, STOP, KEY_STOPS)
             if trips:
                 routes.append({"route": route, "subroute": schedule["SubRouteName"]["Zh_tw"],
                                "direction": schedule["Direction"], "trips": trips})
-        time.sleep(1.5)  # TDX 有頻率限制
+
     transfer = []
-    for schedule in fetch(TRANSFER["route"], token):
+    for schedule in schedules_by_route.get(TRANSFER["route"], []):
         trips = trips_through(schedule, TRANSFER["from"], [TRANSFER["to"]])
         if any(TRANSFER["to"] in trip["stops"] for trip in trips):
             transfer.append({"subroute": schedule["SubRouteName"]["Zh_tw"], "direction": schedule["Direction"], "trips": trips})

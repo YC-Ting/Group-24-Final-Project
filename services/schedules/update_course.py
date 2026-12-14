@@ -41,7 +41,7 @@ def _read_state():
 def _replace_json(data):
     """Keep readers on the previous complete version until a new one is ready."""
     temporary = None
-    path = REQUEST_DATA
+    path = COURSE_FILE
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
             temporary = Path(file.name)
@@ -93,7 +93,7 @@ def update():
             _write_state(state)
             return False
         records = _validated_courses(resp.content)
-        _replace_json(COURSE_FILE, records)
+        _replace_json(records)
     except (requests.RequestException, OSError, ValueError):
         # 連不上或內容不對：沿用現有的 courses.json，一小時後再試
         info["last_request_time"] = now - CHECK_INTERVAL + RETRY_INTERVAL
