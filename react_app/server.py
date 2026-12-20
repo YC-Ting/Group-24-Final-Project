@@ -448,7 +448,7 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         if not isinstance(codes, list) or len(codes) > 10 or (image is not None and not isinstance(image, str)):
             raise ValueError()
         image_bytes = base64.b64decode(image, validate=True) if image else None
-        return receipt_scan.scan([str(code)[:4000] for code in codes], image_bytes, now_tw().date())
+        return receipt_scan.scan([str(code)[:4000] for code in codes], image_bytes, now_tw().date(), pid)
     elif action == "friend-request":
         campus_profiles.send_friend_request(db, pid, body["code"])
     elif action == "poke":

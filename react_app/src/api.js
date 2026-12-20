@@ -20,20 +20,47 @@ export function usePending() {
   return busy;
 }
 
+// Render 免費方案休眠後喚醒約需一分鐘，逾時要比這個長一點，才不會在喚醒途中放棄。
+const REQUEST_TIMEOUT_MS = 90_000;
+const WAKING_STATUSES = new Set([502, 503, 504]);
+
 // quiet：背景更新（地圖每 15 秒、位置回報、預先讀取）不顯示進度條
 export async function request(path, token, body, signal, {quiet = false} = {}) {
   const headers = token ? {Authorization: 'Bearer ' + token} : {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // 自己的 controller 同時處理逾時與呼叫端的取消（例如離開地圖頁）。
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {timedOut = true; controller.abort();}, REQUEST_TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener('abort', cancel, {once: true});
   if (!quiet) trackPending(1);
   try {
-    const response = await fetch(API_BASE + '/api/' + path, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || '服務暫時無法使用。');
+    let response;
+    try {
+      response = await fetch(API_BASE + '/api/' + path, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers, signal: controller.signal, body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;  // 呼叫端自己取消，維持 AbortError 讓它忽略
+      if (timedOut) throw new Error('伺服器回應太久，請稍後再試。');
+      // 後端休眠時常連不上或被瀏覽器擋下（CORS），看起來和斷網一樣
+      throw new Error('無法連線到伺服器，可能正在啟動，請稍候再試。');
+    }
+    // 後端休眠或當機時，回來的可能是主機商的 HTML 錯誤頁，不能直接當 JSON 讀
+    let result, parsed = true;
+    try {result = await response.json();} catch {parsed = false;}
+    if (!response.ok || !parsed) {
+      if (result?.error) throw new Error(result.error);
+      if (WAKING_STATUSES.has(response.status)) throw new Error('伺服器正在啟動，請稍候約一分鐘再試。');
+      throw new Error('服務暫時無法使用。');
+    }
     return result;
   } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
     if (!quiet) trackPending(-1);
   }
 }

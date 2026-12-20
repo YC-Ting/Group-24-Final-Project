@@ -66,6 +66,31 @@ class ReceiptScanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "手動輸入"):
                 receipt_scan.scan([], b"photo", date(2026, 12, 9))
 
+    def test_ai_scans_have_daily_limits(self):
+        today = date(2026, 12, 9)
+        with patch.object(receipt_scan, "_ai_usage", {}), patch.object(receipt_scan, "AI_DAILY_LIMIT", 2), \
+                patch.object(receipt_scan, "AI_SITE_DAILY_LIMIT", 3):
+            receipt_scan.claim_ai_use("a", today)
+            receipt_scan.claim_ai_use("a", today)
+            with self.assertRaisesRegex(ValueError, "次數已用完"):
+                receipt_scan.claim_ai_use("a", today)
+            receipt_scan.claim_ai_use("b", today)
+            with self.assertRaisesRegex(ValueError, "太多人使用"):
+                receipt_scan.claim_ai_use("c", today)
+            # 隔天重新計算
+            receipt_scan.claim_ai_use("a", date(2026, 12, 10))
+
+    def test_qr_scans_do_not_use_ai_quota(self):
+        with patch.object(receipt_scan, "_ai_usage", {}) as usage, patch.object(receipt_scan, "AI_DAILY_LIMIT", 0):
+            self.assertEqual(receipt_scan.scan([LEFT], None, date(2026, 12, 9), "a")["amount"], "105")
+            with patch.object(receipt_scan, "qr_codes", return_value=[]), \
+                    patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test"}), \
+                    patch.object(receipt_scan, "read_with_ai") as ai:
+                with self.assertRaisesRegex(ValueError, "次數已用完"):
+                    receipt_scan.scan([], b"photo", date(2026, 12, 9), "a")
+                ai.assert_not_called()
+            self.assertEqual(usage, {})
+
     def test_ai_answer_is_checked_before_filling_the_form(self):
         client = Mock()
         client.post.return_value.json.return_value = {"content": [{"type": "text", "text":

@@ -1,0 +1,164 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NTHU Friends · 校園漫遊</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173e35;font:15px system-ui,"Microsoft JhengHei",sans-serif;background:radial-gradient(ellipse at 68% 46%,#d4e9dc,transparent 55%),#f2f5ee;display:flex;align-items:center;justify-content:center;gap:9vw;height:100dvh;overflow:hidden}aside{width:300px}small{font-size:11px;letter-spacing:2px;font-weight:700;color:#51816f}h1{font-size:38px;margin:10px 0 24px;letter-spacing:1px}p{color:#526e65;line-height:1.9;font-size:14px}button,select{border:0;border-radius:16px;background:white;color:inherit;font:inherit;font-weight:600;padding:12px 16px;cursor:pointer}button:hover{background:#edf8f2}button:focus-visible{outline:3px solid #e49848}select{width:100%;margin:8px 0 22px}aside div{display:flex;gap:5px;margin:8px 0 22px}aside button{flex:1;padding:12px 2px}button.on{background:#155c4a;color:white}input{accent-color:#176852;width:100%;margin:15px 0}footer{font-size:12px;color:#628077;margin-top:24px}a{color:inherit}
+main{position:relative;flex:none;border-radius:42px;overflow:hidden;box-shadow:0 0 0 8px #192e29,0 0 0 10px #61726c,0 26px 62px #22483942;background:#d7e8cf;transform-origin:center}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,.tools,.places,.pin{position:absolute;display:flex;align-items:center;gap:6px}header,nav,.tools button,.pin,.places button{box-shadow:0 4px 14px #16372b21}header{top:20px;left:18px;background:#ffffffed;border-radius:24px;font-weight:750;padding:11px 17px;letter-spacing:-.5px}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}nav{bottom:16px;left:4%;width:92%;background:white;border-radius:28px;padding:10px;justify-content:space-around;color:#789188;font-size:11px}nav span{display:grid;justify-items:center;gap:4px}nav span:nth-child(3){color:#11684d;font-weight:bold}nav span:nth-child(3) svg{background:#dcf3e4;border-radius:14px;width:46px;padding:3px;height:28px} .tools{right:15px;bottom:146px;flex-direction:column}.tools button{width:43px;height:43px;padding:0;display:grid;place-items:center;font-size:22px}.places{bottom:99px;left:0;width:100%;justify-content:center}.places button{font-size:14px;padding:9px 12px;border-radius:22px}.pin{pointer-events:none;transform:translate(-50%,-100%);border-radius:12px;background:#fffef6;padding:7px 11px;font-size:13px;font-weight:700;white-space:nowrap}.pin:before{content:'';width:8px;height:8px;background:#e99751;border-radius:50%}.pin:after{content:'';position:absolute;top:100%;left:45%;border:6px solid transparent;border-top-color:#fffef6}.credit{position:absolute;bottom:3px;left:32%;font-size:9px;color:#224536;background:#ffffffad}.hint{position:absolute;top:24px;right:16px;font-size:11px;background:#ffffffbd;padding:8px 10px;border-radius:20px}
+@media(max-width:730px){aside{display:none}main{border-radius:0;box-shadow:none}nav{bottom:max(16px,env(safe-area-inset-bottom))}.places{bottom:110px}}
+</style>
+<aside><small>NTHU FRIENDS　/　3D MAP</small><h1>校園漫遊</h1>
+<label>模擬螢幕<select id="device"><option>390 × 844</option><option>360 × 800</option><option>430 × 932</option></select></label>
+視角<div id="angles"><button>俯視</button><button class="on">立體</button><button>低角度</button></div>
+<label>旋轉方向<input type="range" min="-180" max="180" value="20" id="bearing"></label>
+<p>拖曳地圖移動，滾輪或雙指縮放。<br>按住右鍵拖曳或雙指旋轉調整方向。</p>
+<footer id="engine">載入校園模型中…</footer></aside>
+<main><canvas></canvas><div id="labels"></div><header> NTHU Friends</header><span class="hint">3D 預覽</span>
+<div class="tools"><button aria-label="回到北方">↑</button><button aria-label="放大">＋</button><button aria-label="縮小">−</button><button aria-label="切換視角">3D</button></div>
+<div class="places"><button class="on">成功湖</button><button>旺宏館</button><button>全景</button><button>湖心亭</button></div>
+<nav></nav><a class="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></main>
+<script>
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+const icons=['M4 5h16v15H4z M8 3v5m8-5v5M4 11h16','M5 16V6Q5 3 12 3T19 6V16Q19 18 17 18H7Q5 18 5 16M5 12H19M8 18v3m8-3v3M8 15h1m6 0h1','M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15','M3 19v-2a5 5 0 0110 0v2M5 7a3 3 0 106 0 3 3 0 10-6 0M15 4q6 3 0 6m1 2q5 1 5 7','M8 7a4 4 0 108 0 4 4 0 10-8 0M4 21a8 7 0 0116 0z']
+const icon=i=>'<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
+$('nav').innerHTML=['行事曆','交通','地圖','好友','我的'].map((t,i)=>'<span>'+icon(i)+t+'</span>').join('')
+$('header').insertAdjacentHTML('afterbegin',icon(2))
+const raw=Uint8Array.from(atob("MODEL_DATA"),c=>c.charCodeAt(0)),offset=20+new DataView(raw.buffer).getUint32(12,true)+8
+const count=(raw.length-offset)/16,xyz=new Float32Array(raw.buffer,offset,count*3),rgba=raw.subarray(offset+count*12)
+const phone=$('main'),canvas=$('canvas'),tools=all('.tools button'),angles=all('#angles button'),places=all('.places button')
+let w,h,x=31,z=41,span=280,a=.35,b=.78,mode=1,paint
+const pins=[['成功湖',51,1,54],['旺宏館',-46,31,-176],['大禮堂',-117,25,66],['風雲樓',-21,25,193]]
+$('#labels').innerHTML=pins.map(p=>'<div class="pin">'+p[0]+'</div>').join('')
+const tags=all('.pin')
+function draw(){
+ x=Math.max(-170,Math.min(180,x));z=Math.max(-224,Math.min(200,z));span=Math.max(42,Math.min(420,span))
+ let c=Math.cos(a),s=Math.sin(a),t=Math.sin(b),u=Math.cos(b),r=2/span,q=r*w/h
+ const mat=[c*r,-s*t*q,s*u/800,0,0,u*q,t/800,0,-s*r,-c*t*q,c*u/800,0,(s*z-c*x)*r,(s*x+c*z)*t*q,-(s*x+c*z)*u/800,1]
+ for(let i=2;i<16;i+=4)mat[i]*=-1
+ paint(mat)
+ pins.forEach(([,X,Y,Z],i)=>{
+ let left=w/2+((X-x)*c-(Z-z)*s)*w/span,top=h/2+(((X-x)*s+(Z-z)*c)*t-Y*u)*w/span
+ Object.assign(tags[i].style,{left:left+'px',top:top+'px',visibility:span<90||left<42||left>w-42||top<105||top>h-158?'hidden':'visible'})
+ })
+ tools[0].style.transform='rotate('+(-a)+'rad)'
+ $('#bearing').value=Math.atan2(s,c)*180/Math.PI
+}
+function resize(){
+ const mobile=innerWidth<=730
+ ;[w,h]=mobile?[innerWidth,innerHeight]:$('#device').value.split(' × ').map(Number)
+ const scale=mobile?1:Math.min(1,(innerHeight-54)/h,(innerWidth*.51-32)/w)
+ Object.assign(phone.style,{width:w+'px',height:h+'px',transform:'scale('+scale+')',margin:'0 '+(w*(scale-1)/2)+'px'})
+ const pixel=Math.min(2,Math.max(1.5,devicePixelRatio))
+ canvas.width=w*pixel;canvas.height=h*pixel;draw()
+}
+function toggle(list,i){list.forEach((el,j)=>el.classList.toggle('on',i===j))}
+function tilt(i){mode=i;b=[Math.PI/2,.78,.48][i];toggle(angles,i);tools[3].textContent=i?'3D':'2D';draw()}
+angles.forEach((el,i)=>el.onclick=()=>tilt(i))
+places.forEach((el,i)=>el.onclick=()=>{[x,z,span,a]=[[31,41,280,.35],[-46,-165,149,-.28],[0,0,328,.2],[-8,47,68,.23]][i];toggle(places,i);tilt(i===1||i===3?2:1)})
+tools.forEach((el,i)=>el.onclick=()=>{if(i===0)a=0;if(i===1)span/=1.28;if(i===2)span*=1.28;if(i===3)tilt((mode+1)%3);draw()})
+$('#bearing').oninput=e=>{a=e.target.value*Math.PI/180;draw()}
+$('#device').onchange=window.onresize=resize
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onwheel=e=>{e.preventDefault();span*=Math.exp(e.deltaY*.001);draw()}
+const fingers=new Map()
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>fingers.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ const old=fingers.get(e.pointerId)
+ if(!old)return
+ const other=[...fingers.values()].find(f=>f.pointerId!==e.pointerId)
+ if(other){
+ const angle=p=>Math.atan2(p.clientY-other.clientY,p.clientX-other.clientX)
+ const length=p=>Math.max(2,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY))
+ a+=angle(e)-angle(old);span*=length(old)/length(e)
+ }else if(e.buttons===2)a+=(e.clientX-old.clientX)*.01
+ else{
+ const f=span/canvas.getBoundingClientRect().width,dx=(e.clientX-old.clientX)*f,dz=(e.clientY-old.clientY)*f/Math.sin(b)
+ x-=dx*Math.cos(a)+dz*Math.sin(a);z-=dz*Math.cos(a)-dx*Math.sin(a)
+ }
+ fingers.set(e.pointerId,e);draw()
+}
+const gl=canvas.getContext('webgl2',{antialias:true})
+if(!gl){
+ const stills=[/*STILLS*/]
+ $('.hint').textContent=stills.length?'靜態預覽':'請啟用 WebGL 2'
+ $('#engine').textContent='此裝置無法啟用 WebGL 2'
+ $('.tools').style.display='none'
+ for(const el of [...angles,$('#bearing')])el.disabled=true
+ canvas.style.pointerEvents='none'
+ paint=()=>{}
+ resize()
+ $('#labels').style.display='none'
+ places.forEach((el,i)=>el.onclick=()=>{toggle(places,i);canvas.style.background='center / cover url('+stills[i]+')'})
+ places[0].click()
+}else{
+const prog=gl.createProgram()
+function shader(type,source){
+ const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+ gl.attachShader(prog,sh)
+}
+const surface=`
+precision highp float;
+uniform sampler2D atlas;
+uniform float ready;
+varying vec3 world;
+varying vec4 v;
+void main(){
+ vec2 uv=world.xz*(2.5/2048.)+.5;
+ float border=max(abs(uv.x-.5),abs(uv.y-.5));
+ float coverage=clamp((.5-border)*32.,0.,1.);
+ vec3 soil=texture2D(atlas,uv).rgb;
+ gl_FragColor=vec4(mix(v.rgb,soil,world.y<-.35?coverage*ready:0.),1.);
+}`
+shader(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec4 c;uniform mat4 m;varying vec4 v;varying vec3 world;void main(){world=p;v=c;gl_Position=m*vec4(p,1.);}')
+shader(gl.FRAGMENT_SHADER,surface)
+gl.linkProgram(prog)
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
+gl.useProgram(prog)
+const texture=gl.createTexture()
+gl.bindTexture(gl.TEXTURE_2D,texture)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([210,226,194,255]))
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+const ground=new Image()
+ground.src='data:image/png;base64,GROUND_PNG'
+const lighting=ground.decode().then(()=>{
+ gl.bindTexture(gl.TEXTURE_2D,texture)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ground)
+ gl.generateMipmap(gl.TEXTURE_2D)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.uniform1f(gl.getUniformLocation(prog,'ready'),1)
+ draw()
+})
+for(const [key,data,n,type] of [['p',xyz,3,gl.FLOAT],['c',rgba,4,gl.UNSIGNED_BYTE]]){
+ const id=gl.getAttribLocation(prog,key)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+ gl.vertexAttribPointer(id,n,type,true,0,0);gl.enableVertexAttribArray(id)
+}
+gl.enable(gl.DEPTH_TEST);gl.clearColor(.8,.89,.75,1)
+paint=m=>{gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(gl.getUniformLocation(prog,'m'),false,m);gl.drawArrays(gl.TRIANGLES,0,count)}
+$('#engine').textContent='WebGL 2　·　離線模型'
+resize()
+import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(async T=>{
+ await lighting
+ const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
+ renderer.outputColorSpace=T.LinearSRGBColorSpace
+ const scene=new T.Scene(),camera=new T.Camera(),geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(xyz,3))
+ geo.setAttribute('color',new T.BufferAttribute(rgba,4,true))
+ const atlas=new T.Texture(ground)
+ atlas.flipY=false
+ atlas.needsUpdate=true
+ const material=new T.ShaderMaterial({
+  side:T.DoubleSide,vertexColors:true,uniforms:{atlas:{value:atlas},ready:{value:1}},
+  vertexShader:'varying vec3 world;varying vec4 v;void main(){world=position;v=vec4(color.rgb,1.);gl_Position=projectionMatrix*vec4(position,1.);}',
+  fragmentShader:surface
+ })
+ const mesh=new T.Mesh(geo,material)
+ mesh.frustumCulled=false;scene.add(mesh)
+ paint=m=>{renderer.setSize(canvas.width,canvas.height,false);camera.projectionMatrix.fromArray(m);renderer.render(scene,camera)}
+ draw();$('#engine').textContent='Three.js　·　3D 校園模型'
+}).catch(()=>{})
+}</script></html>
+
