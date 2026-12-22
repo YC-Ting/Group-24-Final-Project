@@ -145,6 +145,24 @@ class CityBusTests(unittest.TestCase):
              patch.object(city_bus.requests, "get", return_value=response(data)):
             self.assertEqual(city_bus.get_arrivals(self.config)["竹北"][0]["minutes"], 10)
 
+    def test_intercity_routes_use_their_own_endpoint_and_fail_separately(self):
+        config = {**self.config, "destinations": {"火車站": [
+            {"route": "182", "direction": 0}, {"route": "5608", "direction": 1, "intercity": True}]}}
+        bus = lambda route, direction: response([{"RouteName": {"Zh_tw": route}, "Direction": direction,
+                                                  "StopStatus": 0, "EstimateTime": 300}])
+        with patch.object(city_bus, "get_token", return_value="token"), \
+             patch.object(city_bus.requests, "get", side_effect=[bus("182", 0), bus("5608", 1)]) as get:
+            result = city_bus.get_arrivals(config)
+        self.assertEqual({row["route"] for row in result["火車站"]}, {"182", "5608"})
+        city, intercity = get.call_args_list
+        self.assertTrue(city.args[0].endswith("/City/Hsinchu"))
+        self.assertNotIn("5608", city.kwargs["params"]["$filter"])
+        self.assertTrue(intercity.args[0].endswith("/InterCity"))
+        # 公路客運查不到時，市區公車照常顯示
+        with patch.object(city_bus, "get_token", return_value="token"), \
+             patch.object(city_bus.requests, "get", side_effect=[bus("182", 0), requests.Timeout()]):
+            self.assertEqual([row["route"] for row in city_bus.get_arrivals(config)["火車站"]], ["182"])
+
     def test_failures_return_an_empty_dict(self):
         with patch.object(city_bus, "get_token", side_effect=RuntimeError("no key")):
             self.assertEqual(city_bus.get_arrivals(self.config), {})
