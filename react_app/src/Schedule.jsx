@@ -2,6 +2,8 @@ import React, {useEffect, useId, useRef, useState} from 'react';
 import {query, request, useData} from './api';
 import usePinchZoom from './usePinchZoom';
 import {Icon} from './art';
+import {Fold} from './ui';
+import {setDirection, useSwitchMotion} from './motion';
 
 const days = ['一','二','三','四','五','六','日'];
 const periods = ['1','2','3','4','n','5','6','7','8','9','a','b','c','d'];
@@ -21,13 +23,20 @@ export const monday = () => {
   return addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 };
 
-function WeekPicker({week, setWeek, t}) {
+// 星期列只有七分之一個畫面寬：中文用「一」，其他語言用 Mon、Sen 這類縮寫
+const shortDay = (index, day, language) => language === 'zh-TW' ? day
+  : new Intl.DateTimeFormat(language, {weekday: 'short', timeZone: 'UTC'}).format(Date.UTC(2024, 0, 1 + index));
+const shortDate = value => value.slice(5).replace('-', '/');
+
+// action：和日期同一列的主要動作（行程總覽的「新增行程」）
+function WeekPicker({week, setWeek, t, action}) {
   const currentWeek = monday();
-  return <div className="week-picker">
-    <button className="week-step" aria-label={t('上一週')} onClick={() => setWeek(addDays(week, -7))}>‹</button>
-    <strong>{week} – {addDays(week, 6)}</strong>
-    <button className="week-step" aria-label={t('下一週')} onClick={() => setWeek(addDays(week, 7))}>›</button>
-    {week !== currentWeek && <button className="secondary week-today" onClick={() => setWeek(currentWeek)}>{t('回到今天')}</button>}
+  return <div className={'week-picker' + (action ? ' has-action' : '')}>
+    <button className="week-step" aria-label={t('上一週')} onClick={() => {setDirection(-1); setWeek(addDays(week, -7));}}>‹</button>
+    <strong>{shortDate(week)} – {shortDate(addDays(week, 6))}</strong>
+    <button className="week-step" aria-label={t('下一週')} onClick={() => {setDirection(1); setWeek(addDays(week, 7));}}>›</button>
+    {action}
+    {week !== currentWeek && <button className="secondary week-today" onClick={() => {setDirection(week < currentWeek ? 1 : -1); setWeek(currentWeek);}}>{t('回到今天')}</button>}
   </div>;
 }
 
@@ -36,6 +45,8 @@ function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent
   const [info, setInfo] = useState(null);  // 點到課程或共同空檔時，彈窗顯示的內容
   const scroller = useRef(null);
   const zoom = usePinchZoom(scroller, {min: .5});  // 兩指可縮小到一半，一次看更多時段
+  const grid = useRef(null);
+  useSwitchMotion(grid, week + columns);
   const hour = 48 * zoom;          // 每小時的高度（px）
   const perMinute = hour / 60;
   const allDates = days.map((_, index) => addDays(week, index));
@@ -46,7 +57,7 @@ function WeekGrid({data, layout, fullLayout, week, t, available = false, onEvent
   const hours = (finish - start) / 60;
   return <>
     {available && <label><input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)}/> {t('顯示全天時段')}</label>}
-    <div className="grid-scroll" ref={scroller}><div className="week-grid" style={{'--zoom': zoom, '--days': dates.length}}>
+    <div className="grid-scroll" ref={scroller}><div className="week-grid" ref={grid} style={{'--zoom': zoom, '--days': dates.length}}>
       <div className="day-axis">GMT+8</div>
       {dates.map((date, i) => <div className={'day-heading' + (date === localDate() ? ' today' : '')} key={date}>{t('星期' + days[columns[i]])}<b>{date.slice(5).replace('-', '/')}</b></div>)}
       {!available && <><div className="day-axis">{t('全天')}</div>{dates.map(date => <div className="all-day" key={date}>
@@ -208,21 +219,22 @@ export function Agenda({token, revision, act, t}) {
     const event = data?.events.find(item => String(item.id) === String(id));
     if (event) open({event});
   }
-  return <section className="card"><WeekPicker {...{week, setWeek, t}}/>
+  return <section className="card"><WeekPicker {...{week, setWeek, t}} action={
+    <button type="button" className="add-event" onClick={() => open({})}>＋ {t('新增行程')}</button>}/>
     {error && <p role="alert">{t(error)}</p>}
+    {span < 5 && <div className="day-strip" role="group" aria-label={t('從哪一天開始')}>
+      {days.map((day, index) => <button type="button" key={day} aria-pressed={columns.includes(index)}
+        className={index === todayIndex && thisWeek ? 'is-today' : undefined}
+        aria-label={t('星期' + day) + ' ' + shortDate(addDays(week, index))}
+        onClick={() => {setDirection(index - columns[0]); setStart(index);}}><span>{shortDay(index, day, t.language)}</span><small>{addDays(week, index).slice(8)}</small></button>)}
+    </div>}
+    <WeekGrid data={data?.days} layout={data?.layout} onEvent={edit} columns={columns} {...{week, t}}/>
     <div className="agenda-toolbar">
       <div className="segmented span-picker" role="group" aria-label={t('顯示天數')}>
         {SPANS.map(value => <button type="button" key={value} aria-pressed={value === span}
           onClick={() => chooseSpan(value)}>{t('{0} 天').replace('{0}', value)}</button>)}
       </div>
-      <button type="button" className="add-event" onClick={() => open({})}>＋ {t('新增行程')}</button>
     </div>
-    {span < 5 && <div className="day-strip" role="group" aria-label={t('從哪一天開始')}>
-      {days.map((day, index) => <button type="button" key={day} aria-pressed={columns.includes(index)}
-        className={index === todayIndex && thisWeek ? 'is-today' : undefined}
-        onClick={() => setStart(index)}>{t('星期' + day).replace('星期', '')}<small>{addDays(week, index).slice(8)}</small></button>)}
-    </div>}
-    <WeekGrid data={data?.days} layout={data?.layout} onEvent={edit} columns={columns} {...{week, t}}/>
     {dialog && <EventDialog key={dialog.key} event={dialog.event} date={localDate() >= week && localDate() <= addDays(week, 6) ? localDate() : week} {...{act, t}} onClose={() => setDialog(null)}/>}
   </section>;
 }
@@ -389,8 +401,8 @@ export function Timetable({token, revision, act, timetable, error, t}) {
     {viewData === null && <p role="status">{t('這位好友尚未公開課表。')}</p>}
     {ownView && untimed.length > 0 && <p className="notice">{t('{0} 學校沒有公布上課時間，可以在下方「已選課程」自己設定。')
       .replace('{0}', untimed.map(course => course.display_name || course.course_name).join(' / '))}</p>}
-    {Array.isArray(shown) && <TimetableGrid courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}
-    {ownView && <>
+    {Array.isArray(shown) && <TimetableGrid key={ownView ? 'mine' : id} courses={shown} grid={viewData.grid} showWeekend={weekendsVisible} t={t}/>}
+    {ownView && (saved.data || saved.error) && <Fold title={t('新增課程')} defaultOpen={saved.data?.courses?.length === 0}>
       <CourseImport {...{token, act, t}}/>
       <details><summary>{t('搜尋課程')}</summary><input type="search" value={search} placeholder={t('輸入課名（中文或英文）')} onChange={event => setSearch(event.target.value)}/>
         <CourseRows courses={results.data || []} t={t} action={course => <button disabled={!!shown?.some(item => item.course_id === course.course_id)} onClick={() => act('course-add', {id: course.course_id})}>{t('加入課表')}</button>}/></details>
@@ -410,7 +422,7 @@ export function Timetable({token, revision, act, timetable, error, t}) {
         </details>)}</div>
         <button>{t('加入自訂課程')}</button>
       </form></details>
-    </>}
+    </Fold>}
     {shown?.length > 0 && <details><summary>{t('已選課程')}</summary>
       <CourseRows courses={shown} t={t} action={ownView && (course => <div className="actions">
         {(!course.display_times?.length || course.time_set_by_user) && !course.course_id.startsWith('custom-') &&
@@ -498,8 +510,17 @@ export function CalendarGroups({token, revision, act, t}) {
         }}><input required maxLength={60} name="name" aria-label={t('群組名稱')} placeholder={t('群組名稱')} autoFocus/>
           <button>{t('建立群組')}</button>
           {joined.length > 0 && <button type="button" className="secondary" onClick={() => setCreating(false)}>{t('取消')}</button>}
-        </form> : <div className="stack">
+        </form> : <div className="stack" key={active}>
           {free.error && <p role="alert">{t(free.error)}</p>}
+          <section className="ledger-section">
+            <h3 className="section-title">{t('共同空檔')}</h3>
+            <WeekPicker {...{week, setWeek, t}}/>
+            {members.length >= 2 ? free.data && <WeekGrid available layout={free.data.layout} fullLayout={free.data.full_layout} {...{week, t}}/>
+              : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
+          </section>
+
+          {(free.data || free.error) && <Fold key={active} className="manage" title={t('成員與設定')} defaultOpen={members.length < 2}
+            summary={t('{0} 人').replace('{0}', members.length)}>
           {owner && <div className="rename-row">
             {renaming ? <form className="inline" onSubmit={async event => {
               event.preventDefault();
@@ -531,17 +552,9 @@ export function CalendarGroups({token, revision, act, t}) {
             </form> : <p role="status">{t('你的好友都已加入或受邀了。')}</p>)}
           </section>
 
-          <section className="ledger-section">
-            <h3 className="section-title">{t('共同空檔')}</h3>
-            <WeekPicker {...{week, setWeek, t}}/>
-            {members.length >= 2 ? free.data && <WeekGrid available layout={free.data.layout} fullLayout={free.data.full_layout} {...{week, t}}/>
-              : free.data && <p role="status">{t('至少兩位成員加入後才會顯示共同空檔。')}</p>}
-          </section>
-
-          {current && <section className="ledger-section">
-            <div><button type="button" className="secondary danger-text" onClick={remove}>
-              {t(current.is_owner ? '刪除群組' : '退出群組')}</button></div>
-          </section>}
+          {current && <div><button type="button" className="secondary danger-text" onClick={remove}>
+              {t(current.is_owner ? '刪除群組' : '退出群組')}</button></div>}
+          </Fold>}
         </div>}
       </section>
     </div>

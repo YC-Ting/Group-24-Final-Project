@@ -90,6 +90,14 @@ export function invalidate() {
   inflight.clear();
 }
 
+// 等目前送出的讀取都回來（下拉刷新用）；有失敗就回傳第一個錯誤。最多等 12 秒，不讓轉圈卡住。
+export async function settled() {
+  await new Promise(resolve => setTimeout(resolve, 50));  // 等元件送出新的讀取
+  const results = await Promise.race([Promise.allSettled([...inflight.values()]),
+    new Promise(resolve => setTimeout(resolve, 12_000, []))]);
+  return results.find(result => result.status === 'rejected')?.reason || null;
+}
+
 // 登入後先在背景抓常用頁面的資料，第一次切過去時就不用等。
 export function prefetch(paths, token) {
   if (!token) return;

@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {query, request, useData} from './api';
+import {Fold} from './ui';
 
 function download(text, filename) {
   const url = URL.createObjectURL(new Blob([text], {type: 'text/calendar;charset=utf-8'}));
@@ -48,8 +49,7 @@ export default function CalendarSync({token, t}) {
 
   const copy = () => run(() => navigator.clipboard.writeText(links.url), '已複製連結。');
 
-  return <section className="card calendar-sync">
-    <h2>{t('同步到手機行事曆')}</h2>
+  return <Fold className="card calendar-sync" title={t('同步到手機行事曆')}>
     <p>{t('把這學期的所有課程與你的行程加入 Google 日曆或 Apple 行事曆。放假日會自動略過。')}</p>
     <div className="sync-actions">
       <button type="button" disabled={busy} onClick={exportFile}>{t('下載 .ics')}</button>
@@ -73,5 +73,5 @@ export default function CalendarSync({token, t}) {
     </div>}
     {feed.error && <p role="alert">{t(feed.error)}</p>}
     {message && <p role={message.ok ? 'status' : 'alert'}>{t(message.text)}</p>}
-  </section>;
+  </Fold>;
 }

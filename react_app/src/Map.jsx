@@ -378,8 +378,8 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
       {ready && (searching ? <PlaceSearch t={t} onPick={pick} onClose={() => setSearching(false)}/> :
         <button type="button" className="map-search-button" onClick={() => {setSearching(true); setSettings(false);}}>
           <Icon name="search" size={20}/><span>{t('搜尋地點')}</span>
+          <small className="map-search-count">{count}</small>
         </button>)}
-      {!searching && <p className="map-chip">{count}</p>}
       {!searching && error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
       {!searching && checkIn && !error && <p className="map-chip map-chip-checkin" role="status">
         {t('已在「{0}」打卡').replace('{0}', t(checkIn))}</p>}
