@@ -36,7 +36,6 @@ zh-TW	en	my	id
 無法儲存個人檔案，請稍後再試。	Could not save the profile. Try again later.	ပရိုဖိုင် မသိမ်းနိုင်ပါ။ နောက်မှ ထပ်စမ်းပါ။	Profil tidak dapat disimpan. Coba lagi nanti.
 找不到 SUPABASE_URL / SUPABASE_KEY，請檢查 .streamlit/secrets.toml 並重啟 Streamlit。	Database configuration is missing. Check the Streamlit secrets and restart the app.	ဒေတာဘေ့စ် ဆက်တင် မတွေ့ပါ။ Streamlit secrets ကို စစ်ပြီး အက်ပ်ကို ပြန်စပါ။	Konfigurasi basis data tidak ditemukan. Periksa secrets Streamlit lalu mulai ulang aplikasi.
 讀取帳號失敗：{0}	Could not load the account: {0}	အကောင့် ဖွင့်မရပါ။ {0}	Akun tidak dapat dimuat: {0}
-好友 ID 需為 3 到 20 個英文字母、數字或底線。	Friend IDs must contain 3–20 English letters, digits, or underscores.	ID တွင် အင်္ဂလိပ်အက္ခရာ၊ ဂဏန်း သို့မဟုတ် အောက်မျဉ်း ၃ မှ ၂၀ လုံး ပါရမည်။	ID pertemanan harus berisi 3–20 huruf Latin, angka, atau garis bawah.
 請填寫暱稱（最多 20 字）與系所（最多 40 字）。	Enter a nickname (up to 20 characters) and select a department.	အမည်ပြောင် (အများဆုံး စာလုံး ၂၀) ဖြည့်ပြီး ဌာနကို ရွေးပါ။	Masukkan nama panggilan (maksimal 20 karakter) dan pilih jurusan.
 請上傳 5 MB 以下的照片。	Upload a photo no larger than 5 MB.	5 MB ထက် မကြီးသော ဓာတ်ပုံ တင်ပါ။	Unggah foto berukuran maksimal 5 MB.
 照片解析度太高，請縮小後再上傳。	The photo resolution is too high. Resize it and upload it again.	ဓာတ်ပုံ အရွယ်အစား ကြီးလွန်းသည်။ သေးအောင်လုပ်ပြီး ပြန်တင်ပါ။	Resolusi foto terlalu tinggi. Perkecil lalu unggah kembali.
@@ -622,7 +621,6 @@ YouBike 站點地圖	YouBike station map	YouBike ဂိတ်မြေပုံ	
 地點資料暫時無法載入，請稍後再試。	Places can't be loaded right now. Please try again later.	နေရာအချက်အလက်များကို ယခု မဖွင့်နိုင်ပါ။ နောက်မှ ထပ်စမ်းပါ။	Data lokasi belum bisa dimuat. Coba lagi nanti.
 宿舍	Dormitory	အဆောင်	Asrama
 導航	Directions	လမ်းညွှန်	Petunjuk arah
-已先幫你產生一個，可以直接使用，也可以改成好記的。	We've made one for you. Keep it, or change it to something easier to remember.	သင့်အတွက် တစ်ခု ဖန်တီးပေးထားသည်။ ထိုအတိုင်း သုံးနိုင်သလို မှတ်ရလွယ်သည့် ID သို့ ပြောင်းနိုင်သည်။	Kami sudah membuatkan satu. Pakai saja, atau ganti dengan yang mudah diingat.
 已向{0}打招呼	Said hi to {0}	{0} ကို နှုတ်ဆက်ပြီးပါပြီ	Sudah menyapa {0}
 已複製	Copied	ကူးယူပြီး	Disalin
 建築	Building	အဆောက်အအုံ	Gedung
@@ -637,7 +635,6 @@ YouBike 站點地圖	YouBike station map	YouBike ဂိတ်မြေပုံ	
 末班	Last bus	နောက်ဆုံးကား	Bus terakhir
 校園公車站	Campus bus stop	ကျောင်းဝင်းဘတ်စ်ကားမှတ်တိုင်	Halte bus kampus
 校園公車路線圖	Campus bus route map	ကျောင်းဝင်းဘတ်စ်ကား လမ်းကြောင်းမြေပုံ	Peta rute bus kampus
-格式：3–20 個英文字母、數字或底線（_），不分大小寫，例如 MING_2026。	Format: 3–20 letters, numbers or underscores (_), not case-sensitive, e.g. MING_2026.	ပုံစံ- အင်္ဂလိပ်အက္ခရာ၊ ဂဏန်း သို့မဟုတ် underscore (_) ၃ မှ ၂၀ လုံး၊ စာလုံးအကြီးအသေး မခွဲပါ (ဥပမာ MING_2026)။	Format: 3–20 huruf, angka, atau garis bawah (_), tidak membedakan huruf besar/kecil, mis. MING_2026.
 沒有找到這學期的科號，請確認貼上的內容。	No course numbers for this term were found. Please check what you pasted.	ဤစာသင်နှစ်ဝက်၏ သင်တန်းနံပါတ် မတွေ့ပါ။ ကပ်ထားသည့် အကြောင်းအရာကို စစ်ဆေးပါ။	Tidak ada kode mata kuliah semester ini. Periksa teks yang kamu tempel.
 發車	Departs	ထွက်ခွာ	Berangkat
 目前無車	No bikes	စက်ဘီး မရှိပါ	Tidak ada sepeda
@@ -649,7 +646,6 @@ YouBike 站點地圖	YouBike station map	YouBike ဂိတ်မြေပုံ	
 車輛不多	Few bikes	စက်ဘီး နည်းသည်	Sepeda sedikit
 車輛充足	Plenty of bikes	စက်ဘီး လုံလောက်သည်	Sepeda cukup
 逆時針	Counterclockwise	နာရီလက်တံ ပြောင်းပြန်	Berlawanan arah jarum jam
-這個好友 ID 已經有人使用，請換一個。	This friend ID is taken. Please choose another.	ဤသူငယ်ချင်း ID ကို အခြားသူ သုံးနေပြီ။ အခြားတစ်ခု ရွေးပါ။	ID teman ini sudah dipakai. Pilih yang lain.
 除了發車時間，各站時間是依路線估計，實際會因路況提早或延後。	Apart from the departure time, stop times are estimates and may vary with traffic.	ထွက်ခွာချိန်မှလွဲ၍ မှတ်တိုင်အချိန်များမှာ ခန့်မှန်းချက်သာဖြစ်ပြီး လမ်းအခြေအနေအရ ပြောင်းလဲနိုင်သည်။	Selain waktu berangkat, waktu di tiap halte adalah perkiraan dan bisa berubah sesuai lalu lintas.
 順時針	Clockwise	နာရီလက်တံအတိုင်း	Searah jarum jam
 顯示天數	Days shown	ပြသမည့်ရက်	Jumlah hari

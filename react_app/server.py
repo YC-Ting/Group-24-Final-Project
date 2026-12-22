@@ -303,15 +303,12 @@ def handle(request, body):
     profile = own_profile(db, email)
     if action == "profile":
         if request.method == "GET":
-            suggestion = None if profile else campus_profiles.suggest_friend_code(db, email)
-            return {"profile": profile, "name": name, "suggested_code": suggestion}
+            return {"profile": profile, "name": name}
         language = body["preferred_language"]
         if language not in LANGUAGES or body["department"] not in departments() and body["department"] != (profile or {}).get("department"):
             raise ValueError()
-        fields = campus_profiles.profile_fields(body["name"], body["department"], body["friend_code"])
+        fields = campus_profiles.profile_fields(body["name"], body["department"])
         fields.update(preferred_language=language, share_schedule=body.get("share_schedule") is True)
-        if campus_profiles.friend_code_taken(db, fields["friend_code"], (profile or {}).get("id")):
-            raise ValueError("這個好友 ID 已經有人使用，請換一個。")
         if body.get("avatar") is not None:
             raw = body["avatar"]
             if not isinstance(raw, str) or len(raw) > 6_700_000:
@@ -320,7 +317,7 @@ def handle(request, body):
         if profile:
             db.table("profiles").update(fields).eq("id", profile["id"]).execute()
         else:
-            db.table("profiles").insert({**fields, "email": email}).execute()
+            campus_profiles.create_profile(db, {**fields, "email": email})
         return own_profile(db, email, fresh=True)
     if profile is None:
         raise HTTPException(403, "請先建立個人檔案。")

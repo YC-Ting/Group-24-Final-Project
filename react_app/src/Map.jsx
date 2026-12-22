@@ -149,7 +149,7 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
       if (container && !container.classList.contains('is-loading')) setReady(true);
     });
     if (ref.current) observer.observe(ref.current, {subtree: true, attributes: true, attributeFilter: ['class']});
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=11'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=12'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;

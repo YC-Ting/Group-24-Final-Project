@@ -20,7 +20,7 @@ const courses = [
 ];
 const fixtures = {
   config: {url: 'https://mock.supabase.co', key: 'sb_publishable_mock'},
-  profile: {name: '小明', profile: {id: 'p1', name: '小明', department: '資訊工程學系', friend_code: 'ming', preferred_language: 'zh-TW', share_schedule: true, avatar: null}},
+  profile: {name: '小明', profile: {id: 'p1', name: '小明', department: '資訊工程學系', friend_code: '482913', preferred_language: 'zh-TW', share_schedule: true, avatar: null}},
   map: {people: [
     {id: 'f1', name: '小華', activity: '正在上資料結構課', lat: 24.7955, lon: 120.9925, is_me: false, avatar: null, building: null},
     {id: 'f2', name: 'Amy', activity: '在偷卷', age: 900, lat: 24.7945, lon: 120.9945, is_me: false, avatar: null},

@@ -5,6 +5,12 @@ import {Fold} from './ui';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
 
+// 一句話裡只放大金額，各語言的語序不變
+function withBigAmount(text, amount) {
+  const [before, after] = text.split('{1}');
+  return <>{before}<strong>{amount}</strong>{after}</>;
+}
+
 function downloadTransfers(csv) {
   const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
@@ -45,7 +51,7 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
       <button className="secondary" onClick={() => act('activity-archive', {id, archived: false})}>{t('重新開啟')}</button></div>}
 
     <LedgerSection title={t('支出')}
-      summary={data.entries.length ? t('{0} 筆 · 共 {1}').replace('{0}', data.entries.length).replace('{1}', money(total)) : null}>
+      summary={data.entries.length ? withBigAmount(t('{0} 筆 · 共 {1}').replace('{0}', data.entries.length), money(total)) : null}>
       {!data.entries.length && <p className="ledger-empty">{t('還沒有支出，從下方新增第一筆。')}</p>}
       <ul className="entries">{data.entries.map(entry => <li key={entry.id}>
         <div><strong>{entry.title}</strong> <span className="amount">{money(entry.amount_cents)}</span><small>{entry.occurred_on} · {display(entry.payer_id)} {entry.note}</small></div>

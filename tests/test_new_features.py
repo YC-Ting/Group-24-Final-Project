@@ -224,6 +224,18 @@ class ServerFeatureTests(unittest.TestCase):
             response = self.server.calendar_feed(SimpleNamespace(path_params={"token": "x" * 32}))
         self.assertEqual(response.status_code, 404)
 
+    def test_editing_a_profile_never_changes_the_friend_code(self):
+        db = MagicMock()
+        request = SimpleNamespace(path_params={"action": "profile"}, query_params={}, method="POST")
+        body = {"name": "Ming", "department": "CS", "preferred_language": "en", "friend_code": "HACKED"}
+        profile = {"id": "me", "department": "CS", "friend_code": "MING_1"}
+        with patch.object(self.server, "identity", return_value=("a@b.c", "Ming")), \
+                patch.object(self.server, "admin_client", return_value=db), \
+                patch.object(self.server, "own_profile", return_value=profile):
+            self.server.handle(request, body)
+        self.assertNotIn("friend_code", db.table.return_value.update.call_args.args[0])
+        db.table.return_value.insert.assert_not_called()
+
     def test_receipt_scan_action(self):
         result = self.server.write_action("receipt-scan", {"codes": [LEFT]}, None, "me", {"id": "p"}, None, None)
         self.assertEqual(result["invoice"], "AB-12345678")
@@ -245,23 +257,38 @@ class FeedbackRoundTests(unittest.TestCase):
         self.assertEqual(unknown, ["11510XX 999999"])
         self.assertEqual(schedule.extract_course_ids("", catalogue), ([], []))
 
-    def test_suggested_friend_code_is_valid_and_unique(self):
+    def test_new_friend_code_is_six_digits_and_skips_taken_ones(self):
         from services import campus_profiles
         db = MagicMock()
-        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(data=[])
-        code = campus_profiles.suggest_friend_code(db, "ming.lee+test@gapp.nthu.edu.tw")
-        self.assertRegex(code, r"^MINGLEETEST\d{3}$")
-        self.assertEqual(campus_profiles.normalize_friend_id(code), code)
-        self.assertRegex(campus_profiles.suggest_friend_code(db, "x@y.z"), r"^XNTH\d{3}$")
+        lookup = db.table.return_value.select.return_value.eq.return_value.execute
+        lookup.side_effect = [SimpleNamespace(data=[{"id": "other"}]), SimpleNamespace(data=[])]
+        with patch.object(campus_profiles.secrets, "randbelow", side_effect=[0, 382_913]):
+            self.assertEqual(campus_profiles.new_friend_code(db), "482913")
 
-    def test_friend_code_taken_ignores_case_and_own_profile(self):
+    def test_profile_creation_retries_only_a_friend_code_collision(self):
+        from postgrest.exceptions import APIError
         from services import campus_profiles
+
+        def failure(constraint):
+            return APIError({"code": "23505", "message": f'duplicate key value violates unique constraint "{constraint}"'})
+
         db = MagicMock()
-        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(
-            data=[{"id": "me", "friend_code": "MING_1"}])
-        self.assertTrue(campus_profiles.friend_code_taken(db, "ming_1"))
-        self.assertFalse(campus_profiles.friend_code_taken(db, "ming_1", own_id="me"))
-        db.table.return_value.select.return_value.ilike.assert_called_with("friend_code", r"ming\_1")
+        insert = db.table.return_value.insert
+        with patch.object(campus_profiles, "new_friend_code", side_effect=["111111", "222222", "333333"]):
+            insert.return_value.execute.side_effect = [failure("profiles_friend_code_case_insensitive"), None]
+            campus_profiles.create_profile(db, {"name": "Ming"})
+            self.assertEqual(insert.call_args.args[0], {"name": "Ming", "friend_code": "222222"})
+            insert.return_value.execute.side_effect = [failure("profiles_email_key")]
+            with self.assertRaises(APIError):
+                campus_profiles.create_profile(db, {"name": "Ming"})
+
+    def test_friend_id_input_accepts_new_and_older_ids(self):
+        from services import campus_profiles
+        self.assertEqual(campus_profiles.normalize_friend_id(" 482 913 "), "482913")
+        self.assertEqual(campus_profiles.normalize_friend_id("４８２９１３"), "482913")
+        self.assertEqual(campus_profiles.normalize_friend_id("ming_1"), "MING_1")
+        with self.assertRaisesRegex(ValueError, "找不到"):
+            campus_profiles.normalize_friend_id("%")
 
     def test_pokes_need_friendship_and_respect_cooldown(self):
         from services import pokes

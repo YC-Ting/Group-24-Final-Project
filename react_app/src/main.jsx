@@ -99,12 +99,7 @@ function markTutorialDone() {
   try {localStorage.setItem(TUTORIAL_KEY, '1');} catch { /* 存不了就算了 */ }
 }
 
-const FRIEND_CODE = /^[A-Za-z0-9_]{3,20}$/;
-
-function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, install, defaultLanguage = 'zh-TW'}) {
-  const [code, setCode] = useState(profile?.friend_code || suggestedCode || '');
-  useEffect(() => {if (!profile && suggestedCode) setCode(current => current || suggestedCode);}, [profile, suggestedCode]);
-  const codeValid = FRIEND_CODE.test(code);
+function Profile({profile, name, t, save, signOut, setNotice, install, defaultLanguage = 'zh-TW'}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // 選好、還在裁切中的檔案
@@ -133,7 +128,7 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
     setBusy(true);
     try {
       const encoded = cropped ? cropped.split(',')[1] : (removeAvatar ? '' : null);
-      const result = await save({name: data.get('name'), department, friend_code: data.get('friend_code'),
+      const result = await save({name: data.get('name'), department,
         preferred_language: data.get('language'), share_schedule: data.get('sharing') === 'allow', avatar: encoded});
       if (result) {
         setCropped(null);
@@ -170,13 +165,6 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
         <label className="settings-row"><span>{t('暱稱')}</span>
           <input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
         <DepartmentPicker className="settings-row" value={department} original={profile?.department} onChange={setDepartment} t={t}/>
-        <label className="settings-row"><span>{t('我的好友 ID')}</span>
-          <input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}"
-            value={code} onChange={event => setCode(event.target.value.replace(/\s/g, ''))} aria-invalid={code !== '' && !codeValid}
-            aria-describedby="friend-code-rule" autoCapitalize="characters" autoComplete="off" spellCheck={false}/>
-          <small id="friend-code-rule" className={code !== '' && !codeValid ? 'field-error' : undefined}>
-            {t('格式：3–20 個英文字母、數字或底線（_），不分大小寫，例如 MING_2026。')}</small>
-          {!profile && <small>{t('已先幫你產生一個，可以直接使用，也可以改成好記的。')}</small>}</label>
       </div>
       <div className="card settings-group">
         <label className="settings-row"><span>{t('偏好語言')}</span>
@@ -188,7 +176,7 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
           </select>
         </label>
       </div>
-      <button disabled={busy || !codeValid}>{t(busy ? '儲存中…' : '儲存變更')}</button>
+      <button disabled={busy}>{t(busy ? '儲存中…' : '儲存變更')}</button>
     </form>
     {(install || signOut) && <div className="profile-footer">
       {install}
@@ -284,7 +272,7 @@ function Friends({token, revision, act, t, profile, setPing}) {
       <form className="inline" onSubmit={event => {
         event.preventDefault();
         act('friend-request', {code: new FormData(event.currentTarget).get('code')});
-      }}><input name="code" aria-label={t('對方的好友 ID')} placeholder={t('對方的好友 ID')} required/><button>{t('送出邀請')}</button></form>
+      }}><input name="code" inputMode="numeric" autoComplete="off" aria-label={t('對方的好友 ID')} placeholder={t('對方的好友 ID')} required/><button>{t('送出邀請')}</button></form>
     </Fold>}
     <section className="card">
       <h2>{t('好友清單')}</h2>
@@ -497,7 +485,7 @@ function App() {
       <PageHeader page="onboarding" t={t}/>
       <div className="sheet-body">
         {<Profile key="new" profile={null}
-          name={freshAccount.name} suggestedCode={freshAccount.suggested_code} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
+          name={freshAccount.name} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
             const result = await act('profile', body);
             if (result) setTutorial('required');
             return result;

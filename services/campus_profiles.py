@@ -3,9 +3,11 @@
 import base64
 import re
 import secrets
+import unicodedata
 from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+from postgrest.exceptions import APIError
 
 from services import schedule, user_store
 
@@ -15,35 +17,42 @@ AVATAR_PREFIX = "data:image/jpeg;base64,"
 
 
 def normalize_friend_id(value):
-    value = value.strip()
+    """朋友輸入的 ID：去掉空白、全形數字轉半形。舊帳號自訂的英數 ID 仍然有效，所以不限定六位數字。"""
+    value = re.sub(r"\s", "", unicodedata.normalize("NFKC", value))
     if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", value):
-        raise ValueError("好友 ID 需為 3 到 20 個英文字母、數字或底線。")
+        raise ValueError("找不到這個好友 ID。")
     return value.upper()
 
 
-def friend_code_taken(db, code, own_id=None):
-    """好友 ID 不分大小寫唯一；底線在 ILIKE 是萬用字元，要跳脫。"""
-    rows = db.table("profiles").select("id,friend_code").ilike("friend_code", code.replace("_", r"\_")).execute().data
-    return any(row["friend_code"].upper() == code.upper() and row["id"] != own_id for row in rows)
+def friend_code_taken(db, code):
+    return bool(db.table("profiles").select("id").eq("friend_code", code).execute().data)
 
 
-def suggest_friend_code(db, email, attempts=6):
-    """第一次登入時先幫忙想一個好友 ID：電子郵件帳號的英數字 + 3 位數，使用者可以再改。"""
-    stem = re.sub(r"[^A-Za-z0-9]", "", email.split("@")[0]).upper()[:12] or "NTHU"
-    if len(stem) < 3:
-        stem = (stem + "NTHU")[:4]
+def new_friend_code(db, attempts=20):
+    """系統配發的好友 ID：六位數字，第一位不是 0，唸出來、輸入時都不會漏字。"""
     for _ in range(attempts):
-        code = f"{stem}{secrets.randbelow(900) + 100}"
+        code = str(secrets.randbelow(900_000) + 100_000)
         if not friend_code_taken(db, code):
             return code
-    return f"NTHU{secrets.token_hex(4).upper()}"
+    raise RuntimeError("No free friend ID was found.")
 
 
-def profile_fields(name, department, friend_id):
+def create_profile(db, fields, attempts=3):
+    """建立個人檔案並配發好友 ID；兩個人同時抽到同一組時，資料庫會擋下，再抽一次。"""
+    for attempt in range(attempts):
+        try:
+            db.table("profiles").insert({**fields, "friend_code": new_friend_code(db)}).execute()
+            return
+        except APIError as error:
+            if error.code != "23505" or "friend_code" not in str(error.message) or attempt == attempts - 1:
+                raise
+
+
+def profile_fields(name, department):
     name, department = name.strip(), department.strip()
     if not 1 <= len(name) <= 20 or not 1 <= len(department) <= 40:
         raise ValueError("請填寫暱稱（最多 20 字）與系所（最多 40 字）。")
-    return {"name": name, "department": department, "friend_code": normalize_friend_id(friend_id)}
+    return {"name": name, "department": department}
 
 
 def avatar_from_upload(content):
