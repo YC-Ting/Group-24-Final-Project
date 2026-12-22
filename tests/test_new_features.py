@@ -246,7 +246,7 @@ if __name__ == "__main__":
 
 
 class FeedbackRoundTests(unittest.TestCase):
-    """第二輪：使用者回饋（匯入課表、好友 ID、打招呼、通勤示意圖、快取）。"""
+    """第二輪：使用者回饋（匯入課表、好友 ID、通勤示意圖、快取）。"""
 
     def test_course_codes_are_found_in_pasted_text(self):
         from services import schedule
@@ -289,32 +289,6 @@ class FeedbackRoundTests(unittest.TestCase):
         self.assertEqual(campus_profiles.normalize_friend_id("ming_1"), "MING_1")
         with self.assertRaisesRegex(ValueError, "找不到"):
             campus_profiles.normalize_friend_id("%")
-
-    def test_pokes_need_friendship_and_respect_cooldown(self):
-        from services import pokes
-        db = MagicMock()
-        with patch.object(pokes, "friend_connections", return_value=({"friend"}, set(), set())):
-            with self.assertRaisesRegex(ValueError, "已確認的好友"):
-                pokes.send(db, "me", "stranger")
-            recent = db.table.return_value.select.return_value.eq.return_value.eq.return_value.gte.return_value.limit.return_value.execute
-            recent.return_value = SimpleNamespace(data=[{"id": 1}])
-            with self.assertRaisesRegex(ValueError, "稍等"):
-                pokes.send(db, "me", "friend")
-            recent.return_value = SimpleNamespace(data=[])
-            pokes.send(db, "me", "friend")
-        db.table.return_value.insert.assert_called_once_with({"from_id": "me", "to_id": "friend"})
-
-    def test_collected_pokes_are_marked_seen_and_merged_per_sender(self):
-        from services import pokes
-        db = MagicMock()
-        pending = db.table.return_value.select.return_value.eq.return_value.is_.return_value.gte.return_value.order.return_value.limit.return_value.execute
-        pending.return_value = SimpleNamespace(data=[{"id": 1, "from_id": "a", "created_at": "t1"},
-                                                     {"id": 2, "from_id": "a", "created_at": "t2"}])
-        db.table.return_value.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(
-            data=[{"id": "a", "name": "小明", "avatar": ""}])
-        result = pokes.collect(db, "me")
-        self.assertEqual(result, [{"id": 2, "from": "a", "name": "小明", "at": "t2"}])
-        self.assertEqual(db.table.return_value.update.return_value.in_.call_args.args, ("id", [1, 2]))
 
     def test_transport_geometry_is_small_and_complete(self):
         import json

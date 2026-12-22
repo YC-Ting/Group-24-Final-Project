@@ -29,7 +29,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from supabase import create_client
 
-from services import achievements, campus_profiles, ical, pokes, receipt_scan, schedule, user_store
+from services import achievements, campus_profiles, ical, receipt_scan, schedule, user_store
 from services.transport_view import search_places, transport_geometry
 from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
 from services.calendar_store import CalendarStore
@@ -210,13 +210,6 @@ def check_in(db, profile_id, lat, lon, accuracy):
         return None
 
 
-def collected_pokes(db, profile_id):
-    try:
-        return pokes.collect(db, profile_id)
-    except APIError:
-        return []
-
-
 def visited_buildings(db, profile_id):
     try:
         return sorted({row["building"] for row in achievements.visits(db, profile_id)})
@@ -247,6 +240,8 @@ def map_people(db, profile_id):
              "age": seconds_since(row.get("updated_at"), now),
              "building": building_at(row["lon"], row["lat"]),
              "is_me": row["user_id"] == profile_id, "name": profiles[row["user_id"]]["name"],
+             "department": profiles[row["user_id"]].get("department") or "",
+             "share_schedule": bool(profiles[row["user_id"]].get("share_schedule")),
              "avatar": campus_profiles.safe_avatar(profiles[row["user_id"]].get("avatar"))}
             for row in rows if row["user_id"] in profiles and row["lat"] is not None and row["lon"] is not None]
 
@@ -345,7 +340,7 @@ def read_action(action, params, db, email, pid, calendar, expenses):
     if action == "map":
         bus = load_campus_bus()
         people = [{**person, "activity": activity_display(person["activity"], language)} for person in map_people(db, pid)]
-        return {"people": people, "visited": visited_buildings(db, pid), "pokes": collected_pokes(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
+        return {"people": people, "visited": visited_buildings(db, pid), "bikes": [station for station in campus_bike_stations() if station["lng"] >= 120.981],
                 "bus_trips": scheduled_campus_trips(now, bus, campus_bus_paths(), horizon_seconds=120),
                 "server_time_ms": int(now.timestamp() * 1000), "bus_stops": campus_bus_stop_markers(bus)}
     if action == "friends":
@@ -448,13 +443,6 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         return receipt_scan.scan([str(code)[:4000] for code in codes], image_bytes, now_tw().date(), pid)
     elif action == "friend-request":
         campus_profiles.send_friend_request(db, pid, body["code"])
-    elif action == "poke":
-        try:
-            pokes.send(db, pid, str(body["id"]))
-        except APIError as exc:
-            # 資料庫還沒建立 pokes 表（migration 20261210_pokes.sql）時給看得懂的說明
-            LOG.warning("Poke failed: %s", getattr(exc, "code", ""))
-            raise ValueError("打招呼功能暫時無法使用，請稍後再試。") from exc
     elif action == "friend-accept":
         campus_profiles.accept_friend_request(db, pid, body["id"])
     elif action in {"course-add", "course-remove", "course-custom"}:

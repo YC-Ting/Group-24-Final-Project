@@ -246,7 +246,7 @@ function OwnFriendCode({code, t}) {
   </div>;
 }
 
-function Friends({token, revision, act, t, profile, setPing}) {
+function Friends({token, revision, act, t, profile}) {
   const {data, error} = useData('friends', token, revision);
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id, layout: 1, lang: t.language}), token, revision);
@@ -284,12 +284,6 @@ function Friends({token, revision, act, t, profile, setPing}) {
             <strong>{item.name}</strong>
             {item.department && <span className="friend-department">{item.department}</span>}
           </div>
-          {/* 兩顆按鈕都寫出文字，不必猜用途 */}
-          <button type="button" className="ghost friend-action" onClick={async () => {
-            if (await act('poke', {id: item.id})) setPing({text: t('已向{0}打招呼').replace('{0}', item.name)});
-          }} aria-label={t('向{0}打招呼').replace('{0}', item.name)}>
-            <Icon name="wave" size={18}/><span>{t('打招呼')}</span>
-          </button>
           <button type="button" className="ghost friend-action" onClick={() => setId(item.id)}
             aria-label={item.name + ' · ' + t('好友課表')}>
             <Icon name="calendar" size={18}/><span>{t('課表')}</span>
@@ -360,7 +354,7 @@ function App() {
   const {shown: {page: shownPage, tab: friendTab}, leaving, fromMap} = usePageTrail(route);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
-  const [ping, setPing] = useState(null);  // 打招呼、靠近好友等短暫提示
+  const [ping, setPing] = useState(null);  // 靠近好友、抵達目的地等短暫提示
   const busy = usePending();
   useEffect(() => {
     if (!ping) return;
@@ -457,7 +451,6 @@ function App() {
       <button type="button" className="toast-close" aria-label={t('關閉')} onClick={() => setNotice('')}>×</button></div>}
     {ping && !(error || notice) && <div className="toast toast-ping" role="status">
       <Icon name="wave" size={20}/><span>{ping.text}</span>
-      {ping.action && <button type="button" className="toast-action" onClick={() => {ping.action.run(); setPing(null);}}>{ping.action.label}</button>}
     </div>}
   </>;
   const backdrop = <div className="backdrop"><img src="/app/static/campus-preview.webp" alt=""/><HandFilter/></div>;
@@ -499,7 +492,7 @@ function App() {
   const shared = {token, revision, act, t};
   return <div className="app">
     <HandFilter/>
-    <Map key={userId} active={page === 'map'} me={profile} {...{token, t, messages, act, setPing}}/>
+    <Map key={userId} active={page === 'map'} me={profile} {...{token, t, messages, setPing}}/>
     {shownPage !== 'map' && <main className={'page' + (leaving ? ' is-leaving' : fromMap ? ' from-map' : '')} key={shownPage} inert={leaving}
       aria-label={t(pageHeaders[shownPage][0])}><PullRefresh onRefresh={refresh} label={t('載入中')}>
       {shownPage !== 'transport' && <PageHeader page={shownPage} t={t} action={shownPage === 'schedule' ? <FreeTimeShortcut t={t}/> : null}/>}
@@ -515,7 +508,7 @@ function App() {
         shownPage === 'schedule' ? <Schedule {...shared}/> :
         shownPage === 'transport' ? <Transport {...shared} header={action => <PageHeader page={shownPage} t={t} action={action}/>}/> :
         <FriendsHub {...shared} tab={friendTab} counts={invites} language={language}
-          list={<Friends {...shared} profile={profile} setPing={setPing}/>}/>}
+          list={<Friends {...shared} profile={profile}/>}/>}
     </PullRefresh></main>}
     {feedback}
     {tutorial && <Tutorial t={t} required={tutorial === 'required'} onClose={() => {

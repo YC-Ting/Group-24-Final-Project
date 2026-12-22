@@ -25,7 +25,7 @@
   /* 和地圖上建築名稱同一套系統字體（iPhone 為蘋方），整體用較粗的字重 */
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --hand: var(--sans);
-  --shadow-paper: 0 1px 0 rgb(92 70 38 / .16), 0 8px 18px -10px rgb(92 70 38 / .45);
+  --shadow-paper: 0 8px 18px -10px rgb(92 70 38 / .45);
   --shadow-float: 0 10px 30px rgb(36 56 49 / .22);
   /* 分頁列高度加上下間距，頁面與地圖控制項都要讓開這一段 */
   --tabbar-clear: calc(60px + max(12px, env(safe-area-inset-bottom)));
@@ -84,18 +84,16 @@ button {
   gap: .4rem;
   min-height: 40px;
   padding: 0 1rem;
-  border: 1.5px solid var(--pine-deep);
+  border: 1.5px solid transparent;
   border-radius: var(--r-button);
   background: var(--pine);
   color: var(--paper);
-  box-shadow: 0 2px 0 var(--pine-deep);
   font-size: .93rem;
   letter-spacing: .03em;
   cursor: pointer;
   transition: background-color .15s, transform .1s, box-shadow .1s;
 }
 :where(button):hover {background: var(--pine-deep)}
-:where(button):active {transform: translateY(2px); box-shadow: 0 0 0 var(--pine-deep)}
 button:disabled {opacity: .45; cursor: default; transform: none}
 button.secondary {border-color: rgb(45 63 57 / .22); background: var(--paper); color: var(--ink); box-shadow: none}
 button.secondary:hover {background: var(--sage-50)}
@@ -308,7 +306,6 @@ details details {border-top: 1px solid var(--line)}
 .map-round {right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 0; border-radius: 50%}
 .map-round[aria-expanded="true"] {background: var(--pine); color: var(--paper)}
 :where(.map-pill, .map-round):hover {background: var(--sage-50)}
-:where(.map-pill, .map-round):active {transform: translateY(1px)}
 .map-popover, .map-person {position: absolute; z-index: 30; bottom: calc(var(--tabbar-clear) + 62px); box-shadow: var(--shadow-float)}
 .map-popover {right: max(12px, env(safe-area-inset-right)); width: min(320px, calc(100% - 24px))}
 .map-person {left: 50%; transform: translateX(-50%); width: min(360px, calc(100% - 24px))}
@@ -330,7 +327,7 @@ details details {border-top: 1px solid var(--line)}
   text-align: center;
   text-shadow: 0 0 6px var(--mist), 0 0 12px var(--mist), 0 0 2px var(--mist);
 }
-.app-mark {width: 68px; height: 68px; border: 2px solid var(--pine-deep); border-radius: 22px; background: url("/pwa/icon-192.png") center / cover; box-shadow: 0 4px 0 var(--pine-deep)}
+.app-mark {width: 68px; height: 68px; border: 2px solid var(--pine-deep); border-radius: 22px; background: url("/pwa/icon-192.png") center / cover}
 .sheet-static {
   position: absolute;
   z-index: 20;
@@ -363,7 +360,7 @@ details details {border-top: 1px solid var(--line)}
   text-align: center;
 }
 .welcome-hero {display: grid; justify-items: center; gap: .55rem}
-.welcome-badge {width: 104px; height: 104px; padding: 6px; border: 3px solid var(--pine-deep); border-radius: 50%; background: var(--paper); box-shadow: 0 6px 0 var(--pine-deep)}
+.welcome-badge {width: 104px; height: 104px; padding: 6px; border: 3px solid var(--pine-deep); border-radius: 50%; background: var(--paper)}
 .welcome-badge img {width: 100%; height: 100%; border-radius: 50%; object-fit: cover}
 .welcome h1 {margin-top: .6rem; color: var(--ink); font-size: 1.65rem; font-weight: 900; letter-spacing: .02em}
 /* 「NTHU Friends」底下一筆手寫感的螢光筆 */
@@ -377,8 +374,8 @@ details details {border-top: 1px solid var(--line)}
 .welcome-steps {display: grid; gap: 10px; margin: 0; padding: 16px; border-radius: var(--r-card); background: var(--paper); box-shadow: var(--shadow-paper); list-style: none; text-align: start}
 .welcome-steps li {display: flex; align-items: center; gap: .7rem; font-size: .95rem}
 .welcome-steps span {flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--sage-100); color: var(--pine-deep); font-size: .85rem; font-weight: 800}
-.welcome-primary {width: 100%; min-height: 56px; border: 0; border-radius: 999px; background: linear-gradient(90deg, var(--pine), var(--sage-500)); box-shadow: 0 8px 20px -8px rgb(52 81 74 / .7); font-size: 1.08rem; font-weight: 800}
-.welcome-primary:hover {background: linear-gradient(90deg, var(--pine-deep), var(--pine))}
+.welcome-primary {width: 100%; min-height: 56px; border: 0; border-radius: 999px; background: var(--pine); font-size: 1.08rem; font-weight: 800}
+.welcome-primary:hover {background: var(--pine-deep)}
 .welcome-link {justify-self: center; min-height: 40px; border: 0; background: transparent; color: var(--pine-deep); box-shadow: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px}
 .welcome-link:hover {background: transparent; color: var(--ink)}
 .welcome-foot {color: var(--faint); font-size: .78rem}
@@ -466,7 +463,6 @@ details details {border-top: 1px solid var(--line)}
 .person-text {display: grid; min-width: 0; text-align: start}
 .person-text strong {font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 .person-text span {color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-.person-card {grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px}
 .people-list {padding: 4px 16px}
 .people-list li + li {border-top: 1px solid var(--line)}
 .list-button {
@@ -490,7 +486,7 @@ details details {border-top: 1px solid var(--line)}
 .list-button[aria-current] strong {color: var(--sage-500)}
 .friend-list li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: .6rem 0;
@@ -894,7 +890,7 @@ button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-de
 .toast-close {min-height: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); box-shadow: none; color: inherit; font-size: 1rem}
 .toast-ping {background: var(--paper); color: var(--ink); border: 1.5px solid var(--sage-300)}
 .toast-ping svg {flex: none; color: var(--pine)}
-.toast-action {min-height: 32px; padding: 0 .8rem; border-radius: 16px; font-size: .85rem}
+
 
 /* ── 地圖搜尋與地點卡片 ── */
 .map-search-button {
@@ -920,10 +916,21 @@ button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-de
 .map-search-kind {flex: none; padding: .1rem .5rem; border-radius: 999px; background: var(--sage-50)}
 .map-search-empty {padding: .6rem .5rem}
 
-.map-card-actions {display: flex; align-items: center; gap: .4rem}
-.map-card-actions .button, .map-card-actions .secondary {min-height: 36px; padding: 0 .7rem; font-size: .85rem}
-.person-card.map-person {grid-template-columns: auto minmax(0, 1fr); row-gap: 10px}
-.person-card.map-person .map-card-actions {grid-column: 1 / -1; justify-content: flex-end}
+/* 地圖上的迷你個人檔案：名字最大，課表縮成一眼看完的大小，點課程再看教室與老師 */
+.friend-card {gap: 14px; max-height: calc(100% - var(--tabbar-clear) - 62px - var(--map-top, 12px) - 56px); overflow-y: auto; overscroll-behavior: contain}
+.friend-card-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px}
+.friend-card-head .avatar-badge {width: 64px; height: 64px; font-size: 1.6rem}
+.friend-card-head .icon-button {align-self: start; margin: -8px -8px 0 0}
+.friend-card-text {display: grid; gap: 1px; min-width: 0}
+.friend-card-text h2 {font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere}
+.friend-card-text p {color: var(--muted); font-size: .9rem}
+.friend-card .timetable {--timetable-row-base: 22px; --timetable-heading: 26px; --timetable-axis: 22px; --timetable-col: 0px}
+.friend-card .timetable-full-label, .friend-card .timetable-classroom {display: none}
+.friend-card .timetable-short-day {display: block}
+.friend-card .timetable-tick {font-size: .66rem}
+.friend-card .timetable-block {padding: 1px}
+.friend-card .timetable-slot {padding: 0 3px; border-radius: 7px; font-size: .68rem}
+.friend-card .timetable-slot:not(.timetable-slot-long) .timetable-course-name {display: block; white-space: nowrap; text-overflow: ellipsis}
 .place-card {display: grid; gap: 10px}
 .place-head {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px}
 .place-icon {display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--sage-50); color: var(--pine)}
@@ -931,7 +938,7 @@ button.inline-link {min-height: 0; padding: 0 .2rem; color: var(--pine); text-de
 .place-people li {display: flex; gap: .5rem; padding: .35rem .6rem; border-radius: var(--r-inner); background: var(--sage-50)}
 .place-people span {color: var(--muted)}
 a.button {gap: .4rem}
-a.button.button-primary {border-color: var(--pine-deep); background: var(--pine); color: var(--paper); box-shadow: 0 2px 0 var(--pine-deep)}
+a.button.button-primary {border-color: transparent; background: var(--pine); color: var(--paper)}
 a.button.button-primary:hover {background: var(--pine-deep)}
 
 /* ── 好友 ID ── */

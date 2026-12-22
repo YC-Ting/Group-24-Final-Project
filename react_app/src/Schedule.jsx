@@ -304,7 +304,7 @@ function courseTone(id) {
   return courseTones[(hash >>> 0) % courseTones.length];
 }
 
-function TimetableGrid({courses, grid, showWeekend, t}) {
+export function TimetableGrid({courses, grid, showWeekend, t}) {
   const coursesById = new Map(courses.map(course => [course.course_id, course]));
   const visibleDays = showWeekend ? days : days.slice(0, 5);
   const weekdays = new Intl.DateTimeFormat(t.language || 'zh-TW', {weekday: 'short', timeZone: 'UTC'});
