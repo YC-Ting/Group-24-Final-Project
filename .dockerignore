@@ -6,3 +6,4 @@
 **/dist
 **/.env*
 key.toml
+my_test/

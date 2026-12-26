@@ -31,13 +31,17 @@ test('switching languages changes labels, automatic activity and missing-key fal
   assert.equal(createTranslator('unknown')('地圖'), '地圖');
 });
 
-const mapSource = readFileSync(new URL('../services/campus_map.js', import.meta.url), 'utf8');
+const mapSource = readFileSync(new URL('../services/campus_map/campus_map.js', import.meta.url), 'utf8');
 const context = vm.createContext({URL, window: {location: {href: 'https://example.test/'}},
   document: {createElement: () => ({setAttribute() {}})}});
 vm.runInContext(mapSource.replace('export default function(', 'function renderCampusMap(')
   .replaceAll('import.meta.url', JSON.stringify('https://example.test/campus-map.mjs'))
   + '\nglobalThis.mapTest = {tr, updateLabels, refreshMapTranslations};', context);
 const map = context.mapTest;
+
+test('campus map uses its in-scope translation helper', () => {
+  assert.doesNotMatch(mapSource, /\btranslate\s*\(/);
+});
 
 test('map labels refresh when only the language changes, keeping geometry intact', () => {
   let removed = 0;

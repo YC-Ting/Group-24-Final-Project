@@ -1,20 +1,20 @@
 """Named campus places from a bundled OpenStreetMap extract."""
 
-from functools import lru_cache
-from io import BytesIO
-from pathlib import Path
 import json
 import math
 import re
 import time
 import xml.etree.ElementTree as ET
-
 import requests
 
-from services.buildings import CAMPUS_BBOX, HEADERS, OSM_MAP_URL
+from io import BytesIO
+from pathlib import Path
+from functools import lru_cache
+
+from services.campus_map.buildings import CAMPUS_BBOX, HEADERS, OSM_MAP_URL
 
 
-PLACES_FILE = Path(__file__).parent.parent / "data" / "campus_places.json"
+PLACES_FILE = Path(__file__).resolve().parents[2] / "data" / "campus_places.json"
 
 
 def normalize_name(value: str) -> str:

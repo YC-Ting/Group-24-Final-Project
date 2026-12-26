@@ -6,9 +6,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.buildings import _campus_store
-from services.campus_map_component import map_payload
-from services.campus_places import load_places
+from services.campus_map.buildings import _campus_store
+from services.campus_map.campus_map_component import map_payload
+from services.campus_map.campus_places import load_places
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "static" / "campus_map_data.json"

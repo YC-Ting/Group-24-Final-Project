@@ -3,7 +3,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from services import buildings
+from services.campus_map import buildings
 
 
 class BuildingLoadingTests(unittest.TestCase):

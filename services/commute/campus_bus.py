@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-BASE_DIR = Path(__file__).parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 CAMPUS_FILE = BASE_DIR / "data" / "campus_bus.json"
 PATHS_FILE = BASE_DIR / "data" / "campus_bus_paths.json"
 NANDA_FILE = BASE_DIR / "data" / "nanda_shuttle.json"

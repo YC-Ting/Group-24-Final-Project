@@ -15,8 +15,8 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.buildings import CAMPUS_BBOX, CAMPUS_FILE, HEADERS, OSM_MAP_URL
-from services.campus_places import point_in_polygon
+from services.campus_map.buildings import CAMPUS_BBOX, CAMPUS_FILE, HEADERS, OSM_MAP_URL
+from services.campus_map.campus_places import point_in_polygon
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "campus_scenery.json"

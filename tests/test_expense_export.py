@@ -2,7 +2,7 @@ import csv
 import unittest
 from io import StringIO
 
-from services.expense_export import transfers_csv
+from services.expense.expense_export import transfers_csv
 
 
 class TransferExportTests(unittest.TestCase):

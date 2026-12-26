@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-SCENERY_FILE = Path(__file__).parent.parent / "data" / "campus_scenery.json"
+SCENERY_FILE = Path(__file__).resolve().parents[2] / "data" / "campus_scenery.json"
 
 
 @lru_cache(maxsize=2)

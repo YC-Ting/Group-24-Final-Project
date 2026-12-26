@@ -59,6 +59,21 @@ class ReactApiTests(unittest.TestCase):
             result = get("config")
         self.assertEqual(result, {"url": "https://example.supabase.co", "key": "sb_publishable_example"})
 
+    def test_local_frontend_settings_supply_backend_public_credentials(self):
+        frontend = {
+            "VITE_SUPABASE_URL": "https://example.supabase.co",
+            "VITE_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_example",
+        }
+        with patch.dict(os.environ, {}, clear=True), \
+                patch.object(server, "local_secrets", return_value={}), \
+                patch.object(server, "frontend_secrets", return_value=frontend):
+            self.assertEqual(server.credentials(), ("https://example.supabase.co", "sb_publishable_example"))
+
+    def test_legacy_local_secret_key_is_accepted_for_server_database_access(self):
+        with patch.dict(os.environ, {}, clear=True), \
+                patch.object(server, "local_secrets", return_value={"SUPABASE_KEY": "sb_secret_example"}):
+            self.assertEqual(server.supabase_setting("SUPABASE_SERVICE_ROLE_KEY"), "sb_secret_example")
+
     def test_existing_account_uses_verified_google_email(self):
         user = SimpleNamespace(
             email="Existing@Example.test", email_confirmed_at="confirmed", user_metadata={"name": "Existing"},

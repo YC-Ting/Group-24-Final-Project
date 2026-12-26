@@ -2,8 +2,8 @@
 
 from datetime import date, datetime, timezone
 
-from services.campus_profiles import friend_connections
-from services.expense_math import allocate_shares
+from services.profile.campus_profiles import friend_connections
+from services.expense.expense_math import allocate_shares
 
 
 ACTIVITY_FIELDS = "id,name,owner_id,created_at,archived_at"

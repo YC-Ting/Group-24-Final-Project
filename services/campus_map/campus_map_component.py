@@ -1,8 +1,8 @@
 """Build the static NTHU campus snapshot that the MapLibre renderer draws."""
 
-from services.campus_places import point_in_polygon
-from services.campus_scenery import load_scenery
-from services.map_labels import DISPLAY_NAMES, PRIORITY
+from services.campus_map.campus_places import point_in_polygon
+from services.campus_map.campus_scenery import load_scenery
+from services.campus_map.map_labels import DISPLAY_NAMES, PRIORITY
 
 
 def map_payload(buildings: list[dict], places: list[dict], scenery: dict | None = None) -> dict:

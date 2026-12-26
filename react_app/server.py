@@ -29,23 +29,25 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from supabase import create_client
 
-from services import achievements, campus_profiles, ical, receipt_scan, schedule, user_store
-from services.transport_view import search_places, transport_geometry
-from services.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
-from services.calendar_store import CalendarStore
-from services.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
-                                 campus_day_timetable, has_departures, is_expired, load_campus_bus, load_nanda, nanda_departures,
-                                 now_tw, scheduled_campus_trips)
-from services.campus_render import building_at, campus_scene, map_details
-from services.campus_route import walking_route
-from services.city_bus import city_board, city_guides, city_timetables, load_config
-from services.expense_math import calculate_balances, minimize_transfers, parse_money
-from services.expense_export import transfers_csv
-from services.expense_store import ExpenseStore
-from services.presence_status import infer_activity
-from services.campus_places import load_places
-from services.schedule_view import course_search_view, timetable_view, week_layout, week_window
-from services.ubike import campus_bike_stations
+from services import achievements, ical, pokes, receipt_scan
+from services.campus_map.campus_render import building_at, campus_scene, map_details
+from services.campus_map.campus_route import walking_route
+from services.campus_map.campus_places import load_places
+from services.commute.campus_bus import (campus_arrivals, campus_bus_animation_routes, campus_bus_paths, campus_bus_stop_markers,
+                                         campus_day_timetable, has_departures, is_expired, load_campus_bus, load_nanda, nanda_departures,
+                                         now_tw, scheduled_campus_trips)
+from services.commute.city_bus import city_board, city_guides, city_timetables, load_config
+from services.commute.transport_view import search_places, transport_geometry
+from services.commute.ubike import campus_bike_stations
+from services.expense.expense_export import transfers_csv
+from services.expense.expense_math import calculate_balances, minimize_transfers, parse_money
+from services.expense.expense_store import ExpenseStore
+from services.profile import campus_profiles, user_store
+from services.profile.presence_status import infer_activity
+from services.schedules import schedule
+from services.schedules.calendar_model import RECURRENCES, class_blocks, event_blocks, week_start
+from services.schedules.calendar_store import CalendarStore
+from services.schedules.schedule_view import course_search_view, timetable_view, week_layout, week_window
 from services.localization import activity_display, course_display
 
 
@@ -70,8 +72,43 @@ def local_secrets():
         return {}
 
 
+@lru_cache
+def frontend_secrets():
+    path = ROOT / "react_app" / ".env.local"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    allowed = {"VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"}
+    values = {}
+    for line in lines:
+        key, separator, value = line.partition("=")
+        key = key.strip()
+        if not separator or key not in allowed:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        else:
+            value = value.split("#", 1)[0].strip()
+        values[key] = value
+    return values
+
+
 def supabase_setting(name):
-    return os.environ.get(name) or local_secrets().get(name)
+    value = os.environ.get(name) or local_secrets().get(name)
+    if value:
+        return value
+    if name == "SUPABASE_SERVICE_ROLE_KEY":
+        legacy = os.environ.get("SUPABASE_KEY") or local_secrets().get("SUPABASE_KEY")
+        return legacy if isinstance(legacy, str) and legacy.startswith("sb_secret_") else None
+    frontend_name = {
+        "SUPABASE_URL": "VITE_SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY": "VITE_SUPABASE_PUBLISHABLE_KEY",
+    }.get(name)
+    if frontend_name:
+        return os.environ.get(frontend_name) or frontend_secrets().get(frontend_name)
+    return None
 
 
 def credentials():
@@ -596,7 +633,7 @@ def map_module_source():
     }
     source = "\n".join(f"const {key} = {json.dumps(value, ensure_ascii=False, separators=(',', ':'))};"
                        for key, value in definitions.items())
-    return source + "\n" + (ROOT / "services/campus_map.js").read_text(encoding="utf-8")
+    return source + "\n" + (ROOT / "services/campus_map/campus_map.js").read_text(encoding="utf-8")
 
 
 def map_module(request):

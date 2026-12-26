@@ -1,8 +1,8 @@
 import unittest
 from datetime import date
 
-from services.calendar_model import Block, event_blocks
-from services.schedule_view import course_search_view, timetable_view, week_layout, week_window
+from services.schedules.calendar_model import Block, event_blocks
+from services.schedules.schedule_view import course_search_view, timetable_view, week_layout, week_window
 
 
 class ScheduleViewTests(unittest.TestCase):

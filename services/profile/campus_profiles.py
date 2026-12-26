@@ -9,7 +9,8 @@ from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 from postgrest.exceptions import APIError
 
-from services import schedule, user_store
+from services.schedules import schedule
+from services.profile import user_store
 
 
 PROFILE_COLUMNS = "id,name,friend_code,department,avatar,share_schedule"

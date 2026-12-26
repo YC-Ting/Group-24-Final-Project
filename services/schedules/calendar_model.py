@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from services.schedule import DAY_MAP, DAY_ORDER, PERIOD_TIMES
+from services.schedules.schedule import DAY_MAP, DAY_ORDER, PERIOD_TIMES
 
 
 DAY_MINUTES = 1440
@@ -43,7 +43,7 @@ def minute(text):
 
 
 def clock(value):
-    return f"{value // 60:02d}:{value % 60:02d}"
+    return f"{(value // 60):02d}:{(value % 60):02d}"
 
 
 def class_intervals(course, weekday, merge_consecutive=False):

@@ -7,8 +7,8 @@
 
 from datetime import date, datetime, timedelta, timezone
 
-from services.calendar_model import DAY_MINUTES, TEACHING_TERMS, class_intervals
-from services.schedule import DAY_ORDER
+from services.schedules.calendar_model import DAY_MINUTES, TEACHING_TERMS, class_intervals
+from services.schedules.schedule import DAY_ORDER
 
 TZID = "Asia/Taipei"
 TAIPEI = timezone(timedelta(hours=8))

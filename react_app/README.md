@@ -16,7 +16,7 @@ npm --prefix react_app install
 npm --prefix react_app run dev
 ```
 
-課程資料 `data/courses.json` 不會自動更新，需要時從儲存庫根目錄執行 `python -m services.update_course`。
+課程資料 `data/courses.json` 不會自動更新，需要時從儲存庫根目錄執行 `python -m services.schedules.update_course`。
 
 ## 翻譯維護
 
@@ -60,6 +60,7 @@ Render 免費方案閒置約 15 分鐘會休眠，重新喚醒要一分鐘左右
 ## Supabase 設定
 
 - 伺服器環境變數包括 `SUPABASE_URL`、`SUPABASE_PUBLISHABLE_KEY` 和 `SUPABASE_SERVICE_ROLE_KEY`。後者接受 Supabase Secret key 或舊版 service-role key，僅存放在伺服器。
+- 本機執行 `make` 時，後端也會從 `react_app/.env.local` 讀取前端的 Supabase URL 與 publishable key；`.streamlit/secrets.toml` 中以 `SUPABASE_KEY` 命名的 `sb_secret_` 金鑰可作為本機 server key。
 - Google Auth 維持同一個 Supabase 專案。啟用 Google provider，將 Supabase Google callback URL 加入 Google OAuth 用戶端，並把 React 網址加入 Supabase 的 Redirect URLs。
 - 已驗證的 Google 電子郵件用來尋找原有 `profiles.email` 與課表。資料表 ID、分帳、好友與群組關係沿用原值。請先確認現有 migrations 已套用。
 - 選填環境變數 `TDX_CLIENT_ID` 和 `TDX_CLIENT_SECRET` 供市區公車即時到站和 YouBike 備援使用。

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-from services import schedule, update_course
+from services.schedules import schedule, update_course
 
 
 def course(name):

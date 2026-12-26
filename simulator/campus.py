@@ -16,8 +16,8 @@ OUT = ROOT / "simulator" / "output"
 import sys
 if str(ROOT) not in sys.path:
     sys.path.insert(0,str(ROOT))
-from services.campus_geometry import CANOPIES, MATERIALS
-from services.campus_render import MATERIAL_COLORS
+from services.campus_map.campus_geometry import CANOPIES, MATERIALS
+from services.campus_map.campus_render import MATERIAL_COLORS
 
 # Reuse the palette of the live map. Pink blossoms are sparse accents.
 FOLIAGE = tuple(c for c in CANOPIES if c != "#ecc8cb")

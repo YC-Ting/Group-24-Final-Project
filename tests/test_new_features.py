@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
 from services import achievements, einvoice, ical, receipt_scan
-from services.calendar_model import TEACHING_TERMS, class_intervals
+from services.schedules.calendar_model import TEACHING_TERMS, class_intervals
 
 # 77 個固定字元：字軌、民國日期、隨機碼、未稅 0x64=100、含稅 0x69=105、買方、賣方、24 字加密資訊
 FIXED = "AB12345678" "1151209" "1234" "00000064" "00000069" "00000000" "12345678" "ydXZt4LAN1UHN/j1juVcRA=="
@@ -143,7 +143,7 @@ class AchievementTests(unittest.TestCase):
             self.assertIsNone(achievements.record_visit(db, "me", 0, 0, 5, date(2026, 12, 9)))
 
     def test_real_building_lookup(self):
-        from services.campus_render import campus_scene
+        from services.campus_map.campus_render import campus_scene
         feature = next(item for item in campus_scene()["buildings"]["features"] if item["properties"]["name"] == "台達館")
         ring = feature["geometry"]["coordinates"][0]
         lon = sum(point[0] for point in ring[:-1]) / (len(ring) - 1)
@@ -249,7 +249,7 @@ class FeedbackRoundTests(unittest.TestCase):
     """第二輪：使用者回饋（匯入課表、好友 ID、通勤示意圖、快取）。"""
 
     def test_course_codes_are_found_in_pasted_text(self):
-        from services import schedule
+        from services.schedules import schedule
         catalogue = {"11510CS  135501": {}, "11510MATH102001": {}, "11510AES 450100": {}}
         text = "選課結果\n11510CS  135501 計算機程式設計\n11510MATH102001\nAES 450100 (no term)\n11510XX 999999\n11510CS135501"
         found, unknown = schedule.extract_course_ids(text, catalogue)
@@ -257,8 +257,8 @@ class FeedbackRoundTests(unittest.TestCase):
         self.assertEqual(unknown, ["11510XX 999999"])
         self.assertEqual(schedule.extract_course_ids("", catalogue), ([], []))
 
-    def test_new_friend_code_is_six_digits_and_skips_taken_ones(self):
-        from services import campus_profiles
+    def test_suggested_friend_code_is_valid_and_unique(self):
+        from services.profile import campus_profiles
         db = MagicMock()
         lookup = db.table.return_value.select.return_value.eq.return_value.execute
         lookup.side_effect = [SimpleNamespace(data=[{"id": "other"}]), SimpleNamespace(data=[])]
@@ -292,7 +292,7 @@ class FeedbackRoundTests(unittest.TestCase):
 
     def test_transport_geometry_is_small_and_complete(self):
         import json
-        from services.transport_view import search_places, simplify, transport_geometry
+        from services.commute.transport_view import search_places, simplify, transport_geometry
         geometry = transport_geometry()
         self.assertLess(len(json.dumps(geometry)), 120_000)
         self.assertEqual(set(geometry["bus"]["routes"]), {"紅線", "綠線"})

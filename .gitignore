@@ -11,3 +11,4 @@ data/custom_courses.json
 test.py
 key.toml
 simulator/output/
+input.in

@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from statistics import median
 
-SCHEDULE_FILE = Path(__file__).parent.parent / "data" / "city_bus_schedule.json"
+SCHEDULE_FILE = Path(__file__).resolve().parents[2] / "data" / "city_bus_schedule.json"
 
 
 @lru_cache(maxsize=2)

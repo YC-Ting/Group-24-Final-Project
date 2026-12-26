@@ -4,14 +4,14 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from services.campus_geometry import (
+from services.campus_map.campus_geometry import (
     CONSTRUCTION_NAME, architecture_models, building_models, construction_model,
     feature_collection, polygon_feature, tree_models,
 )
-from services.campus_places import point_in_polygon
+from services.campus_map.campus_places import point_in_polygon
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "static"
 DATA = ROOT / "data"
 MATERIAL_COLORS = {

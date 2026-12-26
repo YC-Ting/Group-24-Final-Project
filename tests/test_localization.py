@@ -6,8 +6,9 @@ from copy import deepcopy
 from unittest.mock import Mock, patch
 
 from react_app import server
-from services import localization, schedule
-from services.campus_render import campus_scene
+from services import localization
+from services.campus_map.campus_render import campus_scene
+from services.schedules import schedule
 
 
 COURSE = {

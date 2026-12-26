@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
-from services.expense_math import allocate_shares, calculate_balances, minimize_transfers, parse_money
-from services.expense_store import ExpenseStore
+from services.expense.expense_math import allocate_shares, calculate_balances, minimize_transfers, parse_money
+from services.expense.expense_store import ExpenseStore
 
 
 class ExpenseMathTests(unittest.TestCase):
@@ -100,7 +100,7 @@ class ExpenseStoreTests(unittest.TestCase):
         with patch.object(store, "_activity", return_value={"owner_id": "host"}), \
              patch.object(store, "_memberships", return_value=[{"profile_id": "member", "status": "accepted"},
                                                               {"profile_id": "a", "status": "pending"}]), \
-             patch("services.expense_store.friend_connections", return_value=({"host", "a", "b"}, set(), set())):
+             patch("services.expense.expense_store.friend_connections", return_value=({"host", "a", "b"}, set(), set())):
             store.invite("event", ["host", "a", "b"])
         rows = store.db.table.return_value.upsert.call_args.args[0]
         self.assertEqual(rows, [{"activity_id": "event", "profile_id": "b"}])
@@ -109,7 +109,7 @@ class ExpenseStoreTests(unittest.TestCase):
         store = ExpenseStore(MagicMock(), "member")
         with patch.object(store, "_activity", return_value={"owner_id": "host"}), \
              patch.object(store, "_memberships", return_value=[{"profile_id": "member", "status": "accepted"}]), \
-             patch("services.expense_store.friend_connections", return_value=({"host", "b"}, set(), set())), \
+             patch("services.expense.expense_store.friend_connections", return_value=({"host", "b"}, set(), set())), \
              patch.object(store, "profiles", side_effect=lambda ids: {key: {} for key in ids}):
             self.assertEqual(set(store.invited_friends("event")), {"b"})
 

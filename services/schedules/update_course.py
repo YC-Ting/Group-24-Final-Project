@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 import requests
 import urllib3
 
-BASE_DIR = Path(__file__).parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 COURSE_FILE = BASE_DIR / "data" / "courses.json"
 REQUEST_DATA = BASE_DIR / "data" / "request_data.json"
 COURSE_DATA_PATH = "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json"
@@ -106,5 +106,5 @@ def update():
 
 
 if __name__ == "__main__":
-    # 舊版由 Streamlit 課表頁觸發；React 版改為手動或排程執行：python -m services.update_course
+    # React 版改為手動或排程執行：python -m services.schedules.update_course
     print("課程資料已更新" if update() else "課程資料沒有變更")

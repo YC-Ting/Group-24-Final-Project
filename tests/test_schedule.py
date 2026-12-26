@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from services import schedule
-from services.schedule import (
+from services.schedules import schedule
+from services.schedules.schedule import (
     build_grid_data, find_conflicts, get_teachers, parse_schedule, search_courses, total_credits,
 )
 

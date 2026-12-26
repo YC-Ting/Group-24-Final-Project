@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from threading import Lock
 from time import monotonic
 
-from services.TDX_request import get_token
+from services.api.tdx import get_token
 
 BASE_URL = "https://tdx.transportdata.tw/api/basic"
 CITY = "Hsinchu"

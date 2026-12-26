@@ -16,7 +16,7 @@ def _credentials():
         return os.environ["TDX_CLIENT_ID"], os.environ["TDX_CLIENT_SECRET"]
 
     import tomllib
-    _SECRETS_FILE = Path(__file__).parent.parent / ".streamlit" / "secrets.toml"
+    _SECRETS_FILE = Path(__file__).resolve().parents[2] / ".streamlit" / "secrets.toml"
     data = tomllib.loads(_SECRETS_FILE.read_text(encoding="utf-8"))
     return data["TDX_CLIENT_ID"], data["TDX_CLIENT_SECRET"]
 

@@ -3,8 +3,8 @@
 import secrets
 from datetime import timedelta
 
-from services.calendar_model import bridge_class_breaks, class_blocks, common_free, event_blocks
-from services.campus_profiles import friend_connections
+from services.schedules.calendar_model import bridge_class_breaks, class_blocks, common_free, event_blocks
+from services.profile.campus_profiles import friend_connections
 
 
 class CalendarStore:

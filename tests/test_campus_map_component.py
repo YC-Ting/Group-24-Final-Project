@@ -2,11 +2,11 @@ import unittest
 import json
 from pathlib import Path
 
-from services.buildings import _campus_store
-from services.campus_map_component import map_payload
-from services.campus_places import load_places, point_in_polygon
-from services.campus_render import building_at, campus_scene, map_details
-from services.campus_scenery import load_scenery
+from services.campus_map.buildings import _campus_store
+from services.campus_map.campus_map_component import map_payload
+from services.campus_map.campus_places import load_places, point_in_polygon
+from services.campus_map.campus_render import building_at, campus_scene, map_details
+from services.campus_map.campus_scenery import load_scenery
 
 
 class CampusMapComponentTests(unittest.TestCase):
