@@ -398,10 +398,15 @@ class Campus:
     def rooftops(self, ring, height):
         """Fit small utility rooms and roof lights inside the setback line."""
         m = self.mesh
-        x0 = min(p[0] for p in ring)
-        z0 = min(p[1] for p in ring)
-        x1 = max(p[0] for p in ring)
-        z1 = max(p[1] for p in ring)
+        x0 = float("inf")
+        z0 = float("inf")
+        x1 = -float("inf")
+        z1 = -float("inf")
+        for p in ring:
+            x0 = min(x0, p[0])
+            z0 = min(z0, p[1])
+            x1 = max(x1, p[0])
+            z1 = max(z1, p[1])
         candidates = []
         for a,b in edges(ring):
             length = hypot(b[0]-a[0],b[1]-a[1])

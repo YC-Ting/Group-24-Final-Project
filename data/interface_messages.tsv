@@ -83,6 +83,7 @@ zh-TW	en	my	id
 {0} 門	{0} courses	ဘာသာရပ် {0} ခု	{0} mata kuliah
 {0:g} 學分	{0:g} credits	ခရက်ဒစ် {0:g}	{0:g} SKS
 已選課程	Selected courses	ရွေးထားသော ဘာသာရပ်များ	Mata kuliah terpilih
+清除全部所選課程	Clear all selected courses	ရွေးထားသော ဘာသာရပ်အားလုံးကို ရှင်းလင်းရန်	Hapus semua mata kuliah terpilih
 本學期學分	Credits this semester	ယခုစာသင်နှစ်ဝက် ခရက်ဒစ်	SKS semester ini
 帳號：{0}	Account: {0}	အကောင့်: {0}	Akun: {0}
 {0} 筆課程資料欄位不完整，已補上預設值。	Missing fields were filled in for {0} courses.	ဘာသာရပ် {0} ခု၏ လိုအပ်နေသော အချက်အလက်များကို ဖြည့်ထားသည်။	Kolom yang kosong diisi dengan nilai bawaan untuk {0} mata kuliah.

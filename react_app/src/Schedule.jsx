@@ -424,6 +424,9 @@ export function Timetable({token, revision, act, timetable, error, t}) {
       </form></details>
     </Fold>}
     {shown?.length > 0 && <details><summary>{t('已選課程')}</summary>
+      {ownView && <button type="button" className="secondary" onClick={() => act('course-clear', {})}>
+        {t('清除全部所選課程')}
+      </button>}
       <CourseRows courses={shown} t={t} action={ownView && (course => <div className="actions">
         {(!course.display_times?.length || course.time_set_by_user) && !course.course_id.startsWith('custom-') &&
           <button className="secondary" aria-expanded={editing === course.course_id}

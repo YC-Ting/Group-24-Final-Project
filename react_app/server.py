@@ -482,6 +482,8 @@ def write_action(action, body, db, email, profile, calendar, expenses):
         campus_profiles.send_friend_request(db, pid, body["code"])
     elif action == "friend-accept":
         campus_profiles.accept_friend_request(db, pid, body["id"])
+    elif action == "course-clear":
+        user_store.save(email, [], {}, db)
     elif action in {"course-add", "course-remove", "course-custom"}:
         ids, custom, _ = selected_courses(db, email)
         if action == "course-custom":

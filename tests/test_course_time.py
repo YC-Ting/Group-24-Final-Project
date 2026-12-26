@@ -36,6 +36,13 @@ class CourseTimeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_action({"id": PE["course_id"], "slots": {"三": ["99"]}})
 
+    def test_clear_removes_selected_and_custom_courses(self):
+        db = MagicMock()
+        with patch.object(server.user_store, "save") as save:
+            server.write_action("course-clear", {}, db, "me@example.com", {"id": "p1"},
+                                MagicMock(), MagicMock())
+        save.assert_called_once_with("me@example.com", [], {}, db)
+
 
 if __name__ == "__main__":
     unittest.main()
