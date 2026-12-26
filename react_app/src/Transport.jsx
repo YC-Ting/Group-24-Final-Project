@@ -1,6 +1,8 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {API_BASE, useData, useLiveBikes} from './api';
 import {Icon} from './art';
+import {reducedMotion} from './motion';
+import {Fold} from './ui';
 
 // ── 示意地圖 ─────────────────────────────────────────────
 // 校園底圖（邊界、道路、建築）由 /transport-map.json 提供，只抓一次、存在記憶體。
@@ -121,9 +123,6 @@ function BikeView({stations, geometry, t}) {
         </g>;
       })}
     </MapFrame>
-    <ul className="legend" aria-label={t('圖例')}>
-      {['ok', 'low', 'empty', 'unknown'].map(level => <li key={level}><span className={'legend-dot is-' + level}/>{t(LEVEL_TEXT[level])}</li>)}
-    </ul>
     <ul className="station-list">{stations.map(station => {
       const level = bikeLevel(station);
       const total = station.total || (station.can_rent ?? 0) + (station.can_return ?? 0) || 1;
@@ -141,6 +140,9 @@ function BikeView({stations, geometry, t}) {
         </button>
       </li>;
     })}</ul>
+    <ul className="legend" aria-label={t('圖例')}>
+      {['ok', 'low', 'empty', 'unknown'].map(level => <li key={level}><span className={'legend-dot is-' + level}/>{t(LEVEL_TEXT[level])}</li>)}
+    </ul>
   </>;
 }
 
@@ -210,6 +212,12 @@ function CampusBusView({geometry, campus, timetable, t}) {
       {lines.map(name => <button type="button" key={name} aria-pressed={name === active} className={'line-' + LINE_COLORS[name]}
         onClick={() => setLine(name)}><span className="line-swatch"/>{t(name)}<small>{t(routes[name].direction)}</small></button>)}
     </div>
+    {next ? <div key={active} className={'next-bus line-' + LINE_COLORS[active]}>
+      <span className="next-bus-label">{t('下一班')}</span>
+      <strong>{next.time}</strong>
+      <span>{waitText(next.wait, t)}</span>
+      {departures.length > 1 && <small>{t('之後')} {departures.slice(1, 4).map(row => row.time).join(' · ')}</small>}
+    </div> : <p className="notice">{t('今天這條路線已經沒有班次了')}</p>}
     {box && <MapFrame geometry={geometry} box={box} label={t('校園公車路線圖')}>
       {Object.entries(geometry.bus.paths).map(([name, legs]) => <g key={name}
         className={'tmap-route line-' + LINE_COLORS[name] + (name === active ? ' is-active' : '')}>
@@ -224,22 +232,16 @@ function CampusBusView({geometry, campus, timetable, t}) {
         </g>;
       })}
     </MapFrame>}
-    <div className="view-actions">
-      <button type="button" className="secondary" onClick={() => setShowTable(true)}>
-        <Icon name="calendar" size={18}/>{t('時刻表')}</button>
-    </div>
     {showTable && route && <TimetableDialog t={t} onClose={() => setShowTable(false)}
       title={t('校園公車時刻表')} subtitle={t('{0} 發車 · 今天').replace('{0}', t(route.stops[0]))}
       groups={[{label: t(active), rows: (timetable?.[route.stops[0]] || [])
         .filter(row => !row.line || row.line.includes(active))
         .filter((row, index, list) => index === 0 || row.time !== list[index - 1].time)
         .map(row => ({...row, tone: LINE_COLORS[active]}))}]}/>}
-    {next ? <div className={'next-bus line-' + LINE_COLORS[active]}>
-      <span className="next-bus-label">{t('下一班')}</span>
-      <strong>{next.time}</strong>
-      <span>{waitText(next.wait, t)}</span>
-      {departures.length > 1 && <small>{t('之後')} {departures.slice(1, 4).map(row => row.time).join(' · ')}</small>}
-    </div> : <p className="notice">{t('今天這條路線已經沒有班次了')}</p>}
+    <div className="view-actions">
+      <button type="button" className="secondary" onClick={() => setShowTable(true)}>
+        <Icon name="calendar" size={18}/>{t('時刻表')}</button>
+    </div>
     {route && <ol className={'route-strip line-' + LINE_COLORS[active]} aria-label={t('停靠站')}>
       {route.stops.map((name, index) => <li key={index} className={index === 0 || index === route.stops.length - 1 ? 'is-terminal' : undefined}>
         <span className="route-dot" aria-hidden="true"/>
@@ -307,11 +309,16 @@ function ShuttleView({geometry, shuttle, t}) {
     <div className="chips" role="group" aria-label={t('方向')}>
       {directions.map(name => <button type="button" key={name} aria-pressed={name === active} onClick={() => setDirection(name)}>{t(name)}</button>)}
     </div>
+    <ul className="departures" key={active}>{rows.length ? rows.map((row, index) => <li key={index}>
+      <strong className="departure-time">{row.time}</strong>
+      <span>{t(row.route)}{row.paid && <small className="tag">{t('付費')}</small>}</span>
+      <small>{waitText(row.wait, t)}</small>
+    </li>) : <li className="empty">{t('目前沒有班次資訊')}</li>}</ul>
     <ShuttleMap geometry={geometry} maps={geometry?.shuttle_maps?.[active]} t={t}/>
     {routeNames.length > 1 && <ul className="legend" aria-label={t('圖例')}>
       {routeNames.map((name, index) => <li key={name}><span className={'legend-line tone-' + SHUTTLE_TONES[index % 2]}/>{t(name)}</li>)}
     </ul>}
-    {info && <div className="shuttle-routes">{Object.entries(info.routes).map(([name, description]) => {
+    {info && <div className="shuttle-routes" key={active + '-routes'}>{Object.entries(info.routes).map(([name, description]) => {
       const stops = description.split('→').map(part => part.trim()).filter(Boolean);
       return <div key={name} className={'shuttle-route tone-' + SHUTTLE_TONES[routeNames.indexOf(name) % 2]}>
         <span className="shuttle-name">{t(name)}</span>
@@ -320,11 +327,6 @@ function ShuttleView({geometry, shuttle, t}) {
           <span className="route-dot" aria-hidden="true"/><span className="route-stop">{t(stop)}</span></li>)}</ol>
       </div>;
     })}</div>}
-    <ul className="departures">{rows.length ? rows.map((row, index) => <li key={index}>
-      <strong className="departure-time">{row.time}</strong>
-      <span>{t(row.route)}{row.paid && <small className="tag">{t('付費')}</small>}</span>
-      <small>{waitText(row.wait, t)}</small>
-    </li>) : <li className="empty">{t('目前沒有班次資訊')}</li>}</ul>
     {geometry?.shuttle_note && <p className="hint">{t(geometry.shuttle_note)}</p>}
   </>;
 }
@@ -349,8 +351,7 @@ function cityStatus(row, t) {
 function CityGuide({guide, t}) {
   if (!guide?.routes?.length) return null;
   const stops = [...new Set(guide.routes.map(route => route.alight))];
-  return <div className="city-guide">
-    <p className="city-guide-title"><Icon name="pin" size={16}/>{t('建議下車')}</p>
+  return <Fold className="city-guide" title={t('建議下車')} summary={stops.map(stop => t(stop)).join(' / ')}>
     <ul>{stops.map(stop => <li key={stop}>
       <strong>{t(stop)}</strong>
       <small>{guide.routes.filter(route => route.alight === stop).map(route =>
@@ -364,7 +365,7 @@ function CityGuide({guide, t}) {
           .replace('{1}', guide.transfer.next.join(' · '))}</small>}</span>
     </div>}
     {guide.note && <small className="city-guide-note">{t(guide.note)}</small>}
-  </div>;
+  </Fold>;
 }
 
 function CityBusView({city, guides, timetables, t}) {
@@ -399,9 +400,9 @@ function CityBusView({city, guides, timetables, t}) {
 const TABS = {bikes: 'YouBike', campus: '校園公車', shuttle: '南大區間車', city: '對外公車'};
 const TAB_ICONS = {bikes: 'bike', campus: 'bus', shuttle: 'bus', city: 'bus'};
 
-export function Transport({token, t, header}) {
+export function Transport({token, t, header, revision: refreshed = 0}) {
   const [revision, setRevision] = useState(0);
-  const {data, error} = useData('transport', token, revision);
+  const {data, error} = useData('transport', token, revision + refreshed);
   const bikes = useLiveBikes(data?.bikes);
   const geometry = useGeometry();
   const [tab, setTab] = useState('bikes');
@@ -411,7 +412,11 @@ export function Transport({token, t, header}) {
     return () => clearInterval(timer);
   }, []);
   const refresh = <button className="secondary icon-square" aria-label={t('重新整理')} title={t('重新整理')}
-    onClick={() => setRevision(value => value + 1)}><Icon name="refresh" size={20}/></button>;
+    onClick={event => {
+      setRevision(value => value + 1);
+      if (!reducedMotion()) event.currentTarget.firstElementChild.animate([{rotate: '0deg'}, {rotate: '360deg'}],
+        {duration: 600, easing: 'cubic-bezier(.25, 1, .5, 1)'});
+    }}><Icon name="refresh" size={20}/></button>;
   const stations = bikes?.length ? bikes : geometry?.bikes || [];
   return <>{header?.(refresh)}<section className="card transport">
     <div className="tabs transport-tabs" role="group" aria-label={t('校園通勤')}>{Object.entries(TABS).map(([key, title]) =>

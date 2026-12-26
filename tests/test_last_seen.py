@@ -31,7 +31,8 @@ class MapPeopleTests(unittest.TestCase):
         query.execute.return_value = SimpleNamespace(data=[
             {"user_id": "f1", "lat": 24.79, "lon": 120.99, "activity": "在偷卷", "updated_at": old}])
         with patch.object(server.campus_profiles, "friend_connections", return_value=({"f1"}, set(), set())), \
-             patch.object(server.campus_profiles, "profiles_by_id", return_value={"f1": {"name": "小華"}}), \
+             patch.object(server.campus_profiles, "profiles_by_id", return_value={
+                 "f1": {"name": "小華", "department": "電機工程學系", "share_schedule": True}}), \
              patch.object(server, "building_at", return_value=None):
             people = server.map_people(db, "me")
         # 不再用「一分鐘內」過濾掉關掉 App 的好友
@@ -39,6 +40,9 @@ class MapPeopleTests(unittest.TestCase):
         self.assertEqual(len(people), 1)
         self.assertGreaterEqual(people[0]["age"], 3 * 3600 - 5)
         self.assertEqual(people[0]["activity"], "在偷卷")
+        # 地圖上的迷你個人檔案要用到
+        self.assertEqual(people[0]["department"], "電機工程學系")
+        self.assertIs(people[0]["share_schedule"], True)
 
 
 if __name__ == "__main__":

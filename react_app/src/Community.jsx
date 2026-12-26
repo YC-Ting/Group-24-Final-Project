@@ -1,9 +1,15 @@
 import React, {useRef, useState} from 'react';
 import {query, useData} from './api';
 import ReceiptScanner from './ReceiptScanner';
-import {Icon} from './art';
+import {Fold} from './ui';
 
 const money = cents => new Intl.NumberFormat('zh-TW', {style:'currency',currency:'TWD',minimumFractionDigits:2}).format(cents / 100);
+
+// 一句話裡只放大金額，各語言的語序不變
+function withBigAmount(text, amount) {
+  const [before, after] = text.split('{1}');
+  return <>{before}<strong>{amount}</strong>{after}</>;
+}
 
 function downloadTransfers(csv) {
   const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
@@ -14,11 +20,10 @@ function downloadTransfers(csv) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// 分帳的每一區都是一張有顏色標記的小卡：圖示、標題、一句摘要，一眼就分得出在看哪一塊
-function LedgerSection({icon, title, summary, tone, children}) {
-  return <section className={'ledger-section tone-' + tone}>
+// 分帳只分三塊：支出、結算、成員與設定（收合）。每一塊是標題加一句摘要
+function LedgerSection({title, summary, children}) {
+  return <section className="ledger-section">
     <header className="ledger-head">
-      <span className="ledger-icon" aria-hidden="true"><Icon name={icon} size={20}/></span>
       <h3 className="section-title">{title}</h3>
       {summary != null && <span className="ledger-summary">{summary}</span>}
     </header>
@@ -45,57 +50,16 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
     {archived && <div className="notice row"><span>{t('這個活動已封存。')}</span>
       <button className="secondary" onClick={() => act('activity-archive', {id, archived: false})}>{t('重新開啟')}</button></div>}
 
-    {data.is_owner && !archived && <div className="rename-row">
-      {renaming ? <form className="inline" onSubmit={async event => {
-        event.preventDefault();
-        if (await act('activity-rename', {id, name: new FormData(event.currentTarget).get('name')})) setRenaming(false);
-      }}><input name="name" required maxLength={60} defaultValue={data.activity.name} aria-label={t('活動名稱')} autoFocus/>
-        <button>{t('儲存')}</button>
-        <button type="button" className="secondary" onClick={() => setRenaming(false)}>{t('取消')}</button></form>
-        : <button type="button" className="ghost" onClick={() => setRenaming(true)}>{t('修改名稱')}</button>}
-    </div>}
-
-    <LedgerSection icon="friends" tone="members" title={t('成員')} summary={t('{0} 人').replace('{0}', names.length)}>
-      <ul className="member-chips">{names.map(([key, person]) => <li key={key}>
-        {person.name}{person.guest && <small>{t('無帳號')}</small>}
-        {/* 建立者可以移除成員；已經有支出紀錄的人伺服器會擋下並說明 */}
-        {data.is_owner && !archived && key !== data.activity.owner_id && <button type="button" className="chip-remove"
-          aria-label={t('移除{0}').replace('{0}', person.name)} onClick={() => {
-            if (confirm(t('確定要把「{0}」移出活動嗎？').replace('{0}', person.name))) act('activity-remove-member', {id, member: key});
-          }}>×</button>}
-      </li>)}</ul>
-      {/* 左：邀請好友，右：新增沒有帳號的成員；點了才展開對應的表單 */}
-      {!archived && <div className="member-actions">
-        <button type="button" className="secondary" aria-expanded={panel === 'invite'}
-          onClick={() => setPanel(panel === 'invite' ? null : 'invite')}>{t('邀請好友')}</button>
-        <button type="button" className="secondary" aria-expanded={panel === 'guest'}
-          onClick={() => setPanel(panel === 'guest' ? null : 'guest')}>{t('新增成員')}</button>
-      </div>}
-      {!archived && panel === 'invite' && (Object.keys(data.invitees || {}).length ? <form onSubmit={async event => {
-        event.preventDefault();
-        if (await act('activity-invite', {id, ids: new FormData(event.currentTarget).getAll('friends')})) setPanel(null);
-      }}><div className="checks">{Object.entries(data.invitees).map(([key, person]) => <label key={key}>
-          <input type="checkbox" value={key} name="friends"/> {person?.name || person}</label>)}</div>
-        <div><button>{t('送出邀請')}</button></div></form>
-        : <p role="status">{t('你的好友都已加入或受邀了。')}</p>)}
-      {!archived && panel === 'guest' && <form className="inline" onSubmit={async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        if (await act('activity-guest', {id, name: new FormData(form).get('name')})) {form.reset(); setPanel(null);}
-      }}><input name="name" maxLength={20} required autoFocus aria-label={t('成員名稱（不需帳號）')} placeholder={t('成員名稱（不需帳號）')}/>
-        <button>{t('新增')}</button></form>}
-    </LedgerSection>
-
-    <LedgerSection icon="receipt" tone="expenses" title={t('支出')}
-      summary={data.entries.length ? t('{0} 筆 · 共 {1}').replace('{0}', data.entries.length).replace('{1}', money(total)) : null}>
+    <LedgerSection title={t('支出')}
+      summary={data.entries.length ? withBigAmount(t('{0} 筆 · 共 {1}').replace('{0}', data.entries.length), money(total)) : null}>
       {!data.entries.length && <p className="ledger-empty">{t('還沒有支出，從下方新增第一筆。')}</p>}
       <ul className="entries">{data.entries.map(entry => <li key={entry.id}>
         <div><strong>{entry.title}</strong> <span className="amount">{money(entry.amount_cents)}</span><small>{entry.occurred_on} · {display(entry.payer_id)} {entry.note}</small></div>
-        {entry.editable && !archived && <div className="actions"><button className="secondary" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="secondary" onClick={() => {
+        {entry.editable && !archived && <div className="actions entry-actions"><button className="ghost" onClick={() => setEdit(entry)}>{t('編輯')}</button><button className="ghost" onClick={() => {
           if (confirm(t('確定要刪除這筆支出嗎？'))) act('expense-void', {id, previous: entry});
         }}>{t('刪除')}</button></div>}
       </li>)}</ul>
-      {!archived && <details open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
+      {!archived && <details className="add-expense" open={edit ? true : undefined} key={edit?.id || 'new'}><summary>{t(edit ? '編輯支出' : '＋ 新增支出').replace(/^＋\s*/, '')}</summary>
       {!edit && <ReceiptScanner token={token} t={t} aiEnabled={data.receipt_ai} onDraft={draft => {
         // 掃描結果只是預填，使用者確認（或修改）後再按儲存
         const fields = expenseForm.current?.elements;
@@ -131,17 +95,15 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
     </LedgerSection>
 
     {/* 正數：先付比較多，應該收回；負數：還要付給別人 */}
-    <LedgerSection icon="scale" tone="balances" title={t('結算')}>
+    <LedgerSection title={t('結算')}
+      summary={remaining.length ? t('還有 {0} 筆').replace('{0}', remaining.length) : completed.length ? t('全部完成') : null}>
     <ul className="balances">{Object.entries(data.balances).map(([key, balance]) => <li key={key}
       className={balance > 0 ? 'is-receive' : balance < 0 ? 'is-pay' : 'is-even'}>
       <span className="balance-name">{display(key)}</span>
       <span className="balance-tag">{t(balance > 0 ? '應收' : balance < 0 ? '應付' : '已結清')}</span>
       <span className="amount">{money(Math.abs(balance))}</span>
     </li>)}</ul>
-    </LedgerSection>
-
-    <LedgerSection icon="transfer" tone="transfers" title={t('轉帳')}
-      summary={remaining.length ? t('還有 {0} 筆').replace('{0}', remaining.length) : completed.length ? t('全部完成') : null}>
+    <h4 className="ledger-subtitle">{t('轉帳')}</h4>
     {remaining.length + completed.length > 0 ? <ul className="entries transfers">
       {remaining.map(({sender, recipient, cents}) => <li key={sender + recipient}>
         <div><span>{display(sender)} → {display(recipient)}</span> <strong className="amount">{money(cents)}</strong></div>
@@ -156,8 +118,51 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
     {remaining.length > 0 && <div><button className="secondary" onClick={() => downloadTransfers(data.csv)}>{t('下載轉帳清單')}</button></div>}
     </LedgerSection>
 
+    <Fold className="manage" title={t('成員與設定')} defaultOpen={names.length < 2 && !archived}
+      summary={t('{0} 人').replace('{0}', names.length)}>
+    {data.is_owner && !archived && <div className="rename-row">
+      {renaming ? <form className="inline" onSubmit={async event => {
+        event.preventDefault();
+        if (await act('activity-rename', {id, name: new FormData(event.currentTarget).get('name')})) setRenaming(false);
+      }}><input name="name" required maxLength={60} defaultValue={data.activity.name} aria-label={t('活動名稱')} autoFocus/>
+        <button>{t('儲存')}</button>
+        <button type="button" className="secondary" onClick={() => setRenaming(false)}>{t('取消')}</button></form>
+        : <button type="button" className="ghost" onClick={() => setRenaming(true)}>{t('修改名稱')}</button>}
+    </div>}
+
+    <LedgerSection title={t('成員')} summary={t('{0} 人').replace('{0}', names.length)}>
+      <ul className="member-chips">{names.map(([key, person]) => <li key={key}>
+        {person.name}{person.guest && <small>{t('無帳號')}</small>}
+        {/* 建立者可以移除成員；已經有支出紀錄的人伺服器會擋下並說明 */}
+        {data.is_owner && !archived && key !== data.activity.owner_id && <button type="button" className="chip-remove"
+          aria-label={t('移除{0}').replace('{0}', person.name)} onClick={() => {
+            if (confirm(t('確定要把「{0}」移出活動嗎？').replace('{0}', person.name))) act('activity-remove-member', {id, member: key});
+          }}>×</button>}
+      </li>)}</ul>
+      {/* 左：邀請好友，右：新增沒有帳號的成員；點了才展開對應的表單 */}
+      {!archived && <div className="member-actions">
+        <button type="button" className="secondary" aria-expanded={panel === 'invite'}
+          onClick={() => setPanel(panel === 'invite' ? null : 'invite')}>{t('邀請好友')}</button>
+        <button type="button" className="secondary" aria-expanded={panel === 'guest'}
+          onClick={() => setPanel(panel === 'guest' ? null : 'guest')}>{t('新增成員')}</button>
+      </div>}
+      {!archived && panel === 'invite' && (Object.keys(data.invitees || {}).length ? <form onSubmit={async event => {
+        event.preventDefault();
+        if (await act('activity-invite', {id, ids: new FormData(event.currentTarget).getAll('friends')})) setPanel(null);
+      }}><div className="checks">{Object.entries(data.invitees).map(([key, person]) => <label key={key}>
+          <input type="checkbox" value={key} name="friends"/> {person?.name || person}</label>)}</div>
+        <div><button>{t('送出邀請')}</button></div></form>
+        : <p role="status">{t('你的好友都已加入或受邀了。')}</p>)}
+      {!archived && panel === 'guest' && <form className="inline" onSubmit={async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (await act('activity-guest', {id, name: new FormData(form).get('name')})) {form.reset(); setPanel(null);}
+      }}><input name="name" maxLength={20} required autoFocus aria-label={t('成員名稱（不需帳號）')} placeholder={t('成員名稱（不需帳號）')}/>
+        <button>{t('新增')}</button></form>}
+    </LedgerSection>
+
     {/* 結束這個活動：完成分帳（封存）或刪除，兩顆按鈕一直都在，按不了時說明原因 */}
-    <LedgerSection icon="flag" tone="end" title={t('結束活動')}>
+    <LedgerSection title={t('結束活動')}>
       <div className="end-actions">
         {!archived && <button className="finish-button" disabled={!canFinish}
           onClick={() => act('activity-archive', {id, archived: true})}>{t('完成分帳')}</button>}
@@ -173,6 +178,7 @@ function Ledger({id, token, revision, act, t, language, onDeleted}) {
           {!data.is_owner && <small>{t('你不是這個活動的建立者，所以不能刪除。')}</small>}</li>
       </ul>
     </LedgerSection>
+    </Fold>
   </div>;
 }
 

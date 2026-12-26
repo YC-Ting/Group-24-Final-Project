@@ -66,6 +66,31 @@ class ReceiptScanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "手動輸入"):
                 receipt_scan.scan([], b"photo", date(2026, 12, 9))
 
+    def test_ai_scans_have_daily_limits(self):
+        today = date(2026, 12, 9)
+        with patch.object(receipt_scan, "_ai_usage", {}), patch.object(receipt_scan, "AI_DAILY_LIMIT", 2), \
+                patch.object(receipt_scan, "AI_SITE_DAILY_LIMIT", 3):
+            receipt_scan.claim_ai_use("a", today)
+            receipt_scan.claim_ai_use("a", today)
+            with self.assertRaisesRegex(ValueError, "次數已用完"):
+                receipt_scan.claim_ai_use("a", today)
+            receipt_scan.claim_ai_use("b", today)
+            with self.assertRaisesRegex(ValueError, "太多人使用"):
+                receipt_scan.claim_ai_use("c", today)
+            # 隔天重新計算
+            receipt_scan.claim_ai_use("a", date(2026, 12, 10))
+
+    def test_qr_scans_do_not_use_ai_quota(self):
+        with patch.object(receipt_scan, "_ai_usage", {}) as usage, patch.object(receipt_scan, "AI_DAILY_LIMIT", 0):
+            self.assertEqual(receipt_scan.scan([LEFT], None, date(2026, 12, 9), "a")["amount"], "105")
+            with patch.object(receipt_scan, "qr_codes", return_value=[]), \
+                    patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test"}), \
+                    patch.object(receipt_scan, "read_with_ai") as ai:
+                with self.assertRaisesRegex(ValueError, "次數已用完"):
+                    receipt_scan.scan([], b"photo", date(2026, 12, 9), "a")
+                ai.assert_not_called()
+            self.assertEqual(usage, {})
+
     def test_ai_answer_is_checked_before_filling_the_form(self):
         client = Mock()
         client.post.return_value.json.return_value = {"content": [{"type": "text", "text":
@@ -199,6 +224,18 @@ class ServerFeatureTests(unittest.TestCase):
             response = self.server.calendar_feed(SimpleNamespace(path_params={"token": "x" * 32}))
         self.assertEqual(response.status_code, 404)
 
+    def test_editing_a_profile_never_changes_the_friend_code(self):
+        db = MagicMock()
+        request = SimpleNamespace(path_params={"action": "profile"}, query_params={}, method="POST")
+        body = {"name": "Ming", "department": "CS", "preferred_language": "en", "friend_code": "HACKED"}
+        profile = {"id": "me", "department": "CS", "friend_code": "MING_1"}
+        with patch.object(self.server, "identity", return_value=("a@b.c", "Ming")), \
+                patch.object(self.server, "admin_client", return_value=db), \
+                patch.object(self.server, "own_profile", return_value=profile):
+            self.server.handle(request, body)
+        self.assertNotIn("friend_code", db.table.return_value.update.call_args.args[0])
+        db.table.return_value.insert.assert_not_called()
+
     def test_receipt_scan_action(self):
         result = self.server.write_action("receipt-scan", {"codes": [LEFT]}, None, "me", {"id": "p"}, None, None)
         self.assertEqual(result["invoice"], "AB-12345678")
@@ -209,7 +246,7 @@ if __name__ == "__main__":
 
 
 class FeedbackRoundTests(unittest.TestCase):
-    """第二輪：使用者回饋（匯入課表、好友 ID、打招呼、通勤示意圖、快取）。"""
+    """第二輪：使用者回饋（匯入課表、好友 ID、通勤示意圖、快取）。"""
 
     def test_course_codes_are_found_in_pasted_text(self):
         from services.schedules import schedule
@@ -223,46 +260,35 @@ class FeedbackRoundTests(unittest.TestCase):
     def test_suggested_friend_code_is_valid_and_unique(self):
         from services.profile import campus_profiles
         db = MagicMock()
-        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(data=[])
-        code = campus_profiles.suggest_friend_code(db, "ming.lee+test@gapp.nthu.edu.tw")
-        self.assertRegex(code, r"^MINGLEETEST\d{3}$")
-        self.assertEqual(campus_profiles.normalize_friend_id(code), code)
-        self.assertRegex(campus_profiles.suggest_friend_code(db, "x@y.z"), r"^XNTH\d{3}$")
+        lookup = db.table.return_value.select.return_value.eq.return_value.execute
+        lookup.side_effect = [SimpleNamespace(data=[{"id": "other"}]), SimpleNamespace(data=[])]
+        with patch.object(campus_profiles.secrets, "randbelow", side_effect=[0, 382_913]):
+            self.assertEqual(campus_profiles.new_friend_code(db), "482913")
 
-    def test_friend_code_taken_ignores_case_and_own_profile(self):
-        from services.profile import campus_profiles
-        db = MagicMock()
-        db.table.return_value.select.return_value.ilike.return_value.execute.return_value = SimpleNamespace(
-            data=[{"id": "me", "friend_code": "MING_1"}])
-        self.assertTrue(campus_profiles.friend_code_taken(db, "ming_1"))
-        self.assertFalse(campus_profiles.friend_code_taken(db, "ming_1", own_id="me"))
-        db.table.return_value.select.return_value.ilike.assert_called_with("friend_code", r"ming\_1")
+    def test_profile_creation_retries_only_a_friend_code_collision(self):
+        from postgrest.exceptions import APIError
+        from services import campus_profiles
 
-    def test_pokes_need_friendship_and_respect_cooldown(self):
-        from services import pokes
-        db = MagicMock()
-        with patch.object(pokes, "friend_connections", return_value=({"friend"}, set(), set())):
-            with self.assertRaisesRegex(ValueError, "已確認的好友"):
-                pokes.send(db, "me", "stranger")
-            recent = db.table.return_value.select.return_value.eq.return_value.eq.return_value.gte.return_value.limit.return_value.execute
-            recent.return_value = SimpleNamespace(data=[{"id": 1}])
-            with self.assertRaisesRegex(ValueError, "稍等"):
-                pokes.send(db, "me", "friend")
-            recent.return_value = SimpleNamespace(data=[])
-            pokes.send(db, "me", "friend")
-        db.table.return_value.insert.assert_called_once_with({"from_id": "me", "to_id": "friend"})
+        def failure(constraint):
+            return APIError({"code": "23505", "message": f'duplicate key value violates unique constraint "{constraint}"'})
 
-    def test_collected_pokes_are_marked_seen_and_merged_per_sender(self):
-        from services import pokes
         db = MagicMock()
-        pending = db.table.return_value.select.return_value.eq.return_value.is_.return_value.gte.return_value.order.return_value.limit.return_value.execute
-        pending.return_value = SimpleNamespace(data=[{"id": 1, "from_id": "a", "created_at": "t1"},
-                                                     {"id": 2, "from_id": "a", "created_at": "t2"}])
-        db.table.return_value.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(
-            data=[{"id": "a", "name": "小明", "avatar": ""}])
-        result = pokes.collect(db, "me")
-        self.assertEqual(result, [{"id": 2, "from": "a", "name": "小明", "at": "t2"}])
-        self.assertEqual(db.table.return_value.update.return_value.in_.call_args.args, ("id", [1, 2]))
+        insert = db.table.return_value.insert
+        with patch.object(campus_profiles, "new_friend_code", side_effect=["111111", "222222", "333333"]):
+            insert.return_value.execute.side_effect = [failure("profiles_friend_code_case_insensitive"), None]
+            campus_profiles.create_profile(db, {"name": "Ming"})
+            self.assertEqual(insert.call_args.args[0], {"name": "Ming", "friend_code": "222222"})
+            insert.return_value.execute.side_effect = [failure("profiles_email_key")]
+            with self.assertRaises(APIError):
+                campus_profiles.create_profile(db, {"name": "Ming"})
+
+    def test_friend_id_input_accepts_new_and_older_ids(self):
+        from services import campus_profiles
+        self.assertEqual(campus_profiles.normalize_friend_id(" 482 913 "), "482913")
+        self.assertEqual(campus_profiles.normalize_friend_id("４８２９１３"), "482913")
+        self.assertEqual(campus_profiles.normalize_friend_id("ming_1"), "MING_1")
+        with self.assertRaisesRegex(ValueError, "找不到"):
+            campus_profiles.normalize_friend_id("%")
 
     def test_transport_geometry_is_small_and_complete(self):
         import json

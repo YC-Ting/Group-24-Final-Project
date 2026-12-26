@@ -1,7 +1,8 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {API_BASE, query, request, withLiveBikes} from './api';
+import {API_BASE, query, request, useData, withLiveBikes} from './api';
 import {Avatar, Segmented} from './ui';
 import {Icon} from './art';
+import {TimetableGrid} from './Schedule';
 
 const CAMPUS = {lat: 24.793, lon: 120.994};
 const MODULE_PATH = API_BASE + '/campus-map.mjs';
@@ -108,8 +109,28 @@ function PlaceSearch({t, onPick, onClose}) {
   </div>;
 }
 
+// 點好友的頭像：迷你個人檔案，有系所、目前狀態，以及好友公開的課表
+function FriendCard({person, token, t, onClose}) {
+  const {data, error} = useData(person.share_schedule && query('friend-schedule', {id: person.id, layout: 1, lang: t.language}), token);
+  const hidden = !person.share_schedule || data === null;
+  return <aside className="card map-person friend-card" aria-label={person.name + ' · ' + t('個人檔案')}>
+    <div className="friend-card-head">
+      <Avatar person={person}/>
+      <div className="friend-card-text">
+        <h2>{person.name}</h2>
+        {person.department && <p>{person.department}</p>}
+        <small>{personStatus(person, t)}</small>
+      </div>
+      <button type="button" className="ghost icon-button" aria-label={t('關閉')} onClick={onClose}><Icon name="close"/></button>
+    </div>
+    {hidden ? <p className="hint">{t('這位好友尚未公開課表。')}</p>
+      : data ? <TimetableGrid courses={data.courses} grid={data.grid} showWeekend={Boolean(data.has_weekend)} t={t}/>
+      : error ? <p role="alert">{t(error)}</p> : <p role="status">{t('載入中')}</p>}
+  </aside>;
+}
+
 // 地圖一直掛在最底層；切到其他分頁時只隱藏地圖自己的頂列與面板，地圖不必重新載入。
-export default function Map({token, t, messages, active, act, setPing, me}) {
+export default function Map({token, t, messages, active, setPing, me}) {
   const ref = useRef(null);
   const runtime = useRef(null);
   const [map, setMap] = useState(null);
@@ -126,7 +147,6 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
   const [error, setError] = useState('');
   const [renderer, setRenderer] = useState(null);
   const [checkIn, setCheckIn] = useState('');  // 剛打卡的建築，顯示幾秒後消失
-  const [poking, setPoking] = useState(false);
   const alerted = useRef(new Set());           // 這次開啟 App 已經提醒過「在附近」的好友
   const [ready, setReady] = useState(false);   // 3D 地圖畫好之前先蓋一張固定的 2D 地圖
   const [position, setPosition] = useState(null);  // 自己的位置：只在自己的地圖上顯示，分享狀態時才上傳
@@ -149,7 +169,7 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
       if (container && !container.classList.contains('is-loading')) setReady(true);
     });
     if (ref.current) observer.observe(ref.current, {subtree: true, attributes: true, attributeFilter: ['class']});
-    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=11'].map(href => {
+    const links = ['/app/static/maplibre-gl-6.19.0.css', '/app/static/campus-map.css?v=13'].map(href => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
@@ -173,13 +193,6 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
       .then(data => {
         setMap(data);
         setError(current => (current && !current.includes('位置') ? '' : current));
-        // 好友打招呼：在任何分頁都會跳出提示
-        for (const poke of data.pokes || []) {
-          setPing({text: t('{0} 向你打招呼').replace('{0}', poke.name), sticky: true,
-            action: {label: t('回個招呼'), run: () => act('poke', {id: poke.from}).then(ok =>
-              ok && setPing({text: t('已向{0}打招呼').replace('{0}', poke.name)}))}});
-          navigator.vibrate?.(80);
-        }
       })
       .catch(error => {if (!controller.signal.aborted) setError(error.message);});
     refresh();
@@ -302,9 +315,7 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
       const distance = meters(position, person);
       if (distance > NEARBY_METERS) continue;
       alerted.current.add(person.id);
-      setPing({text: t('{0} 就在附近（約 {1} 公尺）').replace('{0}', person.name).replace('{1}', distance), sticky: true,
-        action: {label: t('打招呼'), run: () => act('poke', {id: person.id}).then(ok =>
-          ok && setPing({text: t('已向{0}打招呼').replace('{0}', person.name)}))}});
+      setPing({text: t('{0} 就在附近（約 {1} 公尺）').replace('{0}', person.name).replace('{1}', distance), sticky: true});
       navigator.vibrate?.([60, 40, 60]);
       break;
     }
@@ -325,12 +336,6 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
     const timer = setTimeout(() => setCheckIn(''), 6000);
     return () => clearTimeout(timer);
   }, [checkIn]);
-
-  async function poke(target) {
-    setPoking(true);
-    if (await act('poke', {id: target.id})) setPing({text: t('已向{0}打招呼').replace('{0}', target.name)});
-    setPoking(false);
-  }
 
   function pick(result) {
     setSearching(false);
@@ -378,23 +383,12 @@ export default function Map({token, t, messages, active, act, setPing, me}) {
       {ready && (searching ? <PlaceSearch t={t} onPick={pick} onClose={() => setSearching(false)}/> :
         <button type="button" className="map-search-button" onClick={() => {setSearching(true); setSettings(false);}}>
           <Icon name="search" size={20}/><span>{t('搜尋地點')}</span>
+          <small className="map-search-count">{count}</small>
         </button>)}
-      {!searching && <p className="map-chip">{count}</p>}
       {!searching && error && <p className="map-chip map-chip-error" role="status">{t(error)}</p>}
       {!searching && checkIn && !error && <p className="map-chip map-chip-checkin" role="status">
         {t('已在「{0}」打卡').replace('{0}', t(checkIn))}</p>}
-      {person && <aside className="card person-card map-person">
-        <Avatar person={person}/>
-        <div className="person-text"><strong>{person.name}</strong><span>{personStatus(person, t)}</span></div>
-        <div className="map-card-actions">
-          <button type="button" className="secondary" disabled={poking} onClick={() => poke(person)}>
-            <Icon name="wave" size={18}/>{t('打招呼')}</button>
-          <button type="button" onClick={() => navigate(person)}>{t('導航')}</button>
-          <button className="ghost icon-button" aria-label={t('關閉')} onClick={() => setFriend(null)}>
-            <Icon name="close"/>
-          </button>
-        </div>
-      </aside>}
+      {person && <FriendCard key={person.id} person={person} token={token} t={t} onClose={() => setFriend(null)}/>}
       {place && !person && <aside className="card map-person place-card" aria-label={t(place.name)}>
         <div className="place-head">
           <span className="place-icon" aria-hidden="true"><Icon name={place.kind === 'bus' ? 'bus' : place.kind === 'bike' ? 'bike' : 'pin'}/></span>

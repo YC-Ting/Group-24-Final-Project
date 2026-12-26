@@ -139,9 +139,9 @@ button.person-marker { cursor: pointer; }
 .map-screen .campus-map .maplibregl-ctrl-top-right .maplibregl-ctrl {margin: 0}
 .map-screen .campus-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group,
 .map-screen .campus-locate {
-  overflow: hidden; border: 1.5px solid rgb(45 63 57 / .3); border-radius: 14px;
+  overflow: hidden; border: 1.5px solid rgb(45 63 57 / .3); border-radius: 999px;
   background: var(--paper, #fbf9f1); color: var(--pine, #4a6b5f);
-  box-shadow: 0 2px 0 rgb(45 63 57 / .25), 0 10px 30px rgb(36 56 49 / .2);
+  box-shadow: 0 10px 30px rgb(36 56 49 / .2);
 }
 .map-screen .campus-map .maplibregl-ctrl-group button {width: 44px; height: 44px}
 .map-screen .campus-location-control {

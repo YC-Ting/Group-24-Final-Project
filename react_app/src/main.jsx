@@ -1,9 +1,10 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
-import {invalidate, prefetch, query, request, useData, usePending} from './api';
+import {invalidate, prefetch, query, request, settled, useData, usePending} from './api';
 import Map, {CatLoader} from './Map';
-import {Avatar} from './ui';
+import {Avatar, Fold} from './ui';
+import {PullRefresh, setDirection, watchTabs} from './motion';
 import {HandFilter, Icon} from './art';
 import DepartmentPicker from './DepartmentPicker';
 import AvatarCrop from './AvatarCrop';
@@ -45,12 +46,13 @@ function readRoute() {
   return {page: nav.some(([key]) => key === page) || page in subpages ? page : 'map', tab: ''};
 }
 
+// 分頁本身只放標題；第一次遇到、需要說明的頁面才有副標題
 const pageHeaders = {
-  schedule: ['行事曆', '查看行程、課表與好友共同空檔'],
-  transport: ['校園通勤', '單車、校車與市區公車，出門前先看下一班'],
-  friends: ['好友', '管理好友、揪團找空檔，一起分帳'],
-  profile: ['個人檔案', '查看探索進度，編輯你的校園名片與課表分享設定'],
-  'profile-edit': ['編輯個人檔案', '編輯你的校園名片與課表分享設定'],
+  schedule: ['行事曆'],
+  transport: ['校園通勤'],
+  friends: ['好友'],
+  profile: ['個人檔案'],
+  'profile-edit': ['編輯個人檔案'],
   welcome: ['校園生活，從地圖開始', '看見朋友在哪裡，也找到今天要去的地方'],
   onboarding: ['建立你的校園名片', '朋友會在地圖上看到這個暱稱'],
 };
@@ -62,7 +64,7 @@ function PageHeader({page, t, action}) {
   return <div className="sheet-title">
     <div>
       {parent && <a className="back-link" href={'#' + parent}><Icon name="back" size={18}/>{t(pageHeaders[parent][0])}</a>}
-      <h1>{t(title)}</h1><p>{t(subtitle)}</p>
+      <h1>{t(title)}</h1>{subtitle && <p>{t(subtitle)}</p>}
     </div>
     {action}
   </div>;
@@ -97,12 +99,7 @@ function markTutorialDone() {
   try {localStorage.setItem(TUTORIAL_KEY, '1');} catch { /* 存不了就算了 */ }
 }
 
-const FRIEND_CODE = /^[A-Za-z0-9_]{3,20}$/;
-
-function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, install, defaultLanguage = 'zh-TW'}) {
-  const [code, setCode] = useState(profile?.friend_code || suggestedCode || '');
-  useEffect(() => {if (!profile && suggestedCode) setCode(current => current || suggestedCode);}, [profile, suggestedCode]);
-  const codeValid = FRIEND_CODE.test(code);
+function Profile({profile, name, t, save, signOut, setNotice, install, defaultLanguage = 'zh-TW'}) {
   const [department, setDepartment] = useState(profile?.department || '');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);   // 選好、還在裁切中的檔案
@@ -131,7 +128,7 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
     setBusy(true);
     try {
       const encoded = cropped ? cropped.split(',')[1] : (removeAvatar ? '' : null);
-      const result = await save({name: data.get('name'), department, friend_code: data.get('friend_code'),
+      const result = await save({name: data.get('name'), department,
         preferred_language: data.get('language'), share_schedule: data.get('sharing') === 'allow', avatar: encoded});
       if (result) {
         setCropped(null);
@@ -168,13 +165,6 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
         <label className="settings-row"><span>{t('暱稱')}</span>
           <input required name="name" maxLength={20} defaultValue={profile?.name || name}/></label>
         <DepartmentPicker className="settings-row" value={department} original={profile?.department} onChange={setDepartment} t={t}/>
-        <label className="settings-row"><span>{t('我的好友 ID')}</span>
-          <input name="friend_code" required maxLength={20} pattern="[A-Za-z0-9_]{3,20}"
-            value={code} onChange={event => setCode(event.target.value.replace(/\s/g, ''))} aria-invalid={code !== '' && !codeValid}
-            aria-describedby="friend-code-rule" autoCapitalize="characters" autoComplete="off" spellCheck={false}/>
-          <small id="friend-code-rule" className={code !== '' && !codeValid ? 'field-error' : undefined}>
-            {t('格式：3–20 個英文字母、數字或底線（_），不分大小寫，例如 MING_2026。')}</small>
-          {!profile && <small>{t('已先幫你產生一個，可以直接使用，也可以改成好記的。')}</small>}</label>
       </div>
       <div className="card settings-group">
         <label className="settings-row"><span>{t('偏好語言')}</span>
@@ -186,7 +176,7 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
           </select>
         </label>
       </div>
-      <button disabled={busy || !codeValid}>{t(busy ? '儲存中…' : '儲存變更')}</button>
+      <button disabled={busy}>{t(busy ? '儲存中…' : '儲存變更')}</button>
     </form>
     {(install || signOut) && <div className="profile-footer">
       {install}
@@ -195,24 +185,43 @@ function Profile({profile, name, suggestedCode, t, save, signOut, setNotice, ins
   </div>;
 }
 
-// 自己看的個人檔案：只放名片摘要，右上角鉛筆進入編輯頁
+// 校園名片：掛繩識別證的造型（Figma「profile-card」），配色沿用 App 的米白與松綠
+function ProfileBadge({profile, t}) {
+  const [copied, setCopied] = useState(false);
+  return <section className="id-badge" aria-label={t('個人檔案')}>
+    <span className="id-strap" aria-hidden="true"/>
+    <div className="id-card">
+      <span className="id-slot" aria-hidden="true"/>
+      <a className="icon-button id-edit" href="#profile-edit" aria-label={t('編輯個人檔案')} title={t('編輯個人檔案')}>
+        <Icon name="pencil" size={20}/></a>
+      <div className="id-name">
+        <h2>{profile.name}</h2>
+        {profile.department && <p>{profile.department}</p>}
+      </div>
+      <Avatar person={profile}/>
+      <button type="button" className="ghost id-code" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(profile.friend_code);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch { /* 不支援就算了 */ }
+      }}>
+        <small>{t('我的好友 ID')}</small>
+        <span><strong>{profile.friend_code}</strong><em aria-live="polite">{t(copied ? '已複製' : '複製')}</em></span>
+      </button>
+    </div>
+  </section>;
+}
+
+// 自己看的個人檔案：名片、探索進度，右上角鉛筆進入編輯頁
 function ProfileHome({profile, t, token, revision, install, signOut, onTutorial}) {
   return <>
-    <section className="card profile-summary">
-      <Avatar person={profile}/>
-      <div className="profile-summary-text">
-        <h2>{profile.name}</h2>
-        {profile.department && <span>{profile.department}</span>}
-        <small>{t('我的好友 ID')} · <strong>{profile.friend_code}</strong></small>
-      </div>
-      <a className="icon-button" href="#profile-edit" aria-label={t('編輯個人檔案')} title={t('編輯個人檔案')}>
-        <Icon name="pencil" size={20}/></a>
-    </section>
+    <ProfileBadge profile={profile} t={t}/>
     <Exploration {...{token, revision, t}}/>
     <div className="profile-footer">
       {install}
-      <button className="secondary" onClick={onTutorial}>{t('使用教學')}</button>
-      <button className="secondary" onClick={signOut}>{t('登出')}</button>
+      <button className="ghost" onClick={onTutorial}>{t('使用教學')}</button>
+      <button className="ghost" onClick={signOut}>{t('登出')}</button>
     </div>
   </>;
 }
@@ -221,7 +230,7 @@ function OwnFriendCode({code, t}) {
   const [copied, setCopied] = useState(false);
   if (!code) return null;
   const message = t('加我為 NTHU Friends 好友，我的好友 ID 是 {0}').replace('{0}', code);
-  return <section className="card own-code">
+  return <div className="own-code">
     <div>
       <span className="own-code-label">{t('我的好友 ID')}</span>
       <strong className="own-code-value">{code}</strong>
@@ -234,10 +243,10 @@ function OwnFriendCode({code, t}) {
       {navigator.share && <button type="button" className="secondary" onClick={() =>
         navigator.share({text: message}).catch(() => {})}>{t('分享')}</button>}
     </div>
-  </section>;
+  </div>;
 }
 
-function Friends({token, revision, act, t, profile, setPing}) {
+function Friends({token, revision, act, t, profile}) {
   const {data, error} = useData('friends', token, revision);
   const [id, setId] = useState('');
   const friend = useData(id && query('friend-schedule', {id, layout: 1, lang: t.language}), token, revision);
@@ -249,22 +258,22 @@ function Friends({token, revision, act, t, profile, setPing}) {
     <Timetable timetable={friend.data} error={friend.error} t={t}/>
   </section>;
   return <div className="stack">
-    <OwnFriendCode code={profile?.friend_code} t={t}/>
-    <section className="card">
-      <h2>{t('新增好友')}</h2>
-      <form className="inline" onSubmit={event => {
-        event.preventDefault();
-        act('friend-request', {code: new FormData(event.currentTarget).get('code')});
-      }}><input name="code" aria-label={t('對方的好友 ID')} placeholder={t('對方的好友 ID')} required/><button>{t('送出邀請')}</button></form>
-      {error && <p role="alert">{t(error)}</p>}
-      {data?.outgoing > 0 && <p role="status">{t('{0} 份邀請等待對方確認').replace('{0}', data.outgoing)}</p>}
-    </section>
+    {error && <p role="alert">{t(error)}</p>}
     {data?.incoming.length > 0 && <section className="card">
       <h2>{t('待回覆邀請')}</h2>
       <div>{data.incoming.map(item => <div className="row invite" key={item.id}>
         <strong>{item.name}</strong><button onClick={() => act('friend-accept', {id: item.id})}>{t('接受')}</button>
       </div>)}</div>
     </section>}
+    {/* 還沒有好友時直接展開；有好友之後收成一行，讓名單留在最前面 */}
+    {(data || error) && <Fold className="card" title={t('新增好友')} defaultOpen={!data?.friends.length}
+      summary={data?.outgoing > 0 ? t('{0} 份邀請等待對方確認').replace('{0}', data.outgoing) : null}>
+      <OwnFriendCode code={profile?.friend_code} t={t}/>
+      <form className="inline" onSubmit={event => {
+        event.preventDefault();
+        act('friend-request', {code: new FormData(event.currentTarget).get('code')});
+      }}><input name="code" inputMode="numeric" autoComplete="off" aria-label={t('對方的好友 ID')} placeholder={t('對方的好友 ID')} required/><button>{t('送出邀請')}</button></form>
+    </Fold>}
     <section className="card">
       <h2>{t('好友清單')}</h2>
       {data?.friends.length === 0 && <p role="status">{t('目前還沒有好友。')}</p>}
@@ -275,13 +284,7 @@ function Friends({token, revision, act, t, profile, setPing}) {
             <strong>{item.name}</strong>
             {item.department && <span className="friend-department">{item.department}</span>}
           </div>
-          {/* 兩顆按鈕都寫出文字，不必猜用途 */}
-          <button type="button" className="secondary friend-action" onClick={async () => {
-            if (await act('poke', {id: item.id})) setPing({text: t('已向{0}打招呼').replace('{0}', item.name)});
-          }} aria-label={t('向{0}打招呼').replace('{0}', item.name)}>
-            <Icon name="wave" size={18}/><span>{t('打招呼')}</span>
-          </button>
-          <button type="button" className="secondary friend-action" onClick={() => setId(item.id)}
+          <button type="button" className="ghost friend-action" onClick={() => setId(item.id)}
             aria-label={item.name + ' · ' + t('好友課表')}>
             <Icon name="calendar" size={18}/><span>{t('課表')}</span>
           </button>
@@ -319,15 +322,39 @@ function cachedAccount(userId) {
   }
 }
 
+// 回到地圖時，剛才那一頁先留著淡出，不會一瞬間消失；從地圖打開頁面則是淡入
+const LEAVE_MS = 200;
+function usePageTrail(route) {
+  const [trail, setTrail] = useState({route, from: null, leaving: false});
+  let now = trail;
+  if (trail.route !== route) {
+    const samePage = trail.route.page === route.page;
+    now = {route, from: samePage ? trail.from : trail.route, leaving: !samePage && route.page === 'map'};
+    setTrail(now);
+  }
+  useEffect(() => {
+    if (!trail.leaving) return;
+    const timer = setTimeout(() => setTrail(current => ({...current, leaving: false})), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [trail]);
+  // 子頁面往右進、返回往左退；底欄各頁之間的方向由 watchTabs 依順序決定
+  useLayoutEffect(() => {
+    if (route.page in subpages) setDirection(1);
+    else if (now.from?.page in subpages) setDirection(-1);
+  }, [route.page]);
+  return {shown: now.leaving ? now.from : route, leaving: now.leaving, fromMap: now.from?.page === 'map'};
+}
+
 function App() {
   const install = useAppInstall();
   const [client, setClient] = useState(null);
   const [session, setSession] = useState(undefined);
   const [route, setRoute] = useState(readRoute);
-  const {page, tab: friendTab} = route;
+  const {page} = route;
+  const {shown: {page: shownPage, tab: friendTab}, leaving, fromMap} = usePageTrail(route);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
-  const [ping, setPing] = useState(null);  // 打招呼、靠近好友等短暫提示
+  const [ping, setPing] = useState(null);  // 靠近好友、抵達目的地等短暫提示
   const busy = usePending();
   useEffect(() => {
     if (!ping) return;
@@ -403,6 +430,15 @@ function App() {
     }
   }
 
+  // 下拉刷新：重新讀取這一頁的資料，讀完才收起轉圈
+  async function refresh() {
+    setNotice('');
+    invalidate();
+    setRevision(value => value + 1);
+    const failure = await settled();
+    if (failure) setNotice(failure.message);
+  }
+
   async function signOut() {
     if (account?.profile) await act('presence', {online: false});
     await client.auth.signOut();
@@ -415,7 +451,6 @@ function App() {
       <button type="button" className="toast-close" aria-label={t('關閉')} onClick={() => setNotice('')}>×</button></div>}
     {ping && !(error || notice) && <div className="toast toast-ping" role="status">
       <Icon name="wave" size={20}/><span>{ping.text}</span>
-      {ping.action && <button type="button" className="toast-action" onClick={() => {ping.action.run(); setPing(null);}}>{ping.action.label}</button>}
     </div>}
   </>;
   const backdrop = <div className="backdrop"><img src="/app/static/campus-preview.webp" alt=""/><HandFilter/></div>;
@@ -443,7 +478,7 @@ function App() {
       <PageHeader page="onboarding" t={t}/>
       <div className="sheet-body">
         {<Profile key="new" profile={null}
-          name={freshAccount.name} suggestedCode={freshAccount.suggested_code} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
+          name={freshAccount.name} t={t} defaultLanguage={chosenLanguage || 'zh-TW'} signOut={signOut} setNotice={setNotice} save={async body => {
             const result = await act('profile', body);
             if (result) setTutorial('required');
             return result;
@@ -457,23 +492,24 @@ function App() {
   const shared = {token, revision, act, t};
   return <div className="app">
     <HandFilter/>
-    <Map key={userId} active={page === 'map'} me={profile} {...{token, t, messages, act, setPing}}/>
-    {page !== 'map' && <main className="page" key={page} aria-label={t(pageHeaders[page][0])}><div className="page-scroll"><div className="page-inner">
-      {page !== 'transport' && <PageHeader page={page} t={t} action={page === 'schedule' ? <FreeTimeShortcut t={t}/> : null}/>}
-      {(page === 'profile' || page === 'profile-edit') && !profile ? <section className="card"><CatLoader t={t}/></section> :
-        page === 'profile' ? <ProfileHome {...shared} profile={profile} signOut={signOut}
+    <Map key={userId} active={page === 'map'} me={profile} {...{token, t, messages, setPing}}/>
+    {shownPage !== 'map' && <main className={'page' + (leaving ? ' is-leaving' : fromMap ? ' from-map' : '')} key={shownPage} inert={leaving}
+      aria-label={t(pageHeaders[shownPage][0])}><PullRefresh onRefresh={refresh} label={t('載入中')}>
+      {shownPage !== 'transport' && <PageHeader page={shownPage} t={t} action={shownPage === 'schedule' ? <FreeTimeShortcut t={t}/> : null}/>}
+      {(shownPage === 'profile' || shownPage === 'profile-edit') && !profile ? <section className="card"><CatLoader t={t}/></section> :
+        shownPage === 'profile' ? <ProfileHome {...shared} profile={profile} signOut={signOut}
           install={<InstallApp {...install} language={language}/>} onTutorial={() => setTutorial('replay')}/> :
-        page === 'profile-edit' ? <Profile key={profile.id} profile={profile} name={account.name} t={t} setNotice={setNotice}
+        shownPage === 'profile-edit' ? <Profile key={profile.id} profile={profile} name={account.name} t={t} setNotice={setNotice}
           save={async body => {
             const result = await act('profile', body);
             if (result) location.hash = 'profile';
             return result;
           }}/> :
-        page === 'schedule' ? <Schedule {...shared}/> :
-        page === 'transport' ? <Transport {...shared} header={action => <PageHeader page={page} t={t} action={action}/>}/> :
+        shownPage === 'schedule' ? <Schedule {...shared}/> :
+        shownPage === 'transport' ? <Transport {...shared} header={action => <PageHeader page={shownPage} t={t} action={action}/>}/> :
         <FriendsHub {...shared} tab={friendTab} counts={invites} language={language}
-          list={<Friends {...shared} profile={profile} setPing={setPing}/>}/>}
-    </div></div></main>}
+          list={<Friends {...shared} profile={profile}/>}/>}
+    </PullRefresh></main>}
     {feedback}
     {tutorial && <Tutorial t={t} required={tutorial === 'required'} onClose={() => {
       if (tutorial === 'required') markTutorialDone();
@@ -483,17 +519,17 @@ function App() {
       {nav.map(([key, label, icon]) => {
         const count = key === 'friends' ? invites.total : 0;
         return <a key={key} href={'#' + key} aria-current={(subpages[page] || page) === key ? 'page' : undefined}
-          aria-label={count ? t(label) + ' · ' + t('{0} 則待回覆邀請').replace('{0}', count) : undefined}>
+          title={t(label)} aria-label={count ? t(label) + ' · ' + t('{0} 則待回覆邀請').replace('{0}', count) : t(label)}>
           <span className="tab-icon">
-            {key === 'profile' && profile ? <Avatar person={profile}/> : <Icon name={icon} size={24}/>}
+            {key === 'profile' && profile ? <Avatar person={profile}/> : <Icon name={icon} size={27}/>}
             {count > 0 && <span className="count-badge tab-badge" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
-          </span>
-          <span className="tab-label">{t(label)}</span></a>;
+          </span></a>;
       })}
     </nav>
   </div>;
 }
 
+watchTabs(document.body);
 createRoot(document.getElementById('root')).render(<App/>);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

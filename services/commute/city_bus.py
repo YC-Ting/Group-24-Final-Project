@@ -78,23 +78,34 @@ def get_arrivals(config):
 
     results = {dest: [] for dest in config["destinations"]}
 
-    # 一次把所有路線查完。分開查會在短時間內連打多次 API，
-    # 觸發 TDX 的頻率限制（429）。
-    conditions = " or ".join(f"RouteName/Zh_tw eq '{r}'" for r in wanted)
-    try:
-        r = requests.get(
-            f"{BASE_URL}/v2/Bus/EstimatedTimeOfArrival/City/{city}",
-            headers=headers,
-            params={
-                "$filter": f"StopName/Zh_tw eq '{stop_name}' and ({conditions})",
-                "$format": "JSON",
-            },
-            timeout=20,
-        )
-        r.raise_for_status()
-        data = r.json()
-    except Exception as e:
-        # print("查詢公車動態失敗：", e)
+    # 市區公車與公路客運（例如 5608）在 TDX 是不同的端點，各查一次；
+    # 同一種的路線合併成一次查完，分開查會在短時間內連打多次 API，觸發 TDX 的頻率限制（429）。
+    intercity = {e["route"] for entries in config["destinations"].values() for e in entries if e.get("intercity")}
+    data = []
+    succeeded = False
+    for path, routes in ((f"City/{city}", [r for r in wanted if r not in intercity]),
+                         ("InterCity", [r for r in wanted if r in intercity])):
+        if not routes:
+            continue
+        conditions = " or ".join(f"RouteName/Zh_tw eq '{r}'" for r in routes)
+        try:
+            r = requests.get(
+                f"{BASE_URL}/v2/Bus/EstimatedTimeOfArrival/{path}",
+                headers=headers,
+                params={
+                    "$filter": f"StopName/Zh_tw eq '{stop_name}' and ({conditions})",
+                    "$format": "JSON",
+                },
+                timeout=20,
+            )
+            r.raise_for_status()
+            data.extend(r.json())
+            succeeded = True
+        except Exception as e:
+            # 其中一種查不到時，另一種照常顯示；缺的由時刻表補上
+            # print("查詢公車動態失敗：", e)
+            continue
+    if not succeeded:
         return {}
 
     # print(data)

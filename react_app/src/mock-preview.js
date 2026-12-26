@@ -20,11 +20,11 @@ const courses = [
 ];
 const fixtures = {
   config: {url: 'https://mock.supabase.co', key: 'sb_publishable_mock'},
-  profile: {name: '小明', profile: {id: 'p1', name: '小明', department: '資訊工程學系', friend_code: 'ming', preferred_language: 'zh-TW', share_schedule: true, avatar: null}},
+  profile: {name: '小明', profile: {id: 'p1', name: '小明', department: '資訊工程學系', friend_code: '482913', preferred_language: 'zh-TW', share_schedule: true, avatar: null}},
   map: {people: [
-    {id: 'f1', name: '小華', activity: '正在上資料結構課', lat: 24.7955, lon: 120.9925, is_me: false, avatar: null, building: null},
-    {id: 'f2', name: 'Amy', activity: '在偷卷', age: 900, lat: 24.7945, lon: 120.9945, is_me: false, avatar: null},
-    {id: 'f4', name: '阿凱', activity: '在線', age: 15000, lat: 24.7935, lon: 120.9915, is_me: false, avatar: null},
+    {id: 'f1', name: '小華', activity: '正在上資料結構課', lat: 24.7955, lon: 120.9925, department: '電機工程學系', share_schedule: true, is_me: false, avatar: null, building: null},
+    {id: 'f2', name: 'Amy', activity: '在偷卷', age: 900, lat: 24.7945, lon: 120.9945, department: '外國語文學系', share_schedule: true, is_me: false, avatar: null},
+    {id: 'f4', name: '阿凱', activity: '在線', age: 15000, lat: 24.7935, lon: 120.9915, department: '動力機械工程學系', share_schedule: false, is_me: false, avatar: null},
   ], bikes: [], bus_trips: [], bus_stops: [], server_time_ms: Date.now()},
   friends: {friends: [{id: 'f1', name: '小華', department: '電機工程學系', share_schedule: true}, {id: 'f2', name: 'Amy', department: '外國語文學系', share_schedule: true}, {id: 'f4', name: '阿凱', department: '動力機械工程學系'}],
     incoming: [{id: 'f3', name: '阿傑'}], outgoing: 1},
@@ -57,6 +57,7 @@ fixtures.agenda.layout ={start: 420, finish: 1380, days: Object.fromEntries(Obje
 // 加 ?newuser 預覽還沒建立名片的新帳號
 if (location.search.includes('newuser')) fixtures.profile = {name: '小明', profile: null};
 // 導航預覽：固定在北校門，路線是 Python 算好的北校門 → 台積館
+fixtures['friend-schedule'] = fixtures.schedule;
 fixtures.route = {"path": [[120.99642, 24.79585], [120.996354, 24.795789], [120.996313, 24.795735], [120.996268, 24.795677], [120.995409, 24.794669], [120.995355, 24.794651], [120.995236, 24.79461], [120.99485, 24.79448], [120.994787, 24.794458], [120.994786, 24.794412], [120.994462, 24.794295], [120.993893, 24.79409], [120.993722, 24.79404], [120.993568, 24.793959], [120.993216, 24.793718], [120.992998, 24.793557], [120.992848, 24.793446], [120.992728, 24.793353], [120.992664, 24.793301], [120.992616, 24.793262], [120.992579, 24.793211], [120.992529, 24.793138], [120.992468, 24.793012], [120.992419, 24.792869], [120.992364, 24.792536], [120.992364, 24.79251], [120.992365, 24.792303], [120.992341, 24.792101], [120.992311, 24.791927], [120.992285, 24.791735], [120.992308, 24.791498], [120.992334, 24.791233], [120.992354, 24.791053], [120.992323, 24.791035], [120.992295, 24.791012], [120.991796, 24.790646], [120.991529, 24.79047], [120.991509, 24.790429], [120.991489, 24.790417], [120.990794, 24.789973], [120.990767, 24.789963], [120.990737, 24.789952], [120.990568, 24.789934], [120.990484, 24.78993], [120.990361, 24.789927], [120.99022, 24.789902], [120.989805, 24.789534], [120.989607, 24.789359], [120.989464, 24.78921], [120.989299, 24.789042], [120.989258, 24.788994], [120.98925, 24.788985], [120.989245, 24.788979], [120.98902, 24.788739], [120.988842, 24.788482], [120.988733, 24.788331], [120.988625, 24.788156], [120.988462, 24.787732], [120.988422, 24.787616], [120.988397, 24.787451], [120.988401, 24.787308], [120.988409, 24.787228], [120.988458, 24.787117], [120.98845, 24.78714]], "meters": 1377, "minutes": 19, "far_from_road": false};
 if (location.search.includes('gps')) {
   const spot = {coords: {latitude: 24.79585, longitude: 120.99642, accuracy: 10}};

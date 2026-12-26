@@ -10,4 +10,5 @@ data/custom_courses.json
 .DS_Store
 test.py
 key.toml
+simulator/output/
 input.in
